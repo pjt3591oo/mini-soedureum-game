@@ -1,0 +1,96 @@
+/* 직업 고르기 화면. 네 장의 모양은 jobs.css에 있다 */
+.screen.jobs {
+  gap: 6px;
+  padding: 14px 20px;
+}
+
+.screen.jobs h2 {
+  font-size: 32px;
+}
+
+.jobs .menu {
+  display: grid;
+  width: 1140px;
+  margin: 4px 0 0;
+  gap: 10px;
+  grid-template-columns: 1fr 340px 200px 1fr;
+}
+
+.jobs .menu > :is(.job-cards, .job-about, .job-erase) {
+  grid-column: 1 / -1;
+}
+
+.jobs .menu > button:nth-last-child(2) {
+  grid-column: 2;
+}
+
+.job-about {
+  display: grid;
+  min-height: 146px;
+  padding: 8px 14px;
+  text-align: left;
+  gap: 6px;
+}
+
+.screen .job-about p {
+  font-size: 15px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.job-trait {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.job-trait b {
+  margin-right: 6px;
+  color: var(--ember);
+  font-weight: 400;
+}
+
+.job-about ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+}
+
+.job-about li {
+  display: grid;
+  align-items: start;
+  gap: 10px;
+  grid-template-columns: 58px 1fr;
+}
+
+.job-about .fr-slot {
+  width: 58px;
+  height: 58px;
+}
+
+.job-about .fr-slot > * {
+  width: 100%;
+  height: 100%;
+}
+
+.job-about li b {
+  display: block;
+  color: #f0dfba;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.job-about small {
+  margin-left: 8px;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.screen .job-erase {
+  color: #ff9c7a;
+  font-size: 16px;
+}

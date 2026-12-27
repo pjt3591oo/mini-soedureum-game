@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/dist-verify",
+      "!!**/coverage",
+      "!!**/artifacts",
+      "!!**/docs"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "linter": {
+    "rules": { "preset": "recommended" },
+    "domains": { "react": "recommended" }
+  },
+  "overrides": [
+    {
+      "includes": ["src/shared/**", "src/data/**", "src/sim/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["three", "three/**", "preact", "preact/**", "@preact/**"],
+                    "message": "shared·data·sim은 엔진과 UI 라이브러리를 import하지 않는다(T-10)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 덕 고르기와 계기가 한 파일에 있어 서로 겹치지 않는다 */
+/* 바닥 없는 거푸집. 고르는 화면의 틀은 delveScreen.css의 것을 쓴다 */
+.menu .path.boon {
+  align-content: start;
+  justify-items: center;
+  min-height: 300px;
+  text-align: center;
+  grid-template-columns: 1fr;
+}
+
+.boon .art {
+  width: 128px;
+  height: 128px;
+}
+
+.menu .path.boon small {
+  color: #ffd98a;
+  font-size: 15px;
+}
+
+.menu .path.boon small.fresh {
+  color: #93d8bd;
+}
+
+.boon > span {
+  font-size: 16px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.boons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 14px;
+}
+
+.boons p {
+  margin: 0;
+  color: #d3b98c;
+  font-size: 15px;
+}
+
+.boons ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 6px;
+}
+
+.boons li {
+  position: relative;
+}
+
+.boons .art {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.boons b,
+.boon-strip b {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  min-width: 14px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #1a0d07;
+  color: #ffd98a;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.give-up {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.give-up button {
+  position: relative;
+  padding: 4px 18px 5px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(#3a3f48, #1f2329 55%, #14161a) padding-box;
+  color: #d8cbb0;
+  font: inherit;
+  font-size: 15px;
+}
+
+.give-up small {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+/* ── 입구의 갈래와 설명 ── */
+.delve-sides {
+  display: flex;
+  gap: 10px;
+}
+
+.menu .delve-sides button {
+  display: flex;
+  align-items: center;
+  padding: 2px 20px 3px;
+  font-size: 17px;
+  gap: 8px;
+}
+
+.menu .delve-sides button[aria-pressed="true"] {
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
+  color: #fff3d8;
+}
+
+.delve-sides .art {
+  width: 30px;
+  height: 30px;
+}
+
+.endless-card {
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  width: 900px;
+  padding: 14px 24px;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
+  background:
+    linear-gradient(160deg, rgb(120 52 20 / 34%), transparent 45%, rgb(0 0 0 / 40%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  text-align: left;
+  column-gap: 26px;
+  grid-template-columns: 220px 1fr;
+}
+
+.endless-card .art {
+  width: 220px;
+  height: 220px;
+}
+
+.endless-card b {
+  display: block;
+  margin-bottom: 6px;
+  color: #ffe9bd;
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.endless-card p {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.endless-card .best {
+  margin: 6px 0 0;
+  color: #ffd98a;
+}
+
+/* ── 계기 ── */
+.delve-panel .floor {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  gap: 10px;
+}
+
+.delve-panel .floor b {
+  color: #ffe9bd;
+  font-weight: 400;
+  font-size: 24px;
+}
+
+.delve-panel .floor .boss-next {
+  color: #ff9a72;
+}
+
+.delve-panel .floor span {
+  font-size: 14px;
+}
+
+.boon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 250px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  gap: 5px;
+}
+
+.boon-strip li {
+  position: relative;
+}
+
+.boon-strip .art {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+.delve-panel .boon-go {
+  color: #ffd98a;
+}

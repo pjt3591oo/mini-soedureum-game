@@ -1,0 +1,855 @@
+// 정비 화면의 지도 탭(spec/growth.md의 6.1·7.3절). 끌고, 확대하고, 표식을 찍고, 울린 곁종으로 간다.
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { isDeepBoss } from '../../data/bosses.ts'
+import { DELVE_GATES, DELVE_OPENS_AT } from '../../data/delve.ts'
+import { JOURNEY } from '../../data/journey.ts'
+import { QUEST_BOARD } from '../../data/quests.ts'
+import { NPCS, VILLAGE_BELL } from '../../data/village.ts'
+import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import type { PoiDef, PoiKind } from '../../data/world/worldDef.ts'
+import type { DelveGateId } from '../../shared/delve.ts'
+import type { MapMarkKind } from '../../shared/growthIds.ts'
+import { MARKS_MAX } from '../../shared/growthLimits.ts'
+import type { PoiId } from '../../shared/ids.ts'
+import type { Vec2 } from '../../shared/types.ts'
+import { HoldButton } from '../holdButton.tsx'
+import { say } from '../pondStrings.ko.ts'
+import { useKept } from '../tidy/kept.ts'
+import type { MapTabProps } from '../tidyTypes.ts'
+import './map.css'
+import { DelveMapTab } from './delveMap.tsx'
+import {
+  createLandPainter,
+  type LandNow,
+  REGION_SPOTS,
+  regionAt,
+  visitedRegions,
+  WORLD_SIZE,
+  wayBetween,
+} from './mapDraw.ts'
+import {
+  FIRST_SCALE,
+  facingOnMap,
+  type LabelBox,
+  type MapView,
+  NAMES_FROM,
+  nearestAt,
+  panBy,
+  placeLabel,
+  SCALES,
+  toScreen,
+  toWorld,
+  zoomAt,
+} from './mapSpace.ts'
+import { type MapKey, placeName, sayMap } from './mapStrings.ko.ts'
+import {
+  drawArrow,
+  drawFolk,
+  drawGate,
+  drawGoal,
+  drawMark,
+  drawPoi,
+  drawQuest,
+  GROUND_INK,
+  isOnMap,
+  MAP_POIS,
+  type SymbolId,
+  symbolPaths,
+} from './mapSymbols.ts'
+import { questMarks } from './questMarks.ts'
+import { StreetMapTab } from './streetMap.tsx'
+
+/** 틀 안에서 지도가 차지하는 크기(CSS px) */
+const WIDTH = 860
+const HEIGHT = 512
+/** 화살표 한 번에 옮기는 거리(px) */
+const KEY_PAN = 80
+/** 이만큼 끌어야 옮긴 것으로 본다. 그 안이면 고른 것이다 */
+const DRAG_FROM = 4
+const PICK_REACH = 16
+/** 이 안이면 이미 그 종 곁이다(m). 종에 닿는 거리보다 조금 넓다 */
+const BESIDE = 8
+
+const MARK_KINDS: readonly MapMarkKind[] = ['cross', 'ring', 'square', 'wedge', 'star', 'flag']
+const POI_KINDS: readonly PoiKind[] = [
+  ...(['sideBell', 'camp', 'anvilAltar', 'quenchVat'] as const),
+  ...(['moldPit', 'inscription', 'foremanYard', 'greatBell'] as const),
+]
+/** 되울림에서 단계마다 돌아오는 도편수의 터 */
+const ECHO_YARDS = JOURNEY.map(({ boss, steps }) => ({ boss, poi: steps[steps.length - 1].poi }))
+const WITH_CHEST: readonly PoiKind[] = ['camp', 'moldPit']
+
+type Spots = (half: number) => { x: number; y: number }[]
+type Picked =
+  | { is: 'poi'; id: PoiId }
+  | { is: 'gate'; id: DelveGateId }
+  | { is: 'mark'; index: number }
+  | { is: 'goal' }
+  | { is: 'street' }
+  | { is: 'board' }
+  | { is: 'quest'; key: string }
+  | null
+
+const PANS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -KEY_PAN],
+  ArrowDown: [0, KEY_PAN],
+  ArrowLeft: [-KEY_PAN, 0],
+  ArrowRight: [KEY_PAN, 0],
+}
+
+/** 굴 안에서는 방의 도면이 골짜기를 갈음한다 */
+export function MapTab(props: MapTabProps) {
+  const { delve, street } = props.run
+  if (delve) return <DelveMapTab {...props} delve={delve} />
+  return street ? <StreetMapTab {...props} street={street} /> : <ValleyMap {...props} />
+}
+
+function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps) {
+  const { growth } = run
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const face = useRef<HTMLButtonElement>(null)
+  const painter = useMemo(createLandPainter, [])
+  // 다른 탭에 다녀와도 보던 자리가 남는다. 화면을 닫으면 다시 나를 가운데에 둔다
+  const [first, keep] = useKept<MapView>('map.view', {
+    ...{ center: { x: player.x, z: player.z }, scale: FIRST_SCALE },
+    ...{ width: WIDTH, height: HEIGHT },
+  })
+  const view = useRef(first)
+  const [picked, pick] = useKept<Picked>('map.picked', null)
+  const [markKind, chooseMark] = useKept<MapMarkKind>('map.mark', 'cross')
+  const [legend, openLegend] = useState(false)
+  /** 지도에 포커스가 있을 때만 가운데 십자를 보인다 */
+  const [aiming, aim] = useState(false)
+
+  const marks = growth?.marks ?? []
+  const pois = MAP_POIS.filter((poi) => isOnMap(poi, run))
+  // 가 본 데의 입구만 찍는다. 땅의 드러남은 그리는 쪽이 안다
+  const gates = DELVE_GATES.filter((gate) => painter.isShown(gate))
+  const gatesOpen = run.bells.includes(DELVE_OPENS_AT)
+  const quests = questMarks(run)
+  /** 가라앉은 거리의 입구. 열린 뒤에만 찍는다 */
+  const street = run.streetLog?.open ? run.streetLog.gate : null
+  const board = run.quests ? QUEST_BOARD : null
+  const bells = pois.filter(({ id }) => run.bells.includes(id))
+  const move = (next: MapView) => {
+    view.current = next
+    keep(next)
+  }
+  const goTo = (at: Readonly<Vec2>) => move({ ...view.current, center: { x: at.x, z: at.z } })
+
+  /** 입구의 기호가 놓일 화면의 자리. 입구는 곁종 옆에 있다. 멀리 보면 겹치므로 옆으로 비킨다 */
+  const gateSpot = (gate: Readonly<Vec2>) =>
+    clearOf(
+      toScreen(view.current, gate),
+      pois.map((poi) => toScreen(view.current, poi.at)),
+    )
+  const pickAt = (x: number, y: number) => {
+    const gate = gates.find((each) => {
+      const at = gateSpot(each)
+      return Math.hypot(at.x - x, at.y - y) < APART / 2
+    })
+    if (gate) {
+      pick({ is: 'gate', id: gate.id })
+      return
+    }
+    const isAt = (spot: { x: number; y: number }) => Math.hypot(spot.x - x, spot.y - y) < APART / 2
+    const quest = quests.find((each) => isAt(toScreen(view.current, each)))
+    if (quest) return pick({ is: 'quest', key: quest.key })
+    if (street && isAt(gateSpot(street))) return pick({ is: 'street' })
+    if (board && view.current.scale <= GATE_NAMES_FROM && isAt(toScreen(view.current, board))) {
+      return pick({ is: 'board' })
+    }
+    const spots = [...pois.map(({ at }) => at), ...marks, ...(goal ? [goal.at] : [])]
+    const at = nearestAt(view.current, spots, x, y, PICK_REACH)
+    if (at < 0) pick(null)
+    else if (at < pois.length) pick({ is: 'poi', id: pois[at].id })
+    else if (at < pois.length + marks.length) pick({ is: 'mark', index: at - pois.length })
+    else pick({ is: 'goal' })
+  }
+  /** 표식 위면 지우고, 빈 곳이면 찍는다 */
+  const toggleMark = (x: number, y: number) => {
+    const old = nearestAt(view.current, marks, x, y, PICK_REACH - 4)
+    if (old >= 0) {
+      send({ type: 'removeMark', index: old })
+      pick(null)
+      return
+    }
+    const at = toWorld(view.current, x, y)
+    const spot = { x: Math.round(at.x), z: Math.round(at.z) }
+    if (spot.x < 0 || spot.z < 0 || spot.x >= WORLD_SIZE || spot.z >= WORLD_SIZE) return
+    send({ type: 'placeMark', mark: { kind: markKind, ...spot } })
+  }
+  const zoom = (step: 1 | -1, x = WIDTH / 2, y = HEIGHT / 2) =>
+    move(zoomAt(view.current, step, x, y, WORLD_SIZE))
+
+  const latest = useRef({ move, zoom, toggleMark, pickAt, goTo })
+  latest.current = { move, zoom, toggleMark, pickAt, goTo }
+
+  useEffect(() => {
+    const target = face.current
+    if (!target) return
+    // 틀이 방향키로 포커스를 옮기기 전에 먼저 받는다
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.altKey || event.metaKey) return
+      const { code } = event
+      const now = latest.current
+      const onMap = document.activeElement === target
+      const pan = onMap ? PANS[code] : undefined
+      if (pan) now.move(panBy(view.current, ...pan, WORLD_SIZE))
+      else if (code === 'Equal' || code === 'NumpadAdd') now.zoom(1)
+      else if (code === 'Minus' || code === 'NumpadSubtract') now.zoom(-1)
+      else if (code === 'KeyC') now.goTo(player)
+      else if (code === 'KeyX' && !event.repeat) now.toggleMark(WIDTH / 2, HEIGHT / 2)
+      else if (onMap && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space')) {
+        if (!event.repeat) now.pickAt(WIDTH / 2, HEIGHT / 2)
+      } else return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      if (event.deltaY === 0) return
+      latest.current.zoom(event.deltaY < 0 ? 1 : -1, ...pointOn(target, event))
+    }
+    window.addEventListener('keydown', onKey, true)
+    target.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      target.removeEventListener('wheel', onWheel)
+    }
+  }, [player])
+
+  // 그릴 것이 바뀐 화면에서만 다시 그린다. 매 프레임 그리지 않는다
+  useEffect(() => {
+    const target = canvas.current
+    const ink = target?.getContext('2d')
+    if (!target || !ink || !growth) return
+    const paint = () => {
+      const shown = target.getBoundingClientRect().width / WIDTH || 1
+      const ratio = Math.min(shown * window.devicePixelRatio, 3)
+      target.width = Math.round(WIDTH * ratio)
+      target.height = Math.round(HEIGHT * ratio)
+      painter.explore(growth.trail)
+      const land = landNow()
+      painter.paint(ink, view.current, land, ratio)
+      ink.setTransform(ratio, 0, 0, ratio, 0, 0)
+      paintOver(ink, land)
+    }
+    paint()
+    // 본문 서체가 늦게 오면 이름을 한 번 더 적는다
+    let alive = true
+    document.fonts?.ready.then(() => alive && paint())
+    window.addEventListener('resize', paint)
+    return () => {
+      alive = false
+      window.removeEventListener('resize', paint)
+    }
+  })
+
+  const landNow = (): LandNow => ({
+    ...{ bells: run.bells, sootStage: 3 - run.wedgesDriven },
+    // 둑은 박은 쐐기만큼 걷힌다. 규칙은 sim의 `clearsAt`과 같다
+    banksOpen: Object.fromEntries(
+      VALLEY_LAYOUT.banks.map(({ id, clearsAt }) => [id, 3 - run.wedgesDriven <= clearsAt]),
+    ),
+    visited: visitedRegions(run.found, regionAt(player)),
+  })
+
+  const paintOver = (ink: CanvasRenderingContext2D, land: LandNow) => {
+    const now = view.current
+    const named = now.scale <= NAMES_FROM
+    const inside = ({ x, y }: { x: number; y: number }) =>
+      x > -30 && y > -30 && x < WIDTH + 30 && y < HEIGHT + 30
+    ink.textAlign = 'center'
+    ink.textBaseline = 'middle'
+    const seen = pois
+      .map((poi) => ({ poi, at: toScreen(now, poi.at) }))
+      .filter(({ at }) => inside(at))
+    // 이름이 기호나 다른 이름을 덮지 않게 빈 쪽에 놓는다. 넓은 구역의 이름이 마지막에 비켜선다
+    const taken: LabelBox[] = seen.map(({ at }) => ({ ...at, width: 26, height: 26 }))
+    // 고른 표시를 먼저 그리고 그 자리를 비워, 이름이 테두리 밖에 놓이게 한다
+    const spot = pickedSpot()
+    const chosen = spot && toScreen(now, spot)
+    if (chosen) {
+      drawChosen(ink, chosen.x, chosen.y)
+      taken.push({ ...chosen, width: CHOSEN, height: CHOSEN })
+    }
+    const label = (text: string, font: string, high: number, color: string, spots: Spots) => {
+      ink.font = font
+      const size = { width: ink.measureText(text).width + 6, height: high }
+      const { x, y } = placeLabel(taken, size, spots(size.width / 2))
+      write(ink, text, x, y, font, color)
+    }
+    // 마을 사람은 종에서 10 m 안에 모여 있다. 겹치지 않게 종 위에 한 줄로 세운다
+    const bell = named && seen.find(({ poi }) => poi.id === VILLAGE_BELL)
+    if (bell) {
+      const { x, y } = bell.at
+      const wide = VILLAGERS.length * FOLK_GAP
+      const row = { x, y: y - (chosen && Math.hypot(chosen.x - x, chosen.y - y) < 4 ? 31 : 25) }
+      VILLAGERS.forEach(({ id }, i) => {
+        drawFolk(ink, id, row.x + (i + 0.5) * FOLK_GAP - wide / 2, row.y, 13)
+      })
+      taken.push({ ...row, width: wide, height: 16 })
+    }
+    // 맡은 일의 이름이 지점의 이름보다 먼저 자리를 잡는다
+    for (const mark of quests) {
+      const { x, y } = toScreen(now, mark)
+      if (!inside({ x, y })) continue
+      taken.push({ x, y, width: 24, height: 24 })
+      if (!named) continue
+      label(mark.title, '14px "Gowun Batang", serif', 16, '#ffd98a', (half) => [
+        { x, y: y + 25 },
+        { x, y: y - 25 },
+        { x: x + 18 + half, y },
+      ])
+    }
+    for (const { poi, at } of seen) {
+      const { x, y } = at
+      drawPoi(ink, lookOf(poi), x, y, 20)
+      const isChosen = chosen && Math.hypot(chosen.x - x, chosen.y - y) < CHOSEN / 2
+      const away = isChosen ? 31 : poi.kind === 'greatBell' ? 30 : 24
+      if (!named) continue
+      label(placeName(poi.id), '14px "Gowun Batang", serif', 16, '#e6e1d6', (half) => [
+        { x, y: y + away },
+        { x, y: y - away },
+        { x: x + away - 8 + half, y },
+        { x: x - away + 8 - half, y },
+      ])
+    }
+    for (const gate of DELVE_GATES) {
+      if (!painter.isShown(gate)) continue
+      const { x, y } = gateSpot(gate)
+      if (!inside({ x, y })) continue
+      drawGate(ink, gatesOpen, x, y, named ? 21 : 17)
+      taken.push({ x, y, width: 24, height: 24 })
+      if (now.scale > GATE_NAMES_FROM) continue
+      label(say(gate.id), '14px "Gowun Batang", serif', 16, '#ffc9a0', (half) => [
+        { x, y: y + 24 },
+        { x, y: y - 24 },
+        { x: x + 17 + half, y },
+        { x: x - 17 - half, y },
+      ])
+    }
+    if (street) {
+      const { x, y } = gateSpot(street)
+      if (inside({ x, y })) {
+        drawGate(ink, true, x, y, named ? 23 : 18)
+        taken.push({ x, y, width: 26, height: 26 })
+        label(
+          placeName('region.sunkenStreet'),
+          '14px "Gowun Batang", serif',
+          16,
+          '#ffc9a0',
+          (half) => [
+            { x, y: y + 25 },
+            { x, y: y - 25 },
+            { x: x + 18 + half, y },
+          ],
+        )
+      }
+    }
+    if (board && now.scale <= GATE_NAMES_FROM) {
+      const { x, y } = toScreen(now, board)
+      if (inside({ x, y })) drawQuest(ink, 'quest', x, y, 15)
+    }
+    for (const mark of quests) {
+      const { x, y } = toScreen(now, mark)
+      if (inside({ x, y })) drawQuest(ink, mark.kind, x, y, 22, mark.radius / now.scale)
+    }
+    for (const id of land.visited) {
+      const { x, y } = toScreen(now, REGION_SPOTS[id])
+      const color = 'rgb(230 225 214 / 62%)'
+      label(placeName(id), '22px "Song Myung", serif', 26, color, () =>
+        [0, -32, 32, -64, 64, -96].map((up) => ({ x, y: y + up })),
+      )
+    }
+    for (const { id, x, z } of NPCS) {
+      if (VILLAGERS.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
+      const at = toScreen(now, { x, z })
+      drawFolk(ink, id, at.x, at.y, 16)
+    }
+    for (const mark of marks) {
+      const at = toScreen(now, mark)
+      drawMark(ink, mark.kind, at.x, at.y, 14)
+    }
+    if (goal) {
+      const at = toScreen(now, goal.at)
+      drawGoal(ink, at.x, at.y, 22)
+    }
+    const me = toScreen(now, player)
+    drawArrow(ink, me.x, me.y, 14, facingOnMap(player.facing))
+
+    if (aiming) {
+      const [x, y] = [WIDTH / 2, HEIGHT / 2]
+      ink.beginPath()
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        ink.moveTo(x + dx * 6, y + dy * 6)
+        ink.lineTo(x + dx * 14, y + dy * 14)
+      }
+      ink.strokeStyle = '#dce4f0'
+      ink.lineWidth = 1.5
+      ink.stroke()
+    }
+  }
+
+  const pickedSpot = (): Readonly<Vec2> | undefined => {
+    if (picked?.is === 'poi') return pois.find(({ id }) => id === picked.id)?.at
+    if (picked?.is === 'mark') return marks[picked.index]
+    if (picked?.is === 'gate') return DELVE_GATES.find(({ id }) => id === picked.id)
+    if (picked?.is === 'street') return street ?? undefined
+    if (picked?.is === 'board') return board ?? undefined
+    if (picked?.is === 'quest') return quests.find(({ key }) => key === picked.key)
+    return picked ? goal?.at : undefined
+  }
+  // 되울림에서는 도편수의 터와 보상이 돌아왔는지로 적는다. 이야기에서 끝낸 것은 `run.done`에 남아 있다
+  const echoing = run.echo && run.echo.tier > 0 ? run.echo : null
+  /** 되울림 2단계부터 새 보스가 서는 터 */
+  const isDeep = ({ boss }: Pick<PoiDef, 'boss'>) => boss !== undefined && isDeepBoss(boss)
+  const isLeft = ({ id, kind }: Pick<PoiDef, 'id' | 'kind'>) =>
+    echoing !== null &&
+    (kind === 'anvilAltar' || kind === 'moldPit'
+      ? !echoing.sites.includes(id)
+      : ECHO_YARDS.some(({ poi, boss }) => poi === id && !echoing.beaten.includes(boss)))
+  const lookOf = ({ id, kind, boss }: PoiDef) => ({
+    kind,
+    done:
+      boss && isDeep({ boss })
+        ? (echoing?.beaten.includes(boss) ?? false)
+        : run.done.includes(id) && !isLeft({ id, kind }),
+    rung: run.bells.includes(id),
+    opened: run.chests.includes(id),
+  })
+
+  // ── 끌기와 고르기 ──
+  const drag = useRef<{ x: number; y: number; from: MapView; moved: boolean } | null>(null)
+  const onDown = (event: PointerEvent) => {
+    const target = face.current
+    if (!target) return
+    const [x, y] = pointOn(target, event)
+    if (event.button === 2) toggleMark(x, y)
+    if (event.button !== 0) return
+    if (event.isTrusted) target.setPointerCapture(event.pointerId)
+    drag.current = { x, y, from: view.current, moved: false }
+  }
+  const onMove = (event: PointerEvent) => {
+    const now = drag.current
+    if (!now || !face.current) return
+    const [x, y] = pointOn(face.current, event)
+    const [dx, dy] = [now.x - x, now.y - y]
+    if (!now.moved && Math.hypot(dx, dy) < DRAG_FROM) return
+    now.moved = true
+    move(panBy(now.from, dx, dy, WORLD_SIZE))
+  }
+  const onUp = () => {
+    const now = drag.current
+    drag.current = null
+    if (now && !now.moved) pickAt(now.x, now.y)
+  }
+
+  if (!growth) return <div class="map-tab" />
+  const level = SCALES.indexOf(view.current.scale as (typeof SCALES)[number])
+  const place = picked?.is === 'poi' ? pois.find(({ id }) => id === picked.id) : undefined
+  const gate = picked?.is === 'gate' ? DELVE_GATES.find(({ id }) => id === picked.id) : undefined
+  const mark = picked?.is === 'mark' ? marks[picked.index] : undefined
+  const quest = picked?.is === 'quest' ? quests.find(({ key }) => key === picked.key) : undefined
+  const total = VALLEY_LAYOUT.districts.length
+  const isVillage = place?.id === VILLAGE_BELL
+
+  return (
+    <div class="map-tab" data-revision={revision}>
+      <div class="map-sheet">
+        <button
+          type="button"
+          class="map-face"
+          ref={face}
+          aria-label={sayMap('map.label')}
+          data-tap="none"
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={() => {
+            drag.current = null
+          }}
+          onContextMenu={(event) => event.preventDefault()}
+          onFocus={(event) => aim((event.target as HTMLElement).matches(':focus-visible'))}
+          onBlur={() => aim(false)}
+        >
+          <canvas ref={canvas} />
+        </button>
+        <p class="map-summary">
+          {sayMap('map.summary', run.bells.length, total, run.wedgesDriven)}
+        </p>
+        <div class="map-tools">
+          <button
+            type="button"
+            aria-label={sayMap('map.closer')}
+            aria-disabled={level === SCALES.length - 1}
+            onClick={() => zoom(1)}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label={sayMap('map.farther')}
+            aria-disabled={level === 0}
+            onClick={() => zoom(-1)}
+          >
+            −
+          </button>
+          <button type="button" onClick={() => goTo(player)}>
+            {sayMap('map.toMe')}
+          </button>
+        </div>
+      </div>
+
+      <aside class="map-side">
+        <section class="map-now">
+          {place ? (
+            <>
+              <h3>{placeName(place.id)}</h3>
+              <p class="dim">
+                {isDeep(place) ? say('map.deepYard') : sayMap(`kind.${place.kind}`)} ·{' '}
+                {placeName(place.region)}
+              </p>
+              <p>
+                {isDeep(place)
+                  ? say(lookOf(place).done ? 'map.deepDone' : 'map.deepLeft')
+                  : sayMap(stateOf(place, lookOf(place)))}
+              </p>
+              {isVillage && (
+                <ul class="map-folk" aria-label={sayMap('map.folk')}>
+                  {VILLAGERS.map(({ id }) => (
+                    <li key={id}>
+                      <MapGlyph id={id} filled />
+                      {say(`${id}.trade`)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Way from={player} to={place.at} />
+              {run.bells.includes(place.id) && (
+                <Travel
+                  blocked={travelBlock(run.done, growth.travelLock, player, place.at)}
+                  onGo={() => onTravel(place.id)}
+                />
+              )}
+              <button type="button" class="map-line" onClick={() => pick(null)}>
+                {sayMap('map.back')}
+              </button>
+            </>
+          ) : mark && picked?.is === 'mark' ? (
+            <>
+              <h3>{sayMap('map.myMark')}</h3>
+              <p class="dim">{sayMap(`mark.${mark.kind}`)}</p>
+              <Way from={player} to={mark} />
+              <button
+                type="button"
+                class="map-line"
+                onClick={() => {
+                  send({ type: 'removeMark', index: picked.index })
+                  pick(null)
+                }}
+              >
+                {sayMap('map.removeMark')}
+              </button>
+            </>
+          ) : gate ? (
+            <>
+              <h3>{say(gate.id)}</h3>
+              <p class="dim">
+                {say('map.delve')} · {placeName(gate.region)}
+              </p>
+              <p>{say(gatesOpen ? 'map.delveOpen' : 'map.delveShut')}</p>
+              <Way from={player} to={gate} />
+              <button type="button" class="map-line" onClick={() => pick(null)}>
+                {sayMap('map.back')}
+              </button>
+            </>
+          ) : quest ? (
+            <>
+              <h3>{quest.title}</h3>
+              <p class="dim">{say(QUEST_NAMES[quest.kind])}</p>
+              {quest.radius > 0 && <p>{say('map.bountyNote')}</p>}
+              <Way from={player} to={quest} />
+              <button type="button" class="map-line" onClick={() => pick(null)}>
+                {sayMap('map.back')}
+              </button>
+            </>
+          ) : picked?.is === 'board' && board ? (
+            <>
+              <h3>{say('map.board')}</h3>
+              <p>{say('map.boardNote')}</p>
+              <Way from={player} to={board} />
+              <button type="button" class="map-line" onClick={() => pick(null)}>
+                {sayMap('map.back')}
+              </button>
+            </>
+          ) : picked?.is === 'street' && street ? (
+            <>
+              <h3>{placeName('region.sunkenStreet')}</h3>
+              <p class="dim">{say('map.street')}</p>
+              <p>{say('map.streetOpen')}</p>
+              <Way from={player} to={street} />
+              {run.streetLog?.rung && (
+                <>
+                  <p>{say('map.streetTravel')}</p>
+                  <Travel
+                    blocked={travelBlock(run.done, growth.travelLock, player, FAR_AWAY)}
+                    onGo={() => onTravel('poi.streetBell' as PoiId)}
+                  />
+                </>
+              )}
+              <button type="button" class="map-line" onClick={() => pick(null)}>
+                {sayMap('map.back')}
+              </button>
+            </>
+          ) : picked?.is === 'goal' && goal ? (
+            <>
+              <h3>{sayMap('map.goal')}</h3>
+              <p>{goal.text}</p>
+              <Way from={player} to={goal.at} />
+            </>
+          ) : (
+            <>
+              <h3>{sayMap('map.bells')}</h3>
+              {bells.length === 0 && <p class="dim">{sayMap('map.noBells')}</p>}
+              <div class="map-bells">
+                {bells.map(({ id, at }) => (
+                  <button
+                    type="button"
+                    class="map-line"
+                    key={id}
+                    onClick={() => {
+                      goTo(at)
+                      pick({ is: 'poi', id })
+                    }}
+                  >
+                    <span>{placeName(id)}</span>
+                    <span class="dim">{Math.round(wayBetween(player, at).far)} m</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        {legend ? (
+          <Legend />
+        ) : (
+          <section class="map-marks">
+            <h4>{sayMap('map.marks', marks.length, MARKS_MAX)}</h4>
+            <div class="map-kinds" role="radiogroup">
+              {MARK_KINDS.map((kind) => (
+                // biome-ignore lint/a11y/useSemanticElements: 다른 단추와 같은 키로 옮겨 다닌다
+                <button
+                  type="button"
+                  key={kind}
+                  class={kind === markKind ? 'chosen' : undefined}
+                  aria-label={sayMap(`mark.${kind}`)}
+                  role="radio"
+                  aria-checked={kind === markKind}
+                  onClick={() => chooseMark(kind)}
+                >
+                  <MapGlyph id={kind} filled />
+                </button>
+              ))}
+            </div>
+            <p class="dim">{sayMap(marks.length >= MARKS_MAX ? 'map.markFull' : 'map.markHow')}</p>
+            <p class="dim">{sayMap('map.keys')}</p>
+          </section>
+        )}
+        <button type="button" class="map-line" onClick={() => openLegend(!legend)}>
+          {sayMap(legend ? 'map.legendClose' : 'map.legend')}
+        </button>
+      </aside>
+    </div>
+  )
+}
+
+/** 화면의 점을 지도의 px로. 화면이 `zoom`으로 커져 있어도 맞는다 */
+function pointOn(target: HTMLElement, event: MouseEvent): [number, number] {
+  const box = target.getBoundingClientRect()
+  return [
+    ((event.clientX - box.left) / box.width) * WIDTH,
+    ((event.clientY - box.top) / box.height) * HEIGHT,
+  ]
+}
+
+/** 이보다 가까이 볼 때만 굴의 이름을 적는다(m/px). 멀리서는 곁종의 이름과 겹친다 */
+const GATE_NAMES_FROM = 1.4
+/** 기호끼리 이만큼 떨어지게 비킨다(px) */
+const APART = 25
+function clearOf(spot: { x: number; y: number }, others: readonly { x: number; y: number }[]) {
+  const near = others.find(({ x, y }) => Math.hypot(x - spot.x, y - spot.y) < APART)
+  if (!near) return spot
+  const side = spot.x < near.x ? -1 : 1
+  return { x: near.x + side * APART, y: near.y }
+}
+
+const QUEST_NAMES = {
+  bounty: 'map.questBounty',
+  quest: 'map.quest',
+  favor: 'map.questFavor',
+} as const
+/** 거리의 종은 골짜기 어디에서도 곁이 아니다 */
+const FAR_AWAY = { x: Number.POSITIVE_INFINITY, z: 0 }
+
+/** 물목 종 둘레의 사람들. 못지기는 시작 못에 따로 있다 */
+const VILLAGERS = NPCS.filter(({ id }) => id !== 'npc.guide')
+const FOLK_GAP = 17
+/** 고른 표시의 한 변(px) */
+const CHOSEN = 38
+/** 고른 것의 네 귀만 긋는다. 변을 비워 둘레의 길과 이름을 가리지 않는다 */
+function drawChosen(ink: CanvasRenderingContext2D, x: number, y: number): void {
+  const half = CHOSEN / 2
+  const arm = 10
+  ink.beginPath()
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    ink.moveTo(x + sx * (half - arm), y + sy * half)
+    ink.lineTo(x + sx * half, y + sy * half)
+    ink.lineTo(x + sx * half, y + sy * (half - arm))
+  }
+  ink.lineJoin = 'miter'
+  for (const [width, color] of [
+    [5, GROUND_INK],
+    [2, '#dce4f0'],
+  ] as const) {
+    ink.lineWidth = width
+    ink.strokeStyle = color
+    ink.stroke()
+  }
+}
+
+function write(
+  ink: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  font: string,
+  color: string,
+): void {
+  ink.font = font
+  ink.lineJoin = 'round'
+  ink.lineWidth = 4
+  ink.strokeStyle = GROUND_INK
+  ink.strokeText(text, x, y)
+  ink.fillStyle = color
+  ink.fillText(text, x, y)
+}
+
+function stateOf(
+  { kind }: PoiDef,
+  look: { done: boolean; rung: boolean; opened: boolean },
+): MapKey {
+  if (kind === 'sideBell') return look.rung ? 'state.rung' : 'state.quiet'
+  if (WITH_CHEST.includes(kind)) return look.opened ? 'state.opened' : 'state.shut'
+  return look.done ? 'state.done' : 'state.left'
+}
+
+/** 지금 갈 수 없는 까닭. 갈 수 있으면 null이다 */
+export function travelBlock(
+  done: readonly PoiId[],
+  lock: 'foe' | 'calm' | 'altar' | 'boss' | null,
+  from: Readonly<Vec2>,
+  bell: Readonly<Vec2>,
+): MapKey | null {
+  if (!done.includes('poi.gateBell')) return 'map.lock.closed'
+  if (Math.hypot(from.x - bell.x, from.z - bell.z) < BESIDE) return 'map.already'
+  return lock && `map.lock.${lock}`
+}
+
+function Travel({ blocked, onGo }: { blocked: MapKey | null; onGo(): void }) {
+  return (
+    <div class="map-travel">
+      <p class="dim">{sayMap(blocked ?? 'map.travelHold')}</p>
+      <HoldButton ms={600} locked={blocked !== null} onHold={onGo}>
+        {sayMap('map.travel')}
+      </HoldButton>
+    </div>
+  )
+}
+
+/** 지금 자리에서의 거리와 방향. 화살표는 지도와 같은 쪽을 가리킨다 */
+function Way({ from, to }: { from: Readonly<Vec2>; to: Readonly<Vec2> }) {
+  const { far, angle } = wayBetween(from, to)
+  return (
+    <p class="map-way">
+      <svg viewBox="-12 -12 24 24" aria-hidden="true">
+        <path
+          d="M0 -9 L6 7 L0 3 L-6 7 Z"
+          fill="currentColor"
+          transform={`rotate(${Math.round((angle * 180) / Math.PI)})`}
+        />
+      </svg>
+      {Math.round(far)} m
+    </p>
+  )
+}
+
+export function MapGlyph({ id, filled }: { id: SymbolId; filled?: boolean }) {
+  const { outline, lines, grooves } = symbolPaths(id)
+  return (
+    <svg
+      class="map-glyph"
+      viewBox="0 0 48 48"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={outline} fill={filled ? 'currentColor' : 'none'} />
+      {lines && <path d={lines} />}
+      {grooves && <path d={grooves} stroke={filled ? GROUND_INK : 'currentColor'} />}
+    </svg>
+  )
+}
+
+const LANDS = ['runner', 'ring', 'side', 'bright', 'bank', 'wind', 'goal'] as const
+function Legend() {
+  return (
+    <section class="map-legend">
+      <ul>
+        {POI_KINDS.map((kind) => (
+          <li key={kind}>
+            <MapGlyph id={kind} />
+            {sayMap(`kind.${kind}`)}
+          </li>
+        ))}
+        <li>
+          <MapGlyph id="delve" />
+          {say('map.delve')}
+        </li>
+        {(['bounty', 'quest', 'favor'] as const).map((kind) => (
+          <li key={kind}>
+            <MapGlyph id={kind} filled />
+            {say(QUEST_NAMES[kind])}
+          </li>
+        ))}
+        {NPCS.map(({ id }) => (
+          <li key={id} class="folk">
+            <MapGlyph id={id} filled />
+            {say(`${id}.trade`)}
+          </li>
+        ))}
+        {LANDS.map((kind) => (
+          <li key={kind}>
+            <i class={`land ${kind}`} />
+            {sayMap(`legend.${kind}`)}
+          </li>
+        ))}
+      </ul>
+      <p class="dim">{sayMap('legend.filled')}</p>
+    </section>
+  )
+}

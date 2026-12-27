@@ -1,0 +1,146 @@
+/* 선택 화면(04의 14.4절). 세 장의 크기와 밝기가 같고, 고른 것은 굵은 선과 쐐기로 알린다 */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 232px);
+  gap: 8px 14px;
+}
+
+.choices + .choices {
+  margin: 10px 0 6px;
+}
+
+.choices h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  text-align: left;
+  opacity: 0.8;
+}
+
+.menu .choice {
+  position: relative;
+  display: grid;
+  grid-template-rows: 104px auto 1fr;
+  justify-items: center;
+  gap: 5px;
+  padding: 0 6px 4px;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 26px / 0 stretch;
+  background:
+    radial-gradient(circle at 50% 64px, rgb(255 255 255 / 13%), transparent 100px) padding-box,
+    linear-gradient(160deg, rgb(255 255 255 / 6%), transparent 40%, rgb(0 0 0 / 45%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+}
+
+.menu .choice:hover {
+  background:
+    radial-gradient(circle at 50% 64px, rgb(255 255 255 / 20%), transparent 110px) padding-box,
+    linear-gradient(160deg, rgb(255 255 255 / 12%), transparent 50%, rgb(0 0 0 / 30%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+}
+
+.menu .choice:is(:focus, :focus-visible) {
+  outline: 2px solid #ffd9a0;
+  outline-offset: 2px;
+}
+
+.choice .glyph {
+  width: 84px;
+  height: 84px;
+  color: var(--shape, #c9c2b2);
+}
+
+.choice .art {
+  width: 108px;
+  height: 108px;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 70%));
+}
+
+.choosing .choice .art {
+  width: 148px;
+  height: 148px;
+}
+
+.choice b {
+  color: #f0dfba;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.choice span {
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.85;
+  word-break: keep-all;
+}
+
+.menu .choice[aria-pressed="true"] {
+  --shape: #fff3d2;
+
+  border-image: var(--frame-chosen) var(--cut-slot) / 17px / 0 stretch;
+  background:
+    radial-gradient(circle at 50% 64px, rgb(255 150 60 / 42%), transparent 120px) padding-box,
+    linear-gradient(160deg, rgb(110 46 16 / 55%), rgb(24 12 8 / 65%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 0 18px rgb(255 138 42 / 40%);
+}
+
+/* 고른 장의 왼쪽 위 쐐기 */
+.choice[aria-pressed="true"]::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 11px solid transparent;
+  border-top-color: #ffe9bd;
+  border-left-color: #ffe9bd;
+  content: "";
+}
+
+.loadout .menu {
+  align-items: center;
+  margin: 0;
+}
+
+.loadout .menu > button {
+  width: 260px;
+}
+
+/* 두 줄의 카드와 단추 둘이 낮은 창에도 다 들어오게 한다 */
+@media (max-height: 859px) {
+  .loadout .menu .choice {
+    grid-template-rows: 82px auto 1fr;
+    gap: 2px;
+  }
+
+  .loadout .choice .art {
+    width: 90px;
+    height: 90px;
+  }
+
+  .screen.loadout {
+    gap: 8px;
+    padding: 14px;
+  }
+}
+
+/* 지금 든 것 한 줄 */
+.screen .now {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.now span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.now .glyph {
+  width: 40px;
+  height: 40px;
+  color: #c9c2b2;
+}

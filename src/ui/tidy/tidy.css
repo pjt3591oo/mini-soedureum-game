@@ -1,0 +1,1770 @@
+/* 정비 화면을 연 동안에는 계기를 거둔다. 발 줄의 글과 겹친다 */
+#ui:has(> .tidy-screen) .hud {
+  visibility: hidden;
+}
+
+/* 정비 화면(spec/growth.md의 7장). 판은 두꺼운 주철, 칸은 파인 홈, 탭은 솟은 쇠 명판이다. 재질은 frame.css의 변수와
+   tools/art/icons/menu.ts의 테를 쓴다 */
+.screen.tidy-screen {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tidy {
+  --seam: linear-gradient(90deg, #8a6f4a, rgb(138 111 74 / 20%) 70%, transparent);
+  --groove: 0 1px 0 rgb(255 255 255 / 7%), 0 -1px 0 rgb(0 0 0 / 60%) inset;
+  --cold: #dce4f0;
+
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  width: 1200px;
+  height: 648px;
+  color: var(--ink);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%);
+  grid-template-rows: 58px 530px 44px;
+  row-gap: 8px;
+}
+
+.tidy p,
+.tidy h3,
+.tidy h4,
+.tidy dl,
+.tidy dd,
+.tidy ul {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  list-style: none;
+  word-break: keep-all;
+}
+
+.tidy b,
+.tidy strong {
+  font-weight: 400;
+}
+
+.tidy .dim {
+  color: var(--ink-dim);
+  opacity: 1;
+}
+
+.tidy h4 {
+  display: flex;
+  align-items: center;
+  margin: 10px 0 6px;
+  color: #cbb68f;
+  font-size: 14px;
+  gap: 10px;
+}
+
+.tidy h4:first-child {
+  margin-top: 0;
+}
+
+/* 새김 줄. 황동 실이 오른쪽으로 사그라든다 */
+.tidy h4::after {
+  flex: 1;
+  height: 2px;
+  background: var(--seam);
+  box-shadow: 0 1px 0 #000;
+  content: "";
+}
+
+.tidy small {
+  font-size: 14px;
+}
+
+.tidy button {
+  color: inherit;
+  word-break: keep-all;
+  font: inherit;
+  cursor: var(--cursor-use);
+}
+
+.tidy.tidy button[aria-disabled="true"] {
+  border-image-source: none;
+  outline: 1px dashed rgb(167 159 144 / 50%);
+  outline-offset: -5px;
+  background: rgb(9 11 14 / 70%) padding-box;
+  box-shadow: none;
+  color: #9a9387;
+  cursor: default;
+}
+
+.tidy button:focus-visible {
+  outline: 2px solid #ffd9a0;
+  outline-offset: 1px;
+}
+
+.tidy :where(button) > kbd {
+  margin-left: 8px;
+}
+
+.tidy kbd {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* ── 탭 줄 ── */
+.tidy-tabs {
+  display: flex;
+  box-sizing: border-box;
+  align-items: stretch;
+  padding: 0 4px;
+  border: 7px solid transparent;
+  border-image: var(--frame-hud) var(--cut-hud) / 14px / 0 stretch;
+  background:
+    linear-gradient(rgb(0 0 0 / 60%), rgb(0 0 0 / 25%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 55%);
+}
+
+.tidy-tabs > kbd {
+  align-self: center;
+  margin: 0 8px;
+}
+
+.tidy .tidy-tabs button {
+  position: relative;
+  box-sizing: border-box;
+  width: 134px;
+  margin: 0 1px;
+  padding: 0 4px 1px;
+  border: 5px solid transparent;
+  border-image: var(--frame-tab) var(--cut-tab) / 8px 9px 4px / 0 stretch;
+  background: linear-gradient(#4a505b, #2a2f37 50%, #1a1d22) padding-box;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 20%) inset,
+    0 3px 5px rgb(0 0 0 / 65%);
+  color: #cfc7b7;
+  white-space: nowrap;
+}
+
+.tidy-tabs button small {
+  margin-left: 5px;
+  color: #b8ae9c;
+}
+
+.tidy .tidy-tabs button:where(:hover) {
+  background: linear-gradient(#5b626e, #353b45 50%, #20242a) padding-box;
+}
+
+.tidy .tidy-tabs button[aria-current="page"] {
+  border-image-source: var(--frame-tab-hot);
+  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
+  box-shadow:
+    0 -8px 12px rgb(255 150 60 / 30%) inset,
+    0 0 14px rgb(255 122 38 / 45%);
+  color: #fff3d8;
+}
+
+.tidy-tabs button:where([aria-current="page"]) small {
+  color: #ffdcae;
+}
+
+.tidy-tabs em {
+  margin-left: 6px;
+  color: #ffd98a;
+  font-size: 14px;
+  font-style: normal;
+}
+
+.point-mark {
+  width: 9px;
+  height: 9px;
+  margin-right: 3px;
+}
+
+.tidy-tabs .purse .art {
+  width: 24px;
+  height: 24px;
+}
+
+.tidy-tabs .purse {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-right: 14px;
+  gap: 6px;
+}
+
+/* ── 본문 ── */
+.tidy-body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 344px 488px 344px;
+  column-gap: 12px;
+}
+
+/* 갈래 셋을 나란히 놓게 오른쪽이 넓다 */
+.tidy-body.on-skills:has(.skill-side) {
+  grid-template-columns: 262px 454px 460px;
+}
+
+/* 문양은 그림과 글이 나란해 가운데가 넓다 */
+.tidy-body.on-engravings {
+  grid-template-columns: 306px 564px 306px;
+}
+
+.tidy-body.on-map {
+  display: block;
+}
+
+.pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 530px;
+  padding: 5px;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 7%), transparent 35%, rgb(0 0 0 / 40%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 60%);
+}
+
+.pane > h3 {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #f0dfba;
+}
+
+/* ── 칸. 주철에 판 홈이고, 등급은 테의 쇠와 바닥빛과 고리의 수로 드러난다 ── */
+.cell {
+  --cell: 56px;
+  --floor: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%);
+
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 5px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
+  background: var(--floor) padding-box;
+  box-shadow:
+    0 3px 6px rgb(0 0 0 / 55%),
+    0 0 0 1px rgb(0 0 0 / 40%);
+  font-size: 14px;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.tidy .cell {
+  color: #c9c2b2;
+}
+
+.cell[class*="tier-"] {
+  --floor: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--tier) 62%, #14171d),
+    color-mix(in srgb, var(--tier) 16%, #090a0d) 78%
+  );
+}
+
+.cell.tier-redCopper {
+  border-image-source: var(--tier-frame-redCopper);
+}
+
+.cell.tier-brass {
+  border-image-source: var(--tier-frame-brass);
+}
+
+.cell.tier-quenchSteel {
+  border-image-source: var(--tier-frame-quenchSteel);
+}
+
+.cell.tier-set {
+  border-image-source: var(--tier-frame-set);
+}
+
+.cell.tier-named {
+  border-image-source: var(--tier-frame-named);
+}
+
+.cell .glyph {
+  width: 66%;
+  height: 66%;
+  pointer-events: none;
+}
+
+.cell .art {
+  width: 100%;
+  height: 100%;
+}
+
+.cell:hover {
+  filter: brightness(1.18);
+}
+
+.cell.vacant {
+  border-image-source: var(--frame-vacant);
+  --floor: linear-gradient(160deg, #07080a, #14161b);
+
+  box-shadow: 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.cell:where(.vacant) .glyph {
+  opacity: 0.35;
+}
+
+.cell:where(.vacant) .art {
+  filter: grayscale(1) brightness(0.45);
+  opacity: 0.8;
+}
+
+.cell:where(.learnable) .glyph {
+  opacity: 0.55;
+}
+
+/* 아직 익히지 않은 것. 그림의 색을 남기고, 잠김은 안쪽의 점선과 아래의 글이 알린다 */
+.cell:where(.learnable) .art {
+  filter: grayscale(0.38) brightness(0.78);
+  opacity: 1;
+}
+
+.cell.learnable:where(:has(> .art))::after {
+  position: absolute;
+  inset: 1px;
+  border: 1px dashed rgb(255 233 189 / 62%);
+  content: "";
+  pointer-events: none;
+}
+
+.cell.dimmed,
+.cell.none {
+  opacity: 0.4;
+}
+
+.tidy .cell > small {
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  color: #fff6e4;
+  line-height: 1.2;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000,
+    0 1px 2px #000;
+}
+
+.cell.good > small {
+  top: auto;
+  bottom: 0;
+}
+
+.cell > .tier-mark {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  padding: 2px 3px;
+  border-radius: 2px;
+  background: rgb(6 7 9 / 78%);
+}
+
+.cell > .glyph:where(:last-child:not(:first-child)) {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  color: var(--cold);
+  filter: drop-shadow(0 0 2px #000);
+}
+
+.cell > .point-mark {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  color: #ffd98a;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
+}
+
+/* 고른 칸은 달군 테를 두르고 왼쪽 위에 쐐기를 문다 */
+.cell[aria-pressed="true"] {
+  border-image: var(--frame-chosen) var(--cut-slot) / 7px / 0 stretch;
+  box-shadow: 0 0 14px rgb(255 138 42 / 55%);
+}
+
+.cell[aria-pressed="true"]::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  border: 5px solid transparent;
+  border-top-color: #ffe9bd;
+  border-left-color: #ffe9bd;
+  content: "";
+}
+
+.cell.can-drop {
+  outline: 2px dashed #cbb68f;
+  outline-offset: -3px;
+}
+
+.cell.can-drop.over {
+  outline: 2px solid #ffe9bd;
+  filter: brightness(1.3);
+}
+
+.carried {
+  position: absolute;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  color: var(--ink);
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 70%));
+  pointer-events: none;
+}
+
+.carried .glyph {
+  width: 100%;
+  height: 100%;
+}
+
+/* 한꺼번에 분해하면 없어질 칸. 거르기로 흐려도 빗금은 또렷하다 */
+.cell.doomed::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, rgb(220 228 240 / 55%) 0 1px, transparent 1px 8px);
+  content: "";
+  pointer-events: none;
+}
+
+.cell.doomed.dimmed {
+  opacity: 0.75;
+}
+
+/* ── 단추 ── */
+.tidy .wide {
+  width: 100%;
+}
+
+.tidy .plain,
+.tidy .acts button,
+.tidy .side .wide,
+.tidy .forge button,
+.tidy-close {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 10px 1px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
+  font-size: 16px;
+}
+
+.tidy .plain:hover,
+.tidy .acts button:hover,
+.tidy .wide:hover {
+  border-image-source: var(--frame-button-lit);
+  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+}
+
+.tidy .plain[aria-current="true"],
+.tidy .plain[aria-pressed="true"] {
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(#3a1d10, #6b2b11) padding-box;
+  color: #fff3d8;
+}
+
+.acts {
+  display: grid;
+  margin-top: auto;
+  padding-top: 10px;
+  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tidy .acts > .wide,
+.tidy .acts > p {
+  grid-column: 1 / -1;
+}
+
+.acts .hold > :where(.glyph) {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+
+.acts .hold > .hold-fill,
+.forge .hold > .hold-fill {
+  height: 4px;
+}
+
+.foe-near {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.foe-near .glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--cold);
+}
+
+/* ── 공구 걸이 ── */
+.rail {
+  gap: 0;
+  justify-content: space-between;
+}
+
+/* 벽에 건 가로대 */
+.rail::before {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 7px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #181b20, #6d7480 45%, #22262c);
+  box-shadow: 0 2px 5px #000;
+  content: "";
+}
+
+.hung {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  margin-left: 8px;
+  padding-left: 6px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 50%), rgb(0 0 0 / 12%) 80%, transparent);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 6%);
+  gap: 12px;
+}
+
+.hung .cell {
+  --cell: 54px;
+}
+
+.hung b,
+.hung span,
+.point-row b,
+.point-row span,
+.states b,
+.states span,
+.ring b,
+.ring span {
+  display: block;
+}
+
+.tidy .hung p {
+  min-width: 0;
+}
+
+.hung b {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--tier, var(--ink-dim)) 72%, #fff);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hung span {
+  color: var(--ink-dim);
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+/* 고른 장비와 견주는 부위. 양끝에 눈금이 달린 치수선이다 */
+.hung.against::after {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  bottom: 10px;
+  width: 7px;
+  border: solid var(--cold);
+  border-width: 2px 0;
+  background: linear-gradient(var(--cold), var(--cold)) center / 1px 100% no-repeat;
+  content: "";
+}
+
+/* ── 가방, 보관함, 물건 ── */
+.store {
+  gap: 10px;
+}
+
+.store-head,
+.filters,
+.store-foot,
+.choices-row {
+  display: flex;
+  gap: 8px;
+}
+
+.store-head .sort {
+  margin-left: auto;
+}
+
+.tidy .filters .plain {
+  flex: 1;
+  padding: 2px 4px;
+  font-size: 14px;
+}
+
+.grid {
+  display: grid;
+  justify-content: center;
+}
+
+.grid.of-bag {
+  padding-top: 8px;
+  gap: 8px;
+  grid-template-columns: repeat(6, 56px);
+}
+
+.grid.of-stash {
+  gap: 6px;
+  grid-template-columns: repeat(8, 48px);
+}
+
+.grid.of-stash .cell {
+  --cell: 48px;
+}
+
+.store > .dim {
+  text-align: center;
+}
+
+.store-foot {
+  margin-top: auto;
+}
+
+.tidy .store-foot .plain {
+  flex: 1;
+}
+
+.usable {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+
+.usable > div {
+  display: grid;
+  justify-items: center;
+}
+
+.tidy .usable span {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.materials {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+
+.quicks > div {
+  position: relative;
+}
+
+.quicks kbd {
+  position: absolute;
+  top: -8px;
+  left: -10px;
+  pointer-events: none;
+}
+
+/* 보관함이 닫힌 까닭. 단추가 있던 자리다 */
+.stash-closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stash-closed > .glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-dim);
+}
+
+.tidy .stash-closed span {
+  color: var(--ink-dim);
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.tidy .stash-closed b {
+  display: block;
+}
+
+/* ── 상세 ── */
+.side {
+  overflow: hidden;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  gap: 6px;
+  scrollbar-color: #8a6f4a transparent;
+  scrollbar-width: thin;
+}
+
+/* 아래에 더 있다는 표시. 자리를 차지하지 않고 아래 끝에 붙는다 */
+.card-more {
+  position: sticky;
+  bottom: 0;
+  display: none;
+  flex: none;
+  align-items: end;
+  justify-content: center;
+  height: 36px;
+  margin-top: -42px;
+  background: linear-gradient(transparent, #15181c 70%);
+  color: #ffd98a;
+  pointer-events: none;
+}
+
+.has-more > .card-more {
+  display: flex;
+}
+
+.card > .card-more svg {
+  width: 24px;
+  height: 10px;
+}
+
+/* 포인터를 올리면 뜨는 설명 상자 */
+.tidy-tip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 300px;
+  padding: 6px;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 6%), transparent 35%, rgb(0 0 0 / 45%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 80%);
+  gap: 6px;
+  pointer-events: none;
+}
+
+.tidy .tidy-tip > h3 {
+  color: color-mix(in srgb, var(--tier, #e8c88c) 72%, #fff);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+/* 떠 있는 상자의 안에서는 굴릴 수 없다 */
+.tidy-tip .card {
+  flex: none;
+  overflow: visible;
+}
+
+.card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 0 10px;
+  background: radial-gradient(
+    ellipse at 14% 45%,
+    color-mix(in srgb, var(--tier, #ff8a2a) 34%, transparent),
+    transparent 70%
+  );
+  gap: 12px;
+}
+
+.card-glyph {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  width: 86px;
+  height: 86px;
+  border: 7px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 10px / 0 stretch;
+  background: radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--tier, #55606e) 60%, #14171d),
+      #090a0d 82%
+    )
+    padding-box;
+  box-shadow: 0 5px 10px rgb(0 0 0 / 65%);
+  color: #c9c2b2;
+  place-items: center;
+}
+
+.card-glyph .glyph {
+  width: 62%;
+  height: 62%;
+}
+
+.card-glyph .art {
+  width: 100%;
+  height: 100%;
+}
+
+.tier-redCopper > .card-glyph {
+  border-image-source: var(--tier-frame-redCopper);
+}
+
+.tier-brass > .card-glyph {
+  border-image-source: var(--tier-frame-brass);
+}
+
+.tier-quenchSteel > .card-glyph {
+  border-image-source: var(--tier-frame-quenchSteel);
+}
+
+.tier-set > .card-glyph {
+  border-image-source: var(--tier-frame-set);
+}
+
+.tier-named > .card-glyph {
+  border-image-source: var(--tier-frame-named);
+}
+
+/* 머리와 글을 가르는 새김 줄 */
+.card-head::after {
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+  left: 0;
+  height: 18px;
+}
+
+.tidy .card-head h3 {
+  color: color-mix(in srgb, var(--tier, #e8c88c) 72%, #fff);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.tidy .card-head .kind {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--ink-dim);
+  font-size: 14px;
+  gap: 6px;
+}
+
+.card-head h3 > .glyph {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  color: var(--cold);
+}
+
+.affixes li::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 3px 1px;
+  background: var(--tier, var(--ink));
+  content: "";
+  transform: rotate(45deg);
+}
+
+.tidy .unique-effect {
+  padding: 7px 10px;
+  border-left: 3px solid #c9a0b8;
+  background: linear-gradient(90deg, rgb(201 160 184 / 22%), transparent);
+}
+
+.tidy .unique-owner {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  color: #d8c193;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.tidy .unique-owner.idle {
+  color: var(--cold);
+}
+
+.tidy .unique-effect.idle {
+  opacity: 0.6;
+}
+
+.tidy .quote {
+  color: var(--ink-dim);
+  opacity: 1;
+}
+
+.tidy .card > p {
+  line-height: 1.35;
+}
+
+.tidy .changes {
+  padding: 5px 8px;
+  background: rgb(0 0 0 / 38%);
+  box-shadow: var(--sunk);
+}
+
+.tidy .changes div {
+  display: grid;
+  align-items: baseline;
+  font-size: 14px;
+  grid-template-columns: 1fr 52px 58px 64px;
+}
+
+.tidy .changes dt,
+.tidy .changes dd {
+  font-size: 14px;
+}
+
+.tidy .changes dd {
+  text-align: right;
+}
+
+.tidy .changes .was {
+  color: var(--ink-dim);
+  opacity: 1;
+}
+
+.tidy .up .next,
+.tidy .up .by,
+.tidy .down .next,
+.tidy .down .by {
+  color: var(--cold);
+}
+
+.forge {
+  display: grid;
+  gap: 6px;
+}
+
+.forge-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tidy .forge .hold {
+  flex: none;
+  font-size: 14px;
+}
+
+.have {
+  margin-top: auto;
+}
+
+/* ── 능력치 ── */
+.xp-line {
+  height: 6px;
+  margin-bottom: 4px;
+  padding: 2px;
+  border-radius: 3px;
+  background: #06070a;
+  box-shadow: var(--sunk);
+}
+
+.xp-line i {
+  display: block;
+  width: calc(var(--fill) * 100%);
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(#ffe2a6, #c08a35);
+}
+
+.point-row {
+  display: grid;
+  align-items: center;
+  height: 72px;
+  box-shadow: var(--groove);
+  column-gap: 6px;
+  grid-template-columns: 46px 1fr 28px 32px 28px;
+}
+
+.tidy .point-row .glyph {
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  padding: 7px;
+  border: 4px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 6px / 0 stretch;
+  background: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%) padding-box;
+  color: #c9c2b2;
+}
+
+.tidy .point-row .art {
+  padding: 0;
+}
+
+.tidy .point-row b {
+  line-height: 1.2;
+}
+
+.tidy .point-row span {
+  color: var(--ink-dim);
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.tidy .point-row .plain {
+  width: 28px;
+  min-height: 30px;
+  padding: 0;
+}
+
+.point-row strong {
+  font-size: 24px;
+  line-height: 1;
+  text-align: center;
+}
+
+.point-row strong.raised {
+  padding-bottom: 4px;
+  box-shadow: 0 2px #ffd98a;
+  color: #ffd98a;
+}
+
+.tidy .point-row small {
+  display: block;
+  color: var(--ink-dim);
+}
+
+.sheet-pane {
+  display: grid;
+  align-content: start;
+  grid-template-columns: 1fr;
+}
+
+.sheet-group {
+  display: grid;
+  padding-bottom: 6px;
+  gap: 2px 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tidy .sheet-group h4 {
+  grid-column: 1 / -1;
+}
+
+.tidy .sheet-pane .sheet-group button {
+  display: grid;
+  align-items: center;
+  min-height: 34px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 42%), rgb(0 0 0 / 18%));
+  box-shadow: var(--groove);
+  font-size: 14px;
+  grid-template-columns: 1fr auto auto;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.tidy .sheet-pane .sheet-group button:where(:hover) {
+  background: rgb(255 255 255 / 8%);
+}
+
+.tidy .sheet-pane .sheet-group button:where([aria-pressed="true"]) {
+  border-color: #ffb45c;
+  background: linear-gradient(90deg, rgb(160 66 18 / 60%), rgb(80 34 14 / 35%));
+}
+
+.tidy .sheet-group b {
+  font-size: 16px;
+}
+
+.sheet-group em {
+  margin-left: 6px;
+  color: var(--cold);
+  font-style: normal;
+}
+
+.sheet-group .change {
+  margin-right: 3px;
+}
+
+.tidy .parts > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.tidy .parts small {
+  color: var(--ink-dim);
+}
+
+.states {
+  display: grid;
+  gap: 8px;
+}
+
+.states li {
+  display: flex;
+  gap: 10px;
+}
+
+.tidy .states span {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+/* ── 스킬 ── */
+.worn-skill {
+  display: flex;
+  align-items: center;
+  height: 92px;
+  box-shadow: var(--groove);
+  gap: 9px;
+}
+
+.worn-skill {
+  position: relative;
+}
+
+.tidy .worn-skill p {
+  flex: 1;
+  word-break: keep-all;
+}
+
+/* 싸우는 화면의 칸처럼 키를 그림의 귀에 얹는다 */
+.worn-skill kbd {
+  position: absolute;
+  top: 6px;
+  left: -5px;
+  z-index: 3;
+}
+
+.tidy .worn-skill b {
+  display: block;
+}
+
+.tidy .worn-skill .cell {
+  --cell: 64px;
+}
+
+.tidy .shelf .cell {
+  --cell: 66px;
+}
+
+.skill-side .card-glyph {
+  width: 60px;
+  height: 60px;
+}
+
+.tidy .worn-skill .plain {
+  font-size: 14px;
+}
+
+.shelf-row {
+  display: grid;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  grid-template-columns: repeat(6, 70px);
+}
+
+.tidy .shelf h4 {
+  margin: 4px 0;
+}
+
+/* 고유 스킬 셋의 오른쪽 세 칸. 문장과 바꾸기 */
+.tidy .own-job {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  justify-content: space-between;
+  height: 66px;
+  grid-column: 4 / -1;
+}
+
+.own-job .job-emblem {
+  width: 60px;
+  height: 60px;
+}
+
+.tidy .own-job .open-jobs {
+  min-height: 40px;
+  padding: 2px 14px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(160deg, #2b3038, #101216) padding-box;
+}
+
+.tidy .own-job .open-jobs:hover {
+  background: linear-gradient(160deg, #454c58, #1c2026) padding-box;
+}
+
+/* ── 직업 바꾸기 ── */
+.job-pane {
+  grid-column: 1 / -1;
+}
+
+.job-pane .portrait {
+  height: 160px;
+}
+
+.job-pane .job-cards .job-card b {
+  margin-top: 2px;
+  font-size: 19px;
+}
+
+/* 왼쪽에 주고받는 것, 오른쪽에 까닭과 단추 */
+.job-foot {
+  display: grid;
+  margin-top: 10px;
+  align-items: end;
+  gap: 24px;
+  grid-template-columns: 1fr 380px;
+}
+
+.tidy .job-deal {
+  display: grid;
+  align-self: start;
+  margin: 0 4px;
+  gap: 5px;
+}
+
+.tidy .job-deal > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 88px 1fr;
+}
+
+.tidy .job-deal dt {
+  color: var(--ember);
+}
+
+.tidy .job-deal dd {
+  margin: 0;
+}
+
+.shelf-cell {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.tidy .shelf-cell > span {
+  font-size: 14px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.ticks {
+  display: flex;
+  height: 15px;
+  align-items: center;
+  gap: 3px;
+  text-decoration: none;
+}
+
+.ticks i {
+  width: 9px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1px solid #8d8371;
+  border-radius: 1px;
+  background: #07080a;
+}
+
+.ticks .on {
+  border-color: #ffe2a6;
+  background: linear-gradient(#ffe6b0, #e07a22);
+}
+
+.tidy .numbers > div {
+  display: grid;
+  grid-template-columns: 1fr 64px 84px;
+}
+
+.tidy .numbers dd {
+  text-align: right;
+}
+
+.tidy .numbers .next {
+  color: var(--cold);
+}
+
+.told-key {
+  color: var(--cold);
+}
+
+.branches {
+  display: grid;
+  align-items: baseline;
+  gap: 6px 10px;
+  grid-template-columns: auto 1fr;
+}
+
+.tidy .side .branches > button {
+  grid-column: 1 / -1;
+}
+
+.tidy .branches h4 {
+  margin: 0;
+}
+
+.tidy .branches p {
+  font-size: 14px;
+}
+
+.tidy .branch,
+.tidy .engraving {
+  display: grid;
+  padding: 3px 7px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(160deg, #2b3038, #101216) padding-box;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 55%);
+  text-align: left;
+}
+
+.tidy .branch span,
+.tidy .engraving span {
+  color: #c4bba9;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.tidy .branch[aria-pressed="true"],
+.tidy .engraving.engraved {
+  position: relative;
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(160deg, #4a2412, #1b0f0a) padding-box;
+  box-shadow: 0 0 12px rgb(255 138 42 / 35%);
+}
+
+.branch[aria-pressed="true"]::before,
+.engraving.engraved::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 5px solid transparent;
+  border-top-color: #ffe9bd;
+  border-left-color: #ffe9bd;
+  content: "";
+}
+
+/* 갈래 셋의 글이 굴리지 않아도 다 보이게 줄 사이를 좁힌다 */
+.tidy .skill-side .numbers {
+  display: grid;
+  gap: 0 22px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tidy .skill-side .numbers > div {
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+}
+
+.tidy .skill-side .numbers > div > * {
+  line-height: 1.3;
+}
+
+.branch-row {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tidy .skill-side .branch {
+  align-content: start;
+  justify-items: center;
+  padding: 3px 2px 4px;
+  gap: 3px;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.tidy .skill-side .branch b {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.skill-side .branch .art {
+  width: 72px;
+  height: 72px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #08090c;
+}
+
+/* 아직 고를 수 없다. 그림은 알아볼 만큼 남긴다 */
+.skill-side .branch[aria-disabled="true"] .art {
+  opacity: 0.72;
+}
+
+/* 갈래를 고를 수 있는데 아직 고르지 않은 스킬 */
+.cell > .unchosen {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 3;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #1a0d05;
+  background: linear-gradient(135deg, #fff0c4, #ff9a36 55%, #b8481a);
+  box-shadow: 0 0 6px rgb(255 150 60 / 70%);
+  transform: rotate(45deg);
+}
+
+.tidy .skill-side .acts {
+  padding-top: 6px;
+  gap: 9px 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* 숫자 키는 단추의 귀에 얹어 글이 한 줄에 놓이게 한다 */
+.tidy .skill-side .acts button:not(.wide) {
+  position: relative;
+  padding-inline: 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.tidy .skill-side .acts button:not(.wide) kbd {
+  position: absolute;
+  top: -9px;
+  right: -4px;
+  min-width: 0;
+  padding: 0 5px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.tidy .skill-side .acts > p {
+  grid-column: 1 / -1;
+}
+
+.tidy .skill-side .acts button {
+  min-height: 32px;
+  padding-block: 1px;
+}
+
+/* ── 문양과 방울 ── */
+/* 칠한 종메. 머리와 자루를 같은 크기의 그림 둘로 겹친다 */
+.hammer {
+  position: relative;
+  flex: none;
+  height: 176px;
+  margin-bottom: 4px;
+  background: radial-gradient(ellipse at 30% 45%, rgb(255 138 42 / 20%), transparent 65%);
+  color: #c9c2b2;
+}
+
+.tidy .hammer > .art {
+  position: absolute;
+  top: 0;
+  width: 200px;
+  height: 200px;
+}
+
+.tidy .hammer > .haft {
+  left: 74px;
+}
+
+.tidy .hammer > .head {
+  left: -9px;
+}
+
+/* 자루에 꿴 고리와 거기 단 방울 */
+.tidy .hammer > span {
+  position: absolute;
+  top: 74px;
+  width: 44px;
+  height: 100px;
+  margin-left: -22px;
+}
+
+.tidy .hammer > span > .hook {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.tidy .hammer > span > :where(.glyph:not(.hook)) {
+  position: absolute;
+  top: 28px;
+  left: -3px;
+  width: 50px;
+  height: 50px;
+}
+
+.ring {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+  padding: 0 4px;
+  box-shadow: var(--groove);
+  gap: 12px;
+}
+
+/* 고리의 번호를 친 쇠 못 */
+.ring > i {
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #15120c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffe9a8, #b98a35 45%, #4a300e);
+  box-shadow: 0 3px 5px rgb(0 0 0 / 70%);
+  color: #1b1206;
+  font-size: 16px;
+  font-style: normal;
+  place-items: center;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 60%);
+}
+
+.ring.closed {
+  color: var(--ink-dim);
+}
+
+.ring.closed > i {
+  border: 2px dashed #6f675a;
+  background: #0b0c0f;
+  box-shadow: none;
+  color: var(--ink-dim);
+  text-shadow: none;
+}
+
+.tidy .ring span {
+  color: var(--ink-dim);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.tiers {
+  gap: 6px;
+}
+
+.tier {
+  display: grid;
+  height: 67px;
+  align-items: stretch;
+  gap: 6px;
+  grid-template-columns: 32px 1fr 1fr;
+}
+
+.tier-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #f0dfba;
+  font-size: 18px;
+  gap: 2px;
+}
+
+.tier-level .point-mark {
+  margin: 0;
+  color: #ffd98a;
+}
+
+.tidy .tier .engraving {
+  align-content: center;
+  padding: 0 5px 0 3px;
+  border: 6px solid transparent;
+  border-image: url("../art/menu.slab.webp") 26 / 8px / 0 stretch;
+  background:
+    linear-gradient(100deg, rgb(0 0 0 / 30%), rgb(0 0 0 / 58%)) padding-box,
+    url("../art/menu.stone.webp") 0 0 / 150px padding-box;
+  column-gap: 8px;
+  grid-template-columns: 46px 1fr;
+}
+
+.tidy .engraving > :is(b, span) {
+  grid-column: 2;
+}
+
+.tidy .tier .engraving > b {
+  line-height: 1.2;
+}
+
+.tidy .engraving > span {
+  line-height: 1.15;
+}
+
+/* 돌에 판 문양. 둘레가 파여 보인다 */
+.tidy .engraving > .art {
+  width: 46px;
+  height: 46px;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px #0a0907,
+    0 0 0 3px rgb(255 240 215 / 22%);
+  grid-row: 1 / 3;
+}
+
+.tidy .tier .engraving:where(:hover) {
+  filter: brightness(1.18);
+}
+
+.tidy .tier .engraving.engraved {
+  border-image-source: url("../art/menu.slabHot.webp");
+  background:
+    linear-gradient(100deg, rgb(120 46 12 / 62%), rgb(40 16 6 / 72%)) padding-box,
+    url("../art/menu.stone.webp") 0 0 / 150px padding-box;
+}
+
+.tidy .engraving[aria-pressed="true"] {
+  outline: 2px solid #ffd9a0;
+  outline-offset: 0;
+}
+
+.engraving.passed {
+  opacity: 0.74;
+}
+
+.engraving.passed > .art {
+  filter: grayscale(0.5);
+}
+
+.tier.closed .engraving {
+  color: #b9b0a0;
+}
+
+.tier.closed .engraving > .art {
+  outline: 1px dashed rgb(255 233 189 / 62%);
+  outline-offset: -3px;
+  filter: grayscale(0.36) brightness(0.8);
+}
+
+.tidy .tier-level > .glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.tier.closed .tier-level {
+  color: var(--ink-dim);
+}
+
+.tidy .tiers h4 {
+  margin: 4px 0 0;
+}
+
+.rattles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tidy .rattles .cell {
+  --cell: 44px;
+}
+
+/* ── 기록 ── */
+.tidy .totals > div {
+  padding: 7px 0;
+  box-shadow: var(--groove);
+}
+
+.goals-pane > h3:not(:first-child) {
+  margin-top: 20px;
+}
+
+.tidy .goals-pane .where button {
+  position: relative;
+  align-content: start;
+  padding: 5px 4px 5px 9px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(160deg, #343a44, #14171b) padding-box;
+  text-align: left;
+}
+
+.goals-pane .where {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.uniques {
+  display: grid;
+  margin-top: 2px;
+}
+
+.uniques li {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  box-shadow: var(--groove);
+  gap: 10px;
+}
+
+.tidy .uniques .glyph {
+  width: 30px;
+  height: 30px;
+}
+
+/* 아직 얻지 못한 것은 그림자만 보인다 */
+.uniques .dim > .glyph {
+  opacity: 0.45;
+}
+
+.tidy .uniques .dim > .art {
+  filter: brightness(0.4) grayscale(1);
+  opacity: 0.8;
+}
+
+.tidy .uniques span {
+  flex: 1;
+  color: var(--tier, inherit);
+}
+
+.tidy .uniques small {
+  color: var(--ink-dim);
+}
+
+/* ── 발 줄 ── */
+.tidy-foot {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.tidy .tidy-foot p {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.tidy .tidy-foot .rejected {
+  color: var(--cold);
+  font-size: 16px;
+}
+
+.tidy-close {
+  justify-self: end;
+}
+
+.tidy .change {
+  width: 11px;
+  height: 11px;
+}
+
+.tidy .changes .by {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}

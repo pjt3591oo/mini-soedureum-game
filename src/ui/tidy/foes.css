@@ -1,0 +1,94 @@
+/* 적 도감. 기록 탭의 왼쪽 판 아래에 놓인다. 회차의 수는 두 줄로 접어 자리를 낸다 */
+.tidy .totals.folded {
+  display: grid;
+  gap: 0 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.foe-list {
+  margin-top: auto;
+}
+
+/* 지역마다 한 칸, 두 줄로 놓는다. 여러 지역에 사는 것은 아래에 한 줄을 다 쓴다 */
+.foe-homes {
+  display: grid;
+  gap: 3px 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.foe-homes .broad {
+  grid-column: 1 / -1;
+}
+
+.tidy .foe-homes h5 {
+  margin: 0 0 2px;
+  color: var(--ink-dim);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.foe-homes section > div {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, 34px);
+}
+
+.foe-homes .broad > div {
+  grid-template-columns: repeat(8, 34px);
+}
+
+.foe-list span {
+  display: grid;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #08090c;
+  aspect-ratio: 1;
+}
+
+.foe-list .met {
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #6f5a3e;
+}
+
+.foe-list .met.boss-foe {
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #c59a4c;
+}
+
+.tidy .foe-tip h3 {
+  color: #f0d7a4;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.tidy .foe-tip .kind {
+  margin: 0 0 6px;
+  color: var(--ink-dim);
+  font-size: 15px;
+}
+
+.foe-tip > .art {
+  display: block;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 8px;
+  border: 5px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
+}
+
+.foe-list .art {
+  width: 100%;
+  height: 100%;
+}
+
+.foe-list .unmet .art {
+  filter: brightness(0.16) grayscale(1);
+}
+
+.tidy .totals.folded > div {
+  padding: 1px 0;
+  line-height: 26px;
+}

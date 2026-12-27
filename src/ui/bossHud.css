@@ -1,0 +1,204 @@
+/* 도편수의 계기. 넓은 면을 켜지 않고, 값은 이어서 바뀐다. 배율과 여백은 ui.css의 .hud를 따른다 */
+.boss {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 500px;
+  animation: pond-appear 0.6s linear;
+  transform: translateX(-50%);
+}
+
+.pond-hud .boss-name {
+  display: flex;
+  align-items: baseline;
+  align-self: center;
+  gap: 14px;
+  margin-bottom: -2px;
+  padding: 0 22px 1px;
+}
+
+.boss-name b {
+  font-family: "Song Myung", serif;
+  font-weight: 400;
+  color: #f3e6c8;
+  font-size: 24px;
+}
+
+.boss-name span {
+  font-size: 15px;
+}
+
+.boss-life {
+  height: 20px;
+}
+
+/* 양 끝을 황동 쐐기가 문 도편수의 막대. 채움은 쇠 사이에 다 보인다 */
+.boss .boss-life::after {
+  inset: -11px -36px;
+  border-width: 11px 36px;
+  border-image: var(--frame-boss) var(--cut-boss) / 12px 48px / 0 stretch;
+}
+
+.boss-life i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+/* 막이 바뀌는 자리의 눈금 */
+.boss-life b {
+  position: absolute;
+  inset: -7px auto -7px calc(50% - 4px);
+  z-index: 2;
+  width: 8px;
+  background: linear-gradient(90deg, #fff0c0, #b98a35 50%, #4a3010);
+  box-shadow: 0 0 0 1px #08090c;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 26%,
+    65% 38%,
+    65% 62%,
+    100% 74%,
+    100% 100%,
+    0 100%,
+    0 74%,
+    35% 62%,
+    35% 38%,
+    0 26%
+  );
+}
+
+.boss-plates {
+  display: flex;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.boss-plates i {
+  box-sizing: border-box;
+  flex: 1;
+  height: 16px;
+  border: 1px solid #0a0807;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 7px 6px, #ffe9c8 0 1px, #5a3018 2px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 7px) 6px, #ffe9c8 0 1px, #5a3018 2px, transparent 3.5px),
+    linear-gradient(#ffd3a8, #c98a5c 30%, #8a4c2c 72%, #4a2010);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 55%);
+}
+
+.boss-plates .broken {
+  border: 1px dashed #d9b08c;
+  background: rgb(8 9 12 / 70%);
+  box-shadow: inset 0 2px 4px #000;
+}
+
+.boss-plates .firm {
+  border: 2px solid #f3ecdd;
+}
+
+.boss-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: pond-appear 0.2s linear;
+}
+
+.boss-timer span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.boss-timer div {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: #07080b;
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #59606b,
+    0 0 0 3px #08090c;
+}
+
+.boss-timer i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#dbe6ff, #8fa8d8 40%, #42598c);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+}
+
+.boss-timer :is(.glyph, .art) {
+  width: 20px;
+  height: 20px;
+}
+
+.boss-timer.groggy i,
+.boss-timer.still i {
+  background: linear-gradient(#fffaf0, #d3c6a8 40%, #7b6c4e);
+}
+
+/* ── 종의 혀 2막의 열기 ── */
+.bell-heat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bell-heat span {
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.bell-heat .iron {
+  width: 500px;
+  height: 20px;
+}
+
+/* ── 고비를 넘긴 줄 ── */
+.passage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 28px 8px;
+  animation: pond-appear 0.8s linear;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.passage b {
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.passage span {
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+/* 옛 종지기. 종을 치는 법을 싸우는 내내 막대 아래에 적는다 */
+.boss .ringer-note {
+  margin: 6px 0 0;
+  color: #cfc4ad;
+  font-size: 15px;
+  text-align: center;
+}
+
+.boss .ringer-note.ready {
+  color: #ffd98a;
+}

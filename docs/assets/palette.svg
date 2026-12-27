@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  제목: 쇳울음 팔레트 시트
+  보여 주는 것: 게임에 쓰는 모든 색의 견본(이름, hex, 8비트 명도, 용도), 색 규칙 셋, 헷갈리기 쉬운 색의 명도 비교
+  쓰이는 곳: docs/04-art-direction.md 6절 "색"
+  명도와 대비: 같은 문서 5.1절의 식으로 계산. 충돌 띠의 대비는 왼쪽부터 이웃한 두 색의 값
+  기준일: 2026-12-24
+-->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1600" height="1100" viewBox="0 0 1600 1100">
+<title>쇳울음 팔레트 시트</title>
+<g font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif" fill="#E6E1D6">
+<rect x="0" y="0" width="1600" height="1100" fill="#0D1017" />
+<text x="40" y="50" font-size="36" font-weight="700" text-anchor="start">쇳울음 팔레트</text>
+<text x="1558" y="48" font-size="22" font-weight="400" text-anchor="end">이름 / hex · 8비트 명도(0~255) / 용도</text>
+<rect x="40" y="68" width="480" height="64" fill="#1B1E24" />
+<rect x="40" y="68" width="12" height="16" fill="#7A1C12" />
+<rect x="40" y="84" width="12" height="16" fill="#E2571E" />
+<rect x="40" y="100" width="12" height="16" fill="#F6B23C" />
+<rect x="40" y="116" width="12" height="16" fill="#FFF3D2" />
+<text x="68" y="95" font-size="24" font-weight="700" text-anchor="start">1. 열색은 열과 불에만</text>
+<text x="68" y="123" font-size="22" font-weight="400" text-anchor="start">채도 70% 이상의 열색은 열과 불뿐이다</text>
+<rect x="560" y="68" width="480" height="64" fill="#1B1E24" />
+<rect x="560" y="68" width="12" height="64" fill="#62E8CE" />
+<text x="588" y="95" font-size="24" font-weight="700" text-anchor="start">2. 밝은 녹청은 해로운 것에만</text>
+<text x="588" y="123" font-size="22" font-weight="400" text-anchor="start">세계의 녹은 발광하지 않는다</text>
+<rect x="1080" y="68" width="480" height="64" fill="#1B1E24" />
+<rect x="1080" y="68" width="12" height="64" fill="#8FA8D8" />
+<text x="1108" y="95" font-size="24" font-weight="700" text-anchor="start">3. 달빛색은 안내에만</text>
+<text x="1108" y="123" font-size="22" font-weight="400" text-anchor="start">발광은 전리품과 길잡이뿐</text>
+<path d="M40 144H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="178" font-size="24" font-weight="700" text-anchor="start">바탕과 세계</text>
+<rect x="190" y="154" width="62" height="70" fill="#0D1017" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="173" font-size="22" font-weight="700" text-anchor="start">남흑</text>
+<text x="264" y="198" font-size="22" font-weight="400" text-anchor="start">#0D1017 · 16</text>
+<text x="264" y="223" font-size="22" font-weight="400" text-anchor="start">배경, UI 바닥</text>
+<rect x="464" y="154" width="62" height="70" fill="#0E131C" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="173" font-size="22" font-weight="700" text-anchor="start">안개</text>
+<text x="538" y="198" font-size="22" font-weight="400" text-anchor="start">#0E131C · 19</text>
+<text x="538" y="223" font-size="22" font-weight="400" text-anchor="start">거리 안개, 그을음</text>
+<rect x="738" y="154" width="62" height="70" fill="#2A2D33" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="173" font-size="22" font-weight="700" text-anchor="start">쇳빛</text>
+<text x="812" y="198" font-size="22" font-weight="400" text-anchor="start">#2A2D33 · 45</text>
+<text x="812" y="223" font-size="22" font-weight="400" text-anchor="start">쇠 알베도</text>
+<rect x="1012" y="154" width="62" height="70" fill="#605C57" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="173" font-size="22" font-weight="700" text-anchor="start">돌</text>
+<text x="1086" y="198" font-size="22" font-weight="400" text-anchor="start">#605C57 · 93</text>
+<text x="1086" y="223" font-size="22" font-weight="400" text-anchor="start">벽과 지면</text>
+<rect x="1286" y="154" width="62" height="70" fill="#3F7F73" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1360" y="173" font-size="22" font-weight="700" text-anchor="start">세계 녹청</text>
+<text x="1360" y="198" font-size="22" font-weight="400" text-anchor="start">#3F7F73 · 116</text>
+<text x="1360" y="223" font-size="22" font-weight="400" text-anchor="start">청동 녹, 도면선</text>
+<rect x="190" y="234" width="62" height="70" fill="#8C8D84" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="253" font-size="22" font-weight="700" text-anchor="start">쇠허물 상체</text>
+<text x="264" y="278" font-size="22" font-weight="400" text-anchor="start">#8C8D84 · 140</text>
+<text x="264" y="303" font-size="22" font-weight="400" text-anchor="start">모든 적의 상체</text>
+<rect x="464" y="234" width="62" height="70" fill="#CDBBA4" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="253" font-size="22" font-weight="700" text-anchor="start">담금장이 옷</text>
+<text x="538" y="278" font-size="22" font-weight="400" text-anchor="start">#CDBBA4 · 190</text>
+<text x="538" y="303" font-size="22" font-weight="400" text-anchor="start">담금장이 상체</text>
+<rect x="738" y="234" width="62" height="70" fill="#6A7078" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="253" font-size="22" font-weight="700" text-anchor="start">담금장이 쇠 왼팔</text>
+<text x="812" y="278" font-size="22" font-weight="400" text-anchor="start">#6A7078 · 111</text>
+<text x="812" y="303" font-size="22" font-weight="400" text-anchor="start">굳은 왼팔</text>
+<rect x="1012" y="234" width="62" height="70" fill="#3B3F47" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="253" font-size="22" font-weight="700" text-anchor="start">등급 흑철</text>
+<text x="1086" y="278" font-size="22" font-weight="400" text-anchor="start">#3B3F47 · 63</text>
+<text x="1086" y="303" font-size="22" font-weight="400" text-anchor="start">장비 재질</text>
+<rect x="1286" y="234" width="62" height="70" fill="#8A4B32" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1360" y="253" font-size="22" font-weight="700" text-anchor="start">등급 적동</text>
+<text x="1360" y="278" font-size="22" font-weight="400" text-anchor="start">#8A4B32 · 92</text>
+<text x="1360" y="303" font-size="22" font-weight="400" text-anchor="start">장비 재질</text>
+<rect x="190" y="314" width="62" height="70" fill="#A8843C" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="333" font-size="22" font-weight="700" text-anchor="start">등급 황동</text>
+<text x="264" y="358" font-size="22" font-weight="400" text-anchor="start">#A8843C · 137</text>
+<text x="264" y="383" font-size="22" font-weight="400" text-anchor="start">장비 재질</text>
+<rect x="464" y="314" width="62" height="70" fill="#4F5F80" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="333" font-size="22" font-weight="700" text-anchor="start">환경광 단 3</text>
+<text x="538" y="358" font-size="22" font-weight="400" text-anchor="start">#4F5F80 · 95</text>
+<text x="538" y="383" font-size="22" font-weight="400" text-anchor="start">그을음 가장 짙음</text>
+<rect x="738" y="314" width="62" height="70" fill="#5A6C8C" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="333" font-size="22" font-weight="700" text-anchor="start">환경광 단 2</text>
+<text x="812" y="358" font-size="22" font-weight="400" text-anchor="start">#5A6C8C · 107</text>
+<text x="812" y="383" font-size="22" font-weight="400" text-anchor="start">한 단 걷힘</text>
+<rect x="1012" y="314" width="62" height="70" fill="#687690" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="333" font-size="22" font-weight="700" text-anchor="start">환경광 단 1</text>
+<text x="1086" y="358" font-size="22" font-weight="400" text-anchor="start">#687690 · 117</text>
+<text x="1086" y="383" font-size="22" font-weight="400" text-anchor="start">두 단 걷힘</text>
+<rect x="1286" y="314" width="62" height="70" fill="#7C8294" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1360" y="333" font-size="22" font-weight="700" text-anchor="start">환경광 단 0</text>
+<text x="1360" y="358" font-size="22" font-weight="400" text-anchor="start">#7C8294 · 130</text>
+<text x="1360" y="383" font-size="22" font-weight="400" text-anchor="start">모두 걷힘</text>
+<path d="M40 392H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="426" font-size="24" font-weight="700" text-anchor="start">열색 넷과</text>
+<text x="40" y="456" font-size="24" font-weight="700" text-anchor="start">종메 빛색</text>
+<rect x="190" y="402" width="62" height="70" fill="#7A1C12" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="421" font-size="22" font-weight="700" text-anchor="start">흑열</text>
+<text x="264" y="446" font-size="22" font-weight="400" text-anchor="start">#7A1C12 · 63</text>
+<text x="264" y="471" font-size="22" font-weight="400" text-anchor="start">불 끝, 겹고리 첫째</text>
+<rect x="464" y="402" width="62" height="70" fill="#E2571E" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="421" font-size="22" font-weight="700" text-anchor="start">적열</text>
+<text x="538" y="446" font-size="22" font-weight="400" text-anchor="start">#E2571E · 132</text>
+<text x="538" y="471" font-size="22" font-weight="400" text-anchor="start">적 균열, 겹고리 둘째</text>
+<rect x="738" y="402" width="62" height="70" fill="#F6B23C" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="421" font-size="22" font-weight="700" text-anchor="start">황열</text>
+<text x="812" y="446" font-size="22" font-weight="400" text-anchor="start">#F6B23C · 190</text>
+<text x="812" y="471" font-size="22" font-weight="400" text-anchor="start">불 속, 겹고리 셋째</text>
+<rect x="1012" y="402" width="62" height="70" fill="#FFF3D2" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="421" font-size="22" font-weight="700" text-anchor="start">백열</text>
+<text x="1086" y="446" font-size="22" font-weight="400" text-anchor="start">#FFF3D2 · 243</text>
+<text x="1086" y="471" font-size="22" font-weight="400" text-anchor="start">신호 선, 겹고리 넷째</text>
+<rect x="190" y="482" width="62" height="70" fill="#F0A070" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="501" font-size="22" font-weight="700" text-anchor="start">종메 빛 흑</text>
+<text x="264" y="526" font-size="22" font-weight="400" text-anchor="start">#F0A070 · 179</text>
+<text x="264" y="551" font-size="22" font-weight="400" text-anchor="start">열기 0의 빛</text>
+<rect x="464" y="482" width="62" height="70" fill="#FF9A58" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="501" font-size="22" font-weight="700" text-anchor="start">종메 빛 적</text>
+<text x="538" y="526" font-size="22" font-weight="400" text-anchor="start">#FF9A58 · 179</text>
+<text x="538" y="551" font-size="22" font-weight="400" text-anchor="start">열기 37의 빛</text>
+<rect x="738" y="482" width="62" height="70" fill="#FFC27A" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="501" font-size="22" font-weight="700" text-anchor="start">종메 빛 황</text>
+<text x="812" y="526" font-size="22" font-weight="400" text-anchor="start">#FFC27A · 205</text>
+<text x="812" y="551" font-size="22" font-weight="400" text-anchor="start">열기 62의 빛</text>
+<rect x="1012" y="482" width="62" height="70" fill="#FFD8A0" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="501" font-size="22" font-weight="700" text-anchor="start">종메 빛 백</text>
+<text x="1086" y="526" font-size="22" font-weight="400" text-anchor="start">#FFD8A0 · 222</text>
+<text x="1086" y="551" font-size="22" font-weight="400" text-anchor="start">열기 100의 빛</text>
+<text x="1286" y="501" font-size="22" font-weight="400" text-anchor="start">빛색은 네 값</text>
+<text x="1286" y="526" font-size="22" font-weight="400" text-anchor="start">사이를 선형</text>
+<text x="1286" y="551" font-size="22" font-weight="400" text-anchor="start">보간한다</text>
+<path d="M40 560H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="594" font-size="24" font-weight="700" text-anchor="start">예고, 안내,</text>
+<text x="40" y="624" font-size="24" font-weight="700" text-anchor="start">고정 불빛</text>
+<rect x="190" y="570" width="62" height="70" fill="#62E8CE" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="589" font-size="22" font-weight="700" text-anchor="start">예고</text>
+<text x="264" y="614" font-size="22" font-weight="400" text-anchor="start">#62E8CE · 210</text>
+<text x="264" y="639" font-size="22" font-weight="400" text-anchor="start">해로운 영역, 투사체</text>
+<rect x="464" y="570" width="62" height="70" fill="#04211D" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="589" font-size="22" font-weight="700" text-anchor="start">예고 어둠띠</text>
+<text x="538" y="614" font-size="22" font-weight="400" text-anchor="start">#04211D · 29</text>
+<text x="538" y="639" font-size="22" font-weight="400" text-anchor="start">예고선 양옆</text>
+<rect x="738" y="570" width="62" height="70" fill="#8FA8D8" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="589" font-size="22" font-weight="700" text-anchor="start">달빛</text>
+<text x="812" y="614" font-size="22" font-weight="400" text-anchor="start">#8FA8D8 · 167</text>
+<text x="812" y="639" font-size="22" font-weight="400" text-anchor="start">전리품, 길잡이</text>
+<rect x="1012" y="570" width="62" height="70" fill="#D9B08C" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="589" font-size="22" font-weight="700" text-anchor="start">고정 불빛</text>
+<text x="1086" y="614" font-size="22" font-weight="400" text-anchor="start">#D9B08C · 184</text>
+<text x="1086" y="639" font-size="22" font-weight="400" text-anchor="start">가로등, 화로</text>
+<rect x="1286" y="570" width="62" height="70" fill="#E8B79A" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1360" y="589" font-size="22" font-weight="700" text-anchor="start">새벽빛</text>
+<text x="1360" y="614" font-size="22" font-weight="400" text-anchor="start">#E8B79A · 193</text>
+<text x="1360" y="639" font-size="22" font-weight="400" text-anchor="start">엔딩의 도면에만</text>
+<path d="M40 648H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="682" font-size="24" font-weight="700" text-anchor="start">매질 셋</text>
+<rect x="190" y="658" width="62" height="70" fill="#22344F" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="677" font-size="22" font-weight="700" text-anchor="start">물 몸</text>
+<text x="264" y="702" font-size="22" font-weight="400" text-anchor="start">#22344F · 51</text>
+<text x="264" y="727" font-size="22" font-weight="400" text-anchor="start">적의 허리 아래</text>
+<rect x="464" y="658" width="62" height="70" fill="#A9BCD6" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="677" font-size="22" font-weight="700" text-anchor="start">물 광택</text>
+<text x="538" y="702" font-size="22" font-weight="400" text-anchor="start">#A9BCD6 · 186</text>
+<text x="538" y="727" font-size="22" font-weight="400" text-anchor="start">젖은 반사</text>
+<rect x="738" y="658" width="62" height="70" fill="#2B2016" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="677" font-size="22" font-weight="700" text-anchor="start">기름 몸</text>
+<text x="812" y="702" font-size="22" font-weight="400" text-anchor="start">#2B2016 · 34</text>
+<text x="812" y="727" font-size="22" font-weight="400" text-anchor="start">적의 허리 아래</text>
+<rect x="1012" y="658" width="62" height="70" fill="#9A7B52" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="677" font-size="22" font-weight="700" text-anchor="start">기름 광택</text>
+<text x="1086" y="702" font-size="22" font-weight="400" text-anchor="start">#9A7B52 · 128</text>
+<text x="1086" y="727" font-size="22" font-weight="400" text-anchor="start">번들거림</text>
+<rect x="1286" y="658" width="62" height="70" fill="#9A9894" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1360" y="677" font-size="22" font-weight="700" text-anchor="start">재</text>
+<text x="1360" y="702" font-size="22" font-weight="400" text-anchor="start">#9A9894 · 152</text>
+<text x="1360" y="727" font-size="22" font-weight="400" text-anchor="start">몸과 광택 같음</text>
+<path d="M40 736H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="770" font-size="24" font-weight="700" text-anchor="start">UI</text>
+<rect x="190" y="746" width="62" height="70" fill="#1B1E24" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="264" y="765" font-size="22" font-weight="700" text-anchor="start">UI 쇠판</text>
+<text x="264" y="790" font-size="22" font-weight="400" text-anchor="start">#1B1E24 · 30</text>
+<text x="264" y="815" font-size="22" font-weight="400" text-anchor="start">판, 계기의 바탕</text>
+<rect x="464" y="746" width="62" height="70" fill="#E6E1D6" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="538" y="765" font-size="22" font-weight="700" text-anchor="start">UI 글</text>
+<text x="538" y="790" font-size="22" font-weight="400" text-anchor="start">#E6E1D6 · 225</text>
+<text x="538" y="815" font-size="22" font-weight="400" text-anchor="start">모든 글, 뜨임 표식</text>
+<rect x="738" y="746" width="62" height="70" fill="#C9C2B2" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="812" y="765" font-size="22" font-weight="700" text-anchor="start">UI 생명</text>
+<text x="812" y="790" font-size="22" font-weight="400" text-anchor="start">#C9C2B2 · 194</text>
+<text x="812" y="815" font-size="22" font-weight="400" text-anchor="start">생명 계기</text>
+<rect x="1012" y="746" width="62" height="70" fill="#DCE4F0" stroke="#5A5D62" stroke-width="1.5"/>
+<text x="1086" y="765" font-size="22" font-weight="700" text-anchor="start">강조선</text>
+<text x="1086" y="790" font-size="22" font-weight="400" text-anchor="start">#DCE4F0 · 227</text>
+<text x="1086" y="815" font-size="22" font-weight="400" text-anchor="start">외곽선, 잠김 표식</text>
+<path d="M40 824H1560" stroke="#3F7F73" stroke-width="1.5"/>
+<text x="40" y="854" font-size="24" font-weight="700" text-anchor="start">충돌 점검</text>
+<text x="160" y="854" font-size="22" font-weight="400" text-anchor="start">위는 색, 아래는 명도만 남긴 회색, 대비는 이웃한 두 색의 값이다. 명도가 비슷하면 맨 아랫줄의 모양으로 가른다.</text>
+<text x="89" y="884" font-size="22" font-weight="400" text-anchor="middle">세계 녹청</text>
+<rect x="40" y="894" width="98" height="48" fill="#3F7F73" />
+<rect x="40" y="946" width="98" height="48" fill="#747474" />
+<text x="89" y="1017" font-size="22" font-weight="700" text-anchor="middle">116</text>
+<text x="187" y="884" font-size="22" font-weight="400" text-anchor="middle">예고</text>
+<rect x="138" y="894" width="98" height="48" fill="#62E8CE" />
+<rect x="138" y="946" width="98" height="48" fill="#D2D2D2" />
+<text x="187" y="1017" font-size="22" font-weight="700" text-anchor="middle">210</text>
+<text x="285" y="884" font-size="22" font-weight="400" text-anchor="middle">백열</text>
+<rect x="236" y="894" width="98" height="48" fill="#FFF3D2" />
+<rect x="236" y="946" width="98" height="48" fill="#F3F3F3" />
+<text x="285" y="1017" font-size="22" font-weight="700" text-anchor="middle">243</text>
+<rect x="40" y="894" width="294" height="48" fill="none" stroke="#5A5D62"/><rect x="40" y="946" width="294" height="48" fill="none" stroke="#5A5D62"/>
+<text x="40" y="1045" font-size="22" font-weight="400" text-anchor="start">대비 3.10 · 1.36</text>
+<text x="40" y="1072" font-size="22" font-weight="400" text-anchor="start">예고는 채움+어둠띠, 백열선은 홑선</text>
+<text x="432.3333333333333" y="884" font-size="22" font-weight="400" text-anchor="middle">적열</text>
+<rect x="383.3333333333333" y="894" width="98" height="48" fill="#E2571E" />
+<rect x="383.3333333333333" y="946" width="98" height="48" fill="#848484" />
+<text x="432.3333333333333" y="1017" font-size="22" font-weight="700" text-anchor="middle">132</text>
+<text x="530.3333333333333" y="884" font-size="22" font-weight="400" text-anchor="middle">고정 불빛</text>
+<rect x="481.3333333333333" y="894" width="98" height="48" fill="#D9B08C" />
+<rect x="481.3333333333333" y="946" width="98" height="48" fill="#B8B8B8" />
+<text x="530.3333333333333" y="1017" font-size="22" font-weight="700" text-anchor="middle">184</text>
+<text x="628.3333333333333" y="884" font-size="22" font-weight="400" text-anchor="middle">황열</text>
+<rect x="579.3333333333333" y="894" width="98" height="48" fill="#F6B23C" />
+<rect x="579.3333333333333" y="946" width="98" height="48" fill="#BEBEBE" />
+<text x="628.3333333333333" y="1017" font-size="22" font-weight="700" text-anchor="middle">190</text>
+<rect x="383.3333333333333" y="894" width="294" height="48" fill="none" stroke="#5A5D62"/><rect x="383.3333333333333" y="946" width="294" height="48" fill="none" stroke="#5A5D62"/>
+<text x="383.3333333333333" y="1045" font-size="22" font-weight="400" text-anchor="start">대비 1.88 · 1.08</text>
+<text x="383.3333333333333" y="1072" font-size="22" font-weight="400" text-anchor="start">고정 불빛은 무늬 없는 원</text>
+<text x="775.6666666666666" y="884" font-size="22" font-weight="400" text-anchor="middle">물 몸</text>
+<rect x="726.6666666666666" y="894" width="98" height="48" fill="#22344F" />
+<rect x="726.6666666666666" y="946" width="98" height="48" fill="#333333" />
+<text x="775.6666666666666" y="1017" font-size="22" font-weight="700" text-anchor="middle">51</text>
+<text x="873.6666666666666" y="884" font-size="22" font-weight="400" text-anchor="middle">달빛</text>
+<rect x="824.6666666666666" y="894" width="98" height="48" fill="#8FA8D8" />
+<rect x="824.6666666666666" y="946" width="98" height="48" fill="#A7A7A7" />
+<text x="873.6666666666666" y="1017" font-size="22" font-weight="700" text-anchor="middle">167</text>
+<text x="971.6666666666666" y="884" font-size="22" font-weight="400" text-anchor="middle">물 광택</text>
+<rect x="922.6666666666666" y="894" width="98" height="48" fill="#A9BCD6" />
+<rect x="922.6666666666666" y="946" width="98" height="48" fill="#BABABA" />
+<text x="971.6666666666666" y="1017" font-size="22" font-weight="700" text-anchor="middle">186</text>
+<rect x="726.6666666666666" y="894" width="294" height="48" fill="none" stroke="#5A5D62"/><rect x="726.6666666666666" y="946" width="294" height="48" fill="none" stroke="#5A5D62"/>
+<text x="726.6666666666666" y="1045" font-size="22" font-weight="400" text-anchor="start">대비 5.24 · 1.24</text>
+<text x="726.6666666666666" y="1072" font-size="22" font-weight="400" text-anchor="start">달빛은 발광하는 기둥</text>
+<text x="1119" y="884" font-size="22" font-weight="400" text-anchor="middle">물 몸</text>
+<rect x="1070" y="894" width="98" height="48" fill="#22344F" />
+<rect x="1070" y="946" width="98" height="48" fill="#333333" />
+<text x="1119" y="1017" font-size="22" font-weight="700" text-anchor="middle">51</text>
+<text x="1217" y="884" font-size="22" font-weight="400" text-anchor="middle">기름 몸</text>
+<rect x="1168" y="894" width="98" height="48" fill="#2B2016" />
+<rect x="1168" y="946" width="98" height="48" fill="#222222" />
+<text x="1217" y="1017" font-size="22" font-weight="700" text-anchor="middle">34</text>
+<text x="1315" y="884" font-size="22" font-weight="400" text-anchor="middle">물 광택</text>
+<rect x="1266" y="894" width="98" height="48" fill="#A9BCD6" />
+<rect x="1266" y="946" width="98" height="48" fill="#BABABA" />
+<text x="1315" y="1017" font-size="22" font-weight="700" text-anchor="middle">186</text>
+<text x="1413" y="884" font-size="22" font-weight="400" text-anchor="middle">재</text>
+<rect x="1364" y="894" width="98" height="48" fill="#9A9894" />
+<rect x="1364" y="946" width="98" height="48" fill="#989898" />
+<text x="1413" y="1017" font-size="22" font-weight="700" text-anchor="middle">152</text>
+<text x="1511" y="884" font-size="22" font-weight="400" text-anchor="middle">기름 광택</text>
+<rect x="1462" y="894" width="98" height="48" fill="#9A7B52" />
+<rect x="1462" y="946" width="98" height="48" fill="#808080" />
+<text x="1511" y="1017" font-size="22" font-weight="700" text-anchor="middle">128</text>
+<rect x="1070" y="894" width="490" height="48" fill="none" stroke="#5A5D62"/><rect x="1070" y="946" width="490" height="48" fill="none" stroke="#5A5D62"/>
+<text x="1070" y="1045" font-size="22" font-weight="400" text-anchor="start">대비 1.27 · 8.22 · 1.49 · 1.37</text>
+<text x="1070" y="1072" font-size="22" font-weight="400" text-anchor="start">발밑 고리의 모양: 물은 물결, 기름은 방울, 재는 점선</text>
+</g>
+</svg>

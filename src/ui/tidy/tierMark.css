@@ -1,0 +1,40 @@
+/* 등급마다의 색과 고리. 가방, 알림, 상세가 함께 쓴다. 칸을 채우지 않고 글과 고리와 아랫선에만 쓴다 */
+.tier-blackIron {
+  --tier: #8e949e;
+}
+
+.tier-redCopper {
+  --tier: #c08a6a;
+}
+
+.tier-brass {
+  --tier: #cdb06a;
+}
+
+.tier-quenchSteel {
+  --tier: #8fb0c4;
+}
+
+.tier-named {
+  --tier: #c9a0b8;
+}
+
+.tier-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--tier);
+  text-decoration: none;
+}
+
+.tier-mark i {
+  width: 4px;
+  height: 4px;
+  border: 1.5px solid var(--tier);
+  border-radius: 50%;
+}
+
+.tier-mark :is(.named-mark, .set-mark) {
+  width: 10px;
+  height: 10px;
+}

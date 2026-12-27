@@ -1,0 +1,36 @@
+/* 비문. 석판에 새긴 글 */
+.inscribed .plate-text {
+  width: 620px;
+  max-width: calc(100vw - 80px);
+  margin: 18px 0 14px;
+  padding: 18px 26px;
+  border: 14px solid transparent;
+  border-image: url("./art/menu.slab.webp") 26 / 20px / 0 stretch;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(0 0 0 / 25%), rgb(0 0 0 / 62%)) padding-box,
+    url("./art/menu.stone.webp") 0 0 / 256px padding-box;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 70%);
+  color: #f0e8d8;
+  text-shadow:
+    0 -1px 1px #000,
+    0 1px 0 rgb(255 240 215 / 16%);
+}
+
+.inscribed .plate-text p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.9;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.inscribed .plate-text .scratch {
+  margin-top: 14px;
+  opacity: 0.85;
+  transform: rotate(-1.2deg);
+  transform-origin: left center;
+}
+
+.inscribed .menu {
+  align-items: center;
+}

@@ -1,0 +1,81 @@
+/* 갈 곳 고르기. 고른 것은 달군 테와 왼쪽 위 쐐기, 못 고르는 것은 어두운 판에 점선이다(04의 14.4절) */
+.where {
+  display: grid;
+  grid-template-columns: repeat(3, 214px);
+  gap: 8px;
+  margin: 4px 0;
+}
+
+:is(.menu, .goals-pane) .where button {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 2px;
+  padding: 5px 10px 5px 14px;
+  text-align: left;
+}
+
+.where b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Song Myung", serif;
+  font-weight: 400;
+  font-size: 20px;
+}
+
+.where :is(.glyph, .art) {
+  width: 26px;
+  height: 26px;
+}
+
+.where span,
+.where em {
+  font-size: 15px;
+  font-style: normal;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.where em {
+  color: #ffd9a0;
+}
+
+:is(.menu, .goals-pane) .where button[aria-pressed="true"] {
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(#59606c, #2f343d 55%, #1d2126) padding-box;
+}
+
+.where button[aria-pressed="true"]::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 7px solid transparent;
+  border-top-color: #ffd9a0;
+  border-left-color: #ffd9a0;
+  content: "";
+}
+
+:is(.menu, .goals-pane) .where button[aria-disabled="true"] {
+  outline: 1px dashed rgb(236 229 214 / 45%);
+  outline-offset: -7px;
+  background: #101216 padding-box;
+  color: var(--ink-dim);
+  cursor: default;
+}
+
+.screen .where-note {
+  margin: 6px 0;
+  font-size: 16px;
+}
+
+/* 갈 곳의 세 칸이 넓다. 나머지 단추와 소리는 제 폭으로 가운데에 둔다 */
+.paused .menu {
+  align-items: center;
+}
+
+.paused .menu > button,
+.paused .sound {
+  box-sizing: border-box;
+  width: 330px;
+}

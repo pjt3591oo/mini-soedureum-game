@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Classic Dark Fantasy RPG UI Kit",
+    "author": "Amompharetus",
+    "source": "https://amompharetus.itch.io/classic-dark-fantasy-rpg-ui-kit",
+    "file": "Classic Dark Fantasy RPG UI Kit.zip",
+    "version": null,
+    "received": "2026-12-27",
+    "license": "CC0-1.0",
+    "sha256": "856bc9d3d872864bdda5add028bedc629c6f01f459e8f179dfe092e277eea1d6",
+    "usedFor": "UI frames, buttons, slots, bars, cursors (bundled fonts not used)"
+  },
+  {
+    "name": "Fantasy Props MegaKit",
+    "author": "Quaternius",
+    "source": "https://quaternius.itch.io/fantasy-props-megakit",
+    "file": "Fantasy Props MegaKit[Standard].zip",
+    "version": "Standard, 2025-06-02",
+    "received": "2026-12-27",
+    "license": "CC0-1.0",
+    "sha256": "8b6f7e806d222e585478f0e1bdc6b271bbc7bc6f84dd6af8ca703a7c64f0cb1e",
+    "usedFor": "village and shop props, recolored and baked"
+  }
+]

@@ -1,0 +1,217 @@
+/* 굴의 진행과 들판의 사건. 왼쪽 위의 할 일 줄 자리에 놓인다. 배율과 여백은 ui.css의 .hud를 따른다 */
+.field-event {
+  display: grid;
+  align-items: center;
+  width: 356px;
+  padding: 5px 12px 7px 6px;
+  animation: pond-appear 0.4s linear;
+  gap: 12px;
+  grid-template-columns: 74px 1fr;
+}
+
+.field-event > .art {
+  box-sizing: border-box;
+  width: 74px;
+  height: 74px;
+  border: 5px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
+}
+
+.pond-hud .field-event p,
+.pond-hud .delve-panel p {
+  animation: none;
+  font-size: 15px;
+}
+
+:is(.field-event, .delve-panel) .name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:is(.field-event, .delve-panel) .name > span {
+  font-variant-numeric: tabular-nums;
+}
+
+.field-event .name b {
+  color: #ffc98a;
+}
+
+.field-event .soon {
+  color: #ff9a72;
+}
+
+:is(.field-event, .delve-panel) .do {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.field-event .count {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.field-event .count small {
+  margin-left: auto;
+  color: #cfc4ae;
+  font-size: 14px;
+}
+
+.field-event .cart {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  overflow: hidden;
+}
+
+.field-event .cart i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffe6b0, #c58a3c 55%, #6e4316);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+/* 등급의 못. 켜진 수로 읽는다 */
+.marks {
+  display: flex;
+  gap: 6px;
+}
+
+.field-event .marks i {
+  width: 11px;
+  height: 11px;
+  background: #0b0d11;
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #6f7785;
+  transform: rotate(45deg);
+}
+
+.field-event .marks .on {
+  background: linear-gradient(135deg, #fff0c0, #ff9a3c 60%, #a8300f);
+}
+
+/* 남은 시간. 달군 쇠가 줄어든다 */
+:is(.field-event .time, .par-bar) {
+  height: 5px;
+  margin-top: 5px;
+  background: #07080b;
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #4d545f;
+}
+
+:is(.field-event .time, .par-bar) i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffe2a6, #ff8a2a 55%, #a8390f);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+}
+
+.field-event.lost > .art {
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+/* ── 굴 ── */
+.delve-panel {
+  width: 262px;
+  padding: 5px 13px 8px;
+}
+
+.pips {
+  display: flex;
+  margin: 5px 0 4px;
+  padding: 0;
+  gap: 6px;
+  list-style: none;
+}
+
+.pips li {
+  box-sizing: border-box;
+  flex: 1;
+  height: 13px;
+  border: 1px solid #08090c;
+  background: #101318;
+  box-shadow: 0 0 0 1px #4d545f;
+}
+
+.pips .done {
+  background: linear-gradient(#ffedbd, #c59a4c 55%, #6e4f1e);
+}
+
+.pips .fight {
+  background: linear-gradient(#ffd2a0, #ff7a26 50%, #8e2a0a);
+  box-shadow: 0 0 0 2px #ffd9a0;
+}
+
+.pips .open {
+  box-shadow: 0 0 0 2px #dce4f0;
+}
+
+/* 끝 방은 뾰족한 집이다 */
+.pips .last {
+  flex: 1.4;
+  clip-path: polygon(0 0, 84% 0, 100% 50%, 84% 100%, 0 100%);
+  background-color: #4d2a20;
+}
+
+.delve-panel .end {
+  color: #ffc98a;
+}
+
+.delve-panel .par {
+  display: grid;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+  grid-template-columns: 20px auto 1fr;
+}
+
+.delve-panel .par > .art {
+  width: 20px;
+  height: 20px;
+}
+
+.delve-panel .par-bar {
+  margin: 0;
+}
+
+.delve-panel .late {
+  opacity: 0.6;
+}
+
+.delve-panel .conds {
+  display: grid;
+  margin-top: 4px;
+  gap: 2px;
+}
+
+.delve-panel .conds > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delve-panel .conds .art {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+}
+
+.delve-panel .conds .hard {
+  color: #ffbfa2;
+}
+
+.delve-panel .conds .help {
+  color: #b5e6d2;
+}

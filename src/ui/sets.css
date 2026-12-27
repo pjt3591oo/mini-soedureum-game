@@ -1,0 +1,118 @@
+/* 벌의 설명. 이끼빛은 바닥의 기둥(render/materials/tierColors.ts)과 같은 색이다 */
+.tier-set {
+  --tier: #a3bf72;
+}
+
+.set-emblem {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.set-card {
+  display: grid;
+  padding: 5px 8px;
+  border-left: 3px solid #a3bf72;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(120 150 70 / 20%), rgb(0 0 0 / 22%));
+  gap: 4px;
+  line-height: 1.35;
+}
+
+.set-card h4 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 8px;
+}
+
+/* 제목 뒤의 긋는 줄은 여기서 쓰지 않는다 */
+.set-card h4::after {
+  display: none;
+}
+
+.set-card h4 b {
+  flex: 1;
+  color: #c9e096;
+  font-size: 16px;
+}
+
+.set-card h4 span {
+  color: #e8dcc4;
+  font-size: 14px;
+}
+
+.set-card .set-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.set-slots span {
+  padding: 0 6px;
+  border: 1px dashed #5d6257;
+  border-radius: 3px;
+  color: #a3a195;
+}
+
+.set-slots .this {
+  border-color: #cfc4a8;
+  color: #e8dcc4;
+}
+
+.set-slots .on {
+  border: 1px solid #a3bf72;
+  background: rgb(120 150 70 / 34%);
+  color: #f0f6dc;
+}
+
+.set-card .set-effect {
+  display: grid;
+  color: #a3a195;
+  font-size: 14px;
+  gap: 8px;
+  grid-template-columns: 22px 1fr;
+}
+
+.set-effect b {
+  font-weight: 700;
+}
+
+.set-card .set-effect.on {
+  color: #e6f0c8;
+}
+
+.set-effect.on b {
+  color: #c9e096;
+}
+
+.set-card.idle .set-effect {
+  opacity: 0.75;
+}
+
+.set-card .unique-owner {
+  font-size: 14px;
+}
+
+/* 칸에서는 그림에 얹힌 문장이 고리를 갈음한다 */
+.cell.tier-set > .tier-mark {
+  display: none;
+}
+
+/* 지금 낀 것보다 낫다 */
+.better {
+  color: #9fe08a;
+  font-style: normal;
+}
+
+.cell > .better {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+}

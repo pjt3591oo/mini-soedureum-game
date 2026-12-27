@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  제목: 카메라와 화면 범위
+  보여 주는 것: 고정 카메라(피치 52°, 세로 시야각 30°, 거리 28 m)를 옆과 위에서 본 배치, 화면에 들어오는 지면 사다리꼴, 종메 빛·적 감지·화면 밖 직사각형의 크기 비교, 거리별 캐릭터 화면 높이
+  쓰이는 곳: 04-art-direction.md 4절 카메라와 프레이밍, 01-game-design.md 4.2절 화면 방향
+  기준일: 2026-12-24
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+<title>카메라와 화면 범위</title>
+<defs>
+<radialGradient id="pool" gradientUnits="userSpaceOnUse" cx="1050" cy="396" r="182.6"><stop offset="0" stop-color="#FFD8A0" stop-opacity=".42"/><stop offset=".55" stop-color="#FFC27A" stop-opacity=".26"/><stop offset=".95" stop-color="#F0A070" stop-opacity=".13"/><stop offset="1" stop-color="#F0A070" stop-opacity=".04"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFD8A0" stop-opacity=".9"/><stop offset="1" stop-color="#F0A070" stop-opacity="0"/></radialGradient>
+<linearGradient id="view" gradientUnits="userSpaceOnUse" x1="68" y1="160" x2="430" y2="623"><stop offset="0" stop-color="#DCE4F0" stop-opacity=".2"/><stop offset="1" stop-color="#DCE4F0" stop-opacity=".06"/></linearGradient>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#E6E1D6" stroke-width="2.5"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="#0D1017"/>
+<rect x="24" y="76" width="676" height="640" fill="#1B1E24"/>
+<rect x="716" y="76" width="860" height="640" fill="#1B1E24"/>
+<rect x="24" y="732" width="1552" height="152" fill="#1B1E24"/>
+<text x="24" y="52" font-size="36" fill="#E6E1D6" text-anchor="start" font-weight="700">카메라와 화면 범위</text>
+<text x="1576" y="50" font-size="22" fill="#E6E1D6" text-anchor="end" font-weight="400">기본 거리 28 m, 주시점은 플레이어 발(커서 선행 없음)</text>
+<text x="44" y="114" font-size="28" fill="#E6E1D6" text-anchor="start" font-weight="700">옆에서 본 그림</text>
+<path d="M68 160L264.68 623.35L682.89 623.35Z" fill="url(#view)"/>
+<rect x="24" y="623.35" width="676" height="9" fill="#5A5D62"/>
+<line x1="68" y1="160" x2="264.68" y2="623.35" stroke="#DCE4F0" stroke-width="2.5"/>
+<line x1="68" y1="160" x2="682.89" y2="623.35" stroke="#DCE4F0" stroke-width="2.5"/>
+<line x1="68" y1="160" x2="430.01" y2="623.35" stroke="#9A9894" stroke-width="2" stroke-dasharray="9 6"/>
+<line x1="68" y1="160" x2="243" y2="160" stroke="#5A5D62" stroke-width="2"/>
+<line x1="68" y1="180" x2="68" y2="623.35" stroke="#9A9894" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M152 160A84 84 0 0 1 119.72 226.19" fill="none" stroke="#9A9894" stroke-width="2.5"/>
+<path d="M205.37 263.51A172 172 0 0 1 135.21 318.33" fill="none" stroke="#DCE4F0" stroke-width="2.5"/>
+<text x="160" y="192" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">피치 52°</text>
+<circle cx="201.67" cy="268.24" r="4" fill="#DCE4F0" />
+<line x1="201.67" y1="268.24" x2="248" y2="247" stroke="#DCE4F0" stroke-width="1.5"/>
+<text x="254" y="244" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">세로 시야각 30°</text>
+<text x="254" y="273" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">중심선 위아래 15°</text>
+<g transform="translate(68 160) rotate(52)"><rect x="-26" y="-11" width="26" height="22" fill="#DCE4F0"/><path d="M0 -6L12 -12V12L0 6Z" fill="#DCE4F0"/></g>
+<text x="283.73" y="410.48" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700" transform="rotate(52 283.73 410.48)">거리 28 m</text>
+<text x="92" y="470" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400" transform="rotate(-90 92 470)">높이 22.1 m</text>
+<circle cx="430.01" cy="564.55" r="16" fill="url(#glow)"/>
+<path d="M431.69 598.15L436.31 602.77L437.99 607.81" stroke="#6A7078" stroke-width="3.57" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M429.59 603.4L426.65 612.85L425.39 623.35L430.01 623.35L430.01 612.85L431.27 612.85L432.11 623.35L437.15 623.35L437.15 621.88L435.05 620.83L434.63 611.8L434.21 603.4Z" fill="#B9A894"/>
+<path d="M426.23 593.53L432.11 592.27L434.63 596.05L434.21 604.45L436.31 614.53L425.81 614.53L426.65 603.4Z" fill="#B9A894"/>
+<path d="M428.33 591.85L427.91 588.07L430.01 585.55L432.95 585.97L434.42 588.7L433.58 591.85L431.06 593.11Z" fill="#B9A894"/>
+<path d="M412.79 591.85L440.86 595.8" stroke="#6A7078" stroke-width="2.73" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M408.73 596.58L410.19 586.18L416.85 587.12L415.39 597.52Z" fill="#E2571E"/>
+<path d="M430.43 596.89L436.52 601.3L438.58 595.47" stroke="#B9A894" stroke-width="2.52" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="438.58" cy="595.47" r="2.1" fill="#B9A894" />
+<circle cx="430.01" cy="564.55" r="3.5" fill="#FFF3D2" />
+<circle cx="264.68" cy="623.35" r="5" fill="#DCE4F0" />
+<circle cx="682.89" cy="623.35" r="5" fill="#DCE4F0" />
+<text x="248.68" y="611.35" font-size="22" fill="#E6E1D6" text-anchor="end" font-weight="400">화면 아래 끝</text>
+<text x="690" y="552" font-size="22" fill="#E6E1D6" text-anchor="end" font-weight="400">화면 위 끝</text>
+<line x1="264.68" y1="635.35" x2="264.68" y2="667.35" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="430.01" y1="635.35" x2="430.01" y2="667.35" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="682.89" y1="635.35" x2="682.89" y2="667.35" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="430.01" y1="667.35" x2="430.01" y2="701.35" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="68" y1="635.35" x2="68" y2="701.35" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="264.68" y1="657.35" x2="288.34" y2="657.35" stroke="#9A9894" stroke-width="2"/>
+<line x1="406.34" y1="657.35" x2="430.01" y2="657.35" stroke="#9A9894" stroke-width="2"/>
+<path d="M264.68 657.35L273.97 661.06L273.97 653.64Z" fill="#9A9894"/>
+<path d="M430.01 657.35L420.72 653.64L420.72 661.06Z" fill="#9A9894"/>
+<text x="347.34" y="665.35" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">아래 7.9 m</text>
+<line x1="430.01" y1="657.35" x2="500.45" y2="657.35" stroke="#9A9894" stroke-width="2"/>
+<line x1="612.45" y1="657.35" x2="682.89" y2="657.35" stroke="#9A9894" stroke-width="2"/>
+<path d="M430.01 657.35L439.3 661.06L439.3 653.64Z" fill="#9A9894"/>
+<path d="M682.89 657.35L673.6 653.64L673.6 661.06Z" fill="#9A9894"/>
+<text x="556.45" y="665.35" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">위 12.0 m</text>
+<line x1="68" y1="693.35" x2="124" y2="693.35" stroke="#9A9894" stroke-width="2"/>
+<line x1="374" y1="693.35" x2="430.01" y2="693.35" stroke="#9A9894" stroke-width="2"/>
+<path d="M68 693.35L77.29 697.06L77.29 689.64Z" fill="#9A9894"/>
+<path d="M430.01 693.35L420.72 689.64L420.72 697.06Z" fill="#9A9894"/>
+<text x="249" y="701.35" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">카메라까지 수평 17.2 m</text>
+<path d="M452.01 553.35L686 338M404.01 553.35L444 338" stroke="#5A5D62" stroke-width="1.5" fill="none"/>
+<rect x="404.01" y="553.35" width="48" height="70" fill="none" stroke="#5A5D62" stroke-width="1.5"/>
+<rect x="444" y="100" width="242" height="238" fill="#0D1017" stroke="#5A5D62" stroke-width="1.5"/>
+<rect x="445" y="318" width="240" height="6" fill="#5A5D62"/>
+<circle cx="576" cy="161.2" r="25" fill="url(#glow)"/>
+<path d="M580.48 250.8L592.8 263.12L597.28 276.56" stroke="#6A7078" stroke-width="9.52" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M574.88 264.8L567.04 290L563.68 318L576 318L576 290L579.36 290L581.6 318L595.04 318L595.04 314.08L589.44 311.28L588.32 287.2L587.2 264.8Z" fill="#B9A894"/>
+<path d="M565.92 238.48L581.6 235.12L588.32 245.2L587.2 267.6L592.8 294.48L564.8 294.48L567.04 264.8Z" fill="#B9A894"/>
+<path d="M571.52 234L570.4 223.92L576 217.2L583.84 218.32L587.76 225.6L585.52 234L578.8 237.36Z" fill="#B9A894"/>
+<path d="M530.08 234L604.94 244.52" stroke="#6A7078" stroke-width="7.28" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M519.26 246.62L523.16 218.89L540.9 221.38L537 249.11Z" fill="#E2571E"/>
+<path d="M577.12 247.44L593.36 259.2L598.84 243.66" stroke="#B9A894" stroke-width="6.72" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="598.84" cy="243.66" r="5.6" fill="#B9A894" />
+<circle cx="576" cy="161.2" r="5" fill="#FFF3D2" />
+<line x1="576" y1="161.2" x2="626" y2="161.2" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="620" y1="161.2" x2="620" y2="318" stroke="#9A9894" stroke-width="2"/>
+<path d="M620 161.2L616.29 170.49L623.71 170.49Z" fill="#9A9894"/>
+<path d="M620 318L623.71 308.71L616.29 308.71Z" fill="#9A9894"/>
+<text x="628" y="240" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">2.8 m</text>
+<line x1="504" y1="217.2" x2="576" y2="217.2" stroke="#9A9894" stroke-width="1.5"/>
+<line x1="510" y1="217.2" x2="510" y2="318" stroke="#9A9894" stroke-width="2"/>
+<path d="M510 217.2L506.29 226.49L513.71 226.49Z" fill="#9A9894"/>
+<path d="M510 318L513.71 308.71L506.29 308.71Z" fill="#9A9894"/>
+<text x="500" y="274" font-size="22" fill="#E6E1D6" text-anchor="end" font-weight="400">1.8 m</text>
+<text x="576" y="132" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700">빛 중심(발 위 2.8 m)</text>
+<text x="736" y="114" font-size="28" fill="#E6E1D6" text-anchor="start" font-weight="700">위에서 본 그림</text>
+<text x="736" y="145" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">화면 위 = 북동</text>
+<path d="M751.2 396a298.8 298.8 0 1 0 597.6 0a298.8 298.8 0 1 0 -597.6 0ZM884 396a166 166 0 1 0 332 0a166 166 0 1 0 -332 0Z" fill="#A9ADA2" fill-opacity=".1" fill-rule="evenodd"/>
+<path d="M769.97 196.11L1330.03 196.11L1233.08 526.69L866.92 526.69Z" fill="#DCE4F0" fill-opacity=".07"/>
+<circle cx="1050" cy="396" r="182.6" fill="url(#pool)" />
+<path d="M1265.8 415.13L1265.8 528.8L1233.08 528.8V526.69Z" fill="url(#hatch)" fill-opacity=".8"/>
+<path d="M834.2 415.13L834.2 528.8L866.92 528.8V526.69Z" fill="url(#hatch)" fill-opacity=".8"/>
+<rect x="834.2" y="196.8" width="431.6" height="332" fill="none" stroke="#3F7F73" stroke-width="7"/>
+<path d="M809.97 224.66L1290.03 224.66L1206.93 508.02L893.07 508.02Z" fill="none" stroke="#9A9894" stroke-width="2" stroke-dasharray="3 6"/>
+<path d="M729.96 167.55L1370.04 167.55L1259.24 545.36L840.76 545.36Z" fill="none" stroke="#9A9894" stroke-width="2" stroke-dasharray="3 6"/>
+<path d="M769.97 196.11L1330.03 196.11L1233.08 526.69L866.92 526.69Z" fill="none" stroke="#DCE4F0" stroke-width="3"/>
+<circle cx="1050" cy="396" r="298.8" fill="none" stroke="#A9ADA2" stroke-width="2.5" stroke-dasharray="14 8" />
+<circle cx="1050" cy="396" r="166" fill="none" stroke="#A9ADA2" stroke-width="2.5" stroke-dasharray="14 8" />
+<circle cx="1050" cy="396" r="182.6" fill="none" stroke="#FFD8A0" stroke-width="4" />
+<circle cx="1050" cy="396" r="161.85" fill="none" stroke="#FFF3D2" stroke-width="1.3" />
+<circle cx="1050" cy="396" r="141.1" fill="none" stroke="#F6B23C" stroke-width="1.3" />
+<circle cx="1050" cy="396" r="120.35" fill="none" stroke="#E2571E" stroke-width="1.6" />
+<circle cx="1050" cy="396" r="116.2" fill="none" stroke="#FFF3D2" stroke-width="3" />
+<circle cx="1050" cy="396" r="99.6" fill="none" stroke="#F0A070" stroke-width="4" />
+<line x1="1138.91" y1="428.36" x2="1121.75" y2="422.12" stroke="#FFF3D2" stroke-width="2"/>
+<path d="M1115.52 419.85L1123.72 427.17L1126.51 419.51Z" fill="#FFF3D2"/>
+<line x1="961.09" y1="428.36" x2="978.25" y2="422.12" stroke="#FFF3D2" stroke-width="2"/>
+<path d="M984.48 419.85L973.49 419.51L976.28 427.17Z" fill="#FFF3D2"/>
+<line x1="961.09" y1="363.64" x2="978.25" y2="369.88" stroke="#FFF3D2" stroke-width="2"/>
+<path d="M984.48 372.15L976.28 364.83L973.49 372.49Z" fill="#FFF3D2"/>
+<line x1="1138.91" y1="363.64" x2="1121.75" y2="369.88" stroke="#FFF3D2" stroke-width="2"/>
+<path d="M1115.52 372.15L1126.51 372.49L1123.72 364.83Z" fill="#FFF3D2"/>
+<circle cx="1050" cy="396" r="11.95" fill="none" stroke="#7A1C12" stroke-width="2" />
+<circle cx="1050" cy="396" r="14.61" fill="none" stroke="#E2571E" stroke-width="2" />
+<circle cx="1050" cy="396" r="17.26" fill="none" stroke="#F6B23C" stroke-width="2" />
+<circle cx="1050" cy="396" r="19.92" fill="none" stroke="#FFF3D2" stroke-width="2" />
+<circle cx="1050" cy="396" r="7" fill="#B9A894" />
+<text x="1050" y="362" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700">플레이어</text>
+<text x="1050" y="444" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">겹고리 1.2 m</text>
+<rect x="889.2" y="213.66" width="56" height="22" fill="#1B1E24"/>
+<text x="917.2" y="232.66" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">24 m</text>
+<rect x="889.2" y="185.11" width="56" height="22" fill="#1B1E24"/>
+<text x="917.2" y="204.11" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700">28 m</text>
+<rect x="889.2" y="156.55" width="56" height="22" fill="#1B1E24"/>
+<text x="917.2" y="175.55" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">32 m</text>
+<text x="1050" y="612" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700">28 m의 지면 폭</text>
+<text x="1050" y="641" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">화면 위 끝 33.7 m</text>
+<text x="1050" y="670" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">아래 끝 22.1 m</text>
+<path d="M1142.87 112L1396 112" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1142.87" cy="112" r="4.5" fill="#A9ADA2" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="120" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">적 감지 18 m</text>
+<text x="1402" y="147" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">열기 100</text>
+<path d="M1265.8 194L1396 194" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1265.8" cy="194" r="4.5" fill="#3F7F73" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="202" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">화면 밖 경계</text>
+<text x="1402" y="229" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">좌우 13 m</text>
+<text x="1402" y="256" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">위 12 · 아래 8 m</text>
+<path d="M1207.73 304L1396 304" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1207.73" cy="304" r="4.5" fill="#FFD8A0" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="312" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">백열 빛 11 m</text>
+<text x="1402" y="339" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">열기 100</text>
+<path d="M1214.54 374L1396 374" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1214.54" cy="374" r="4.5" fill="#A9ADA2" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="382" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">적 감지 10 m</text>
+<text x="1402" y="409" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">열기 0</text>
+<path d="M1163.51 436L1330 436L1346 444L1396 444" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1163.51" cy="436" r="4.5" fill="#E2571E" stroke="#0D1017" stroke-width="1"/>
+<circle cx="1185.31" cy="436" r="4.5" fill="#F6B23C" stroke="#0D1017" stroke-width="1"/>
+<circle cx="1206.83" cy="436" r="4.5" fill="#FFF3D2" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="452" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">열색 경계</text>
+<text x="1402" y="479" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">7.25·8.5·9.75 m</text>
+<path d="M1145.64 462L1318 462L1346 514L1396 514" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1145.64" cy="462" r="4.5" fill="#FFF3D2" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="522" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">끓음 띠 7 m</text>
+<text x="1402" y="549" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">여기서 조여든다</text>
+<path d="M1100.24 482L1290 482L1346 584L1396 584" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1100.24" cy="482" r="4.5" fill="#F0A070" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="592" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">흑열 빛 6 m</text>
+<text x="1402" y="619" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">열기 0</text>
+<path d="M1254.18 522.16L1346 654L1396 654" fill="none" stroke="#9A9894" stroke-width="1.5"/>
+<circle cx="1254.18" cy="522.16" r="4.5" fill="#E6E1D6" stroke="#0D1017" stroke-width="1"/>
+<text x="1402" y="662" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">직사각형 안이지만</text>
+<text x="1402" y="689" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">화면에 없는 곳</text>
+<line x1="778" y1="666" x2="756.79" y2="644.79" stroke="#E6E1D6" stroke-width="2.5"/>
+<path d="M751.13 639.13L755.86 650.16L762.16 643.86Z" fill="#E6E1D6"/>
+<text x="739.82" y="635.82" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="700">북</text>
+<line x1="778" y1="666" x2="799.21" y2="644.79" stroke="#9A9894" stroke-width="2.5"/>
+<path d="M804.87 639.13L793.84 643.86L800.14 650.16Z" fill="#9A9894"/>
+<text x="816.18" y="635.82" font-size="22" fill="#E6E1D6" text-anchor="middle" font-weight="400">동</text>
+<circle cx="778" cy="666" r="4" fill="#E6E1D6" />
+<text x="44" y="776" font-size="26" fill="#E6E1D6" text-anchor="start" font-weight="700">캐릭터 1.8 m의 화면 높이</text>
+<text x="44" y="810" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">1080p, 화면 중심에 섰을 때</text>
+<text x="44" y="842" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">막대 1 px = 게임 화면 1 px</text>
+<line x1="372" y1="870" x2="1084" y2="870" stroke="#5A5D62" stroke-width="2"/>
+<path d="M434.4 804L446.5 816.1L450.9 829.3" stroke="#6A7078" stroke-width="9.35" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M428.9 817.75L421.2 842.5L417.9 870L430 870L430 842.5L433.3 842.5L435.5 870L448.7 870L448.7 866.15L443.2 863.4L442.1 839.75L441 817.75Z" fill="#B9A894"/>
+<path d="M420.1 791.9L435.5 788.6L442.1 798.5L441 820.5L446.5 846.9L419 846.9L421.2 817.75Z" fill="#B9A894"/>
+<path d="M425.6 787.5L424.5 777.6L430 771L437.7 772.1L441.55 779.25L439.35 787.5L432.75 790.8Z" fill="#B9A894"/>
+<path d="M384.9 787.5L458.43 797.83" stroke="#6A7078" stroke-width="7.15" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M374.27 799.89L378.1 772.66L395.53 775.11L391.7 802.34Z" fill="#E2571E"/>
+<path d="M431.1 800.7L447.05 812.25L452.44 796.99" stroke="#B9A894" stroke-width="6.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="452.44" cy="796.99" r="5.5" fill="#B9A894" />
+<rect x="468" y="771" width="18" height="99" fill="#9A9894"/>
+<line x1="374" y1="771" x2="486" y2="771" stroke="#5A5D62" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="498" y="826" font-size="28" fill="#E6E1D6" text-anchor="start" font-weight="700">99 px</text>
+<text x="498" y="856" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">거리 24 m</text>
+<path d="M671.73 814L682 824.27L685.73 835.47" stroke="#6A7078" stroke-width="7.93" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M667.07 825.67L660.53 846.67L657.73 870L668 870L668 846.67L670.8 846.67L672.67 870L683.87 870L683.87 866.73L679.2 864.4L678.27 844.33L677.33 825.67Z" fill="#B9A894"/>
+<path d="M659.6 803.73L672.67 800.93L678.27 809.33L677.33 828L682 850.4L658.67 850.4L660.53 825.67Z" fill="#B9A894"/>
+<path d="M664.27 800L663.33 791.6L668 786L674.53 786.93L677.8 793L675.93 800L670.33 802.8Z" fill="#B9A894"/>
+<path d="M629.73 800L692.12 808.77" stroke="#6A7078" stroke-width="6.07" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M620.72 810.51L623.96 787.41L638.75 789.49L635.5 812.59Z" fill="#E2571E"/>
+<path d="M668.93 811.2L682.47 821L687.04 808.05" stroke="#B9A894" stroke-width="5.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="687.04" cy="808.05" r="4.67" fill="#B9A894" />
+<rect x="706" y="786" width="18" height="84" fill="#DCE4F0"/>
+<line x1="612" y1="786" x2="724" y2="786" stroke="#5A5D62" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="736" y="826" font-size="28" fill="#E6E1D6" text-anchor="start" font-weight="700">84 px</text>
+<text x="736" y="856" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">거리 28 m</text>
+<path d="M909.24 821.33L918.17 830.26L921.41 839.99" stroke="#6A7078" stroke-width="6.89" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M905.19 831.47L899.51 849.72L897.08 870L906 870L906 849.72L908.43 849.72L910.06 870L919.79 870L919.79 867.16L915.73 865.13L914.92 847.69L914.11 831.47Z" fill="#B9A894"/>
+<path d="M898.7 812.41L910.06 809.98L914.92 817.28L914.11 833.5L918.17 852.97L897.89 852.97L899.51 831.47Z" fill="#B9A894"/>
+<path d="M902.76 809.17L901.94 801.87L906 797L911.68 797.81L914.52 803.08L912.89 809.17L908.03 811.6Z" fill="#B9A894"/>
+<path d="M872.74 809.17L926.96 816.79" stroke="#6A7078" stroke-width="5.27" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M864.91 818.3L867.73 798.22L880.58 800.03L877.76 820.11Z" fill="#E2571E"/>
+<path d="M906.81 818.9L918.57 827.42L922.54 816.17" stroke="#B9A894" stroke-width="4.87" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="922.54" cy="816.17" r="4.06" fill="#B9A894" />
+<rect x="944" y="797" width="18" height="73" fill="#9A9894"/>
+<line x1="850" y1="797" x2="962" y2="797" stroke="#5A5D62" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="974" y="826" font-size="28" fill="#E6E1D6" text-anchor="start" font-weight="700">73 px</text>
+<text x="974" y="856" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">거리 32 m</text>
+<rect x="1124" y="745" width="224" height="126" fill="#0D1017" stroke="#DCE4F0" stroke-width="2"/>
+<path d="M1286.38 808L1285.43 803.91L1283.97 799.97L1282.04 796.21L1279.68 792.67L1276.93 789.38L1273.83 786.34L1270.4 783.59L1266.7 781.13L1262.76 778.98L1258.61 777.14L1254.29 775.63L1249.83 774.45L1245.28 773.6L1240.66 773.1L1236 772.93L1231.34 773.1L1226.72 773.6L1222.17 774.45L1217.71 775.63L1213.39 777.14L1209.24 778.98L1205.3 781.13L1201.6 783.59L1198.17 786.34L1195.07 789.38L1192.32 792.67L1189.96 796.21L1188.03 799.97L1186.57 803.91L1185.62 808L1185.19 812.21L1185.33 816.49L1186.05 820.79L1187.36 825.06L1189.29 829.25L1191.81 833.3L1194.93 837.14L1198.62 840.71L1202.85 843.96L1207.56 846.82L1212.7 849.24L1218.2 851.18L1223.97 852.59L1229.94 853.45L1236 853.74L1242.06 853.45L1248.03 852.59L1253.8 851.18L1259.3 849.24L1264.44 846.82L1269.15 843.96L1273.38 840.71L1277.07 837.14L1280.19 833.3L1282.71 829.25L1284.64 825.06L1285.95 820.79L1286.67 816.49L1286.81 812.21Z" fill="#F0A070" fill-opacity="0.24"/>
+<path d="M1236.44 801.47L1237.63 802.66L1238.07 803.97" stroke="#6A7078" stroke-width="0.93" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1235.89 802.83L1235.13 805.28L1234.8 808L1236 808L1236 805.28L1236.33 805.28L1236.54 808L1237.85 808L1237.85 807.62L1237.31 807.35L1237.2 805.01L1237.09 802.83Z" fill="#B9A894"/>
+<path d="M1235.02 800.27L1236.54 799.94L1237.2 800.92L1237.09 803.1L1237.63 805.71L1234.91 805.71L1235.13 802.83Z" fill="#B9A894"/>
+<path d="M1235.56 799.83L1235.46 798.85L1236 798.2L1236.76 798.31L1237.14 799.02L1236.93 799.83L1236.27 800.16Z" fill="#B9A894"/>
+<path d="M1231.54 799.83L1238.81 800.86" stroke="#6A7078" stroke-width="0.71" fill="none" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M1230.48 801.06L1230.86 798.36L1232.59 798.61L1232.21 801.3Z" fill="#E2571E"/>
+<path d="M1236.11 801.14L1237.69 802.28L1238.22 800.77" stroke="#B9A894" stroke-width="0.65" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1238.22" cy="800.77" r="0.54" fill="#B9A894" />
+<text x="1366" y="776" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="700">화면 전체에서 보면</text>
+<text x="1366" y="808" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">28 m, 흑열 빛 6 m</text>
+<text x="1366" y="838" font-size="22" fill="#E6E1D6" text-anchor="start" font-weight="400">키는 높이의 7.8%</text>
+</svg>

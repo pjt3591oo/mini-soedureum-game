@@ -1,0 +1,105 @@
+.effect {
+  --edge: #c9c2b2;
+  --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --inner: var(--shape);
+
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: var(--edge);
+  clip-path: var(--shape);
+  color: #e6e1d6;
+  isolation: isolate;
+  place-items: center;
+}
+
+.effect::before {
+  position: absolute;
+  inset: 1.5px;
+  z-index: -2;
+  background: #1b1e24;
+  clip-path: var(--inner);
+  content: "";
+}
+
+/* 해로운 것. 모양과 선의 색이 함께 다르다 */
+.effect.harmful {
+  --edge: #d9b08c;
+  --shape: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
+
+  height: 32px;
+}
+
+/* 남은 시간. 1초보다 천천히 바뀌므로 움직임을 따로 주지 않는다 */
+.effect .fill {
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(230 225 214 / 24%), rgb(230 225 214 / 24%)) 0 100% / 100%
+    calc(var(--fill) * 100%) no-repeat;
+  clip-path: var(--inner);
+  transition: opacity 0.6s linear;
+}
+
+.effect.fading .fill {
+  opacity: 0.4;
+}
+
+.effect .glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.effect.harmful .glyph:not(.art) {
+  margin-bottom: 5px;
+}
+
+/* 칠한 그림은 판을 가득 채운다. 지난 시간만큼 위에서부터 어두워진다 */
+.effect .glyph.art {
+  position: absolute;
+  inset: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  clip-path: var(--inner);
+  object-fit: cover;
+}
+
+.effect .fill:has(+ .art) {
+  z-index: 1;
+  background:
+    linear-gradient(rgb(8 9 12 / 48%), rgb(8 9 12 / 48%)) 0 0 / 100% calc((1 - var(--fill)) * 100%)
+    no-repeat;
+}
+
+.effect.fading .fill:has(+ .art) {
+  opacity: 1;
+}
+
+/* 못물병의 칸은 네모가 아니다 */
+.flask.art {
+  object-fit: cover;
+}
+
+.effect u {
+  position: absolute;
+  z-index: 2;
+  bottom: 2px;
+  display: flex;
+  gap: 2px;
+}
+
+.effect.harmful u {
+  top: 2px;
+  bottom: auto;
+}
+
+.effect u i {
+  width: 3px;
+  height: 3px;
+  background: #e6e1d6;
+  box-shadow: 0 0 0 1px #0d1017;
+}

@@ -1,0 +1,80 @@
+/* 모음집(기록 탭의 오른쪽) */
+.codex-pages {
+  margin-bottom: 2px;
+}
+
+.tidy .codex-help {
+  margin: 0 0 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* 못 찾은 것은 그림자다. 바탕이 어두워 가장자리에 옅은 빛을 둔다 */
+.tidy :is(.uniques-by, .codex-sets) .gives span:not(.has) > .art {
+  filter: brightness(0) drop-shadow(0 0 1px #8b93a1) drop-shadow(0 0 1px #5b626e);
+}
+
+.codex-sets {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  gap: 0;
+  list-style: none;
+}
+
+.codex-sets li {
+  padding: 3px 0 4px;
+  box-shadow: var(--groove);
+}
+
+.tidy .codex-sets p {
+  display: flex;
+  align-items: center;
+  margin: 0 0 2px;
+  gap: 6px;
+}
+
+.codex-sets .set-emblem {
+  width: 24px;
+  height: 24px;
+}
+
+.tidy .codex-sets .job-emblem {
+  width: 20px;
+  height: 20px;
+}
+
+.codex-sets b {
+  color: #c9e096;
+}
+
+.codex-sets small {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: #cfc4a8;
+  gap: 4px;
+}
+
+.codex-sets em {
+  margin-left: auto;
+  color: #e8dcc4;
+  font-style: normal;
+}
+
+.tidy .codex-sets .gives .glyph {
+  width: 31px;
+  height: 31px;
+}
+
+.haunts {
+  margin-top: 8px;
+  padding-top: 6px;
+  box-shadow: var(--groove);
+}
+
+.haunts ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  line-height: 1.4;
+}

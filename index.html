@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 같은 출처 밖의 연결을 막는다(T-33). style의 unsafe-inline은 Vite 개발 서버가 넣는 style 요소 때문이다. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>쇳울음</title>
+  </head>
+  <body>
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="ui"></div>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

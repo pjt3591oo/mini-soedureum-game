@@ -1,0 +1,539 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 이 화면의 칸과 단추를 덮는 선택자라 뒤의 것과 겹치지 않는다 */
+/* 마을 사람의 대화와 상점. 판과 칸과 단추는 tidy.css와 frame.css의 것을 쓴다 */
+.tidy.npc.shop {
+  grid-template-rows: 596px 44px;
+}
+
+.shop-body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 300px 528px 348px;
+  column-gap: 12px;
+}
+
+.npc.shop .pane {
+  height: 596px;
+}
+
+/* ── 이야기만 하는 사람. 판 하나를 아래쪽에 놓아 마을이 보인다 ── */
+.tidy.npc.chat {
+  display: block;
+  width: 940px;
+  height: auto;
+  margin: auto 0 28px;
+}
+
+.npc.chat .talk {
+  display: grid;
+  height: auto;
+  grid-template-columns: 336px 1fr;
+  column-gap: 26px;
+}
+
+/* ── 초상 ── */
+.portrait {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  margin: 0;
+  border: 8px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 12px / 0 stretch;
+  background: #0b0d11 padding-box;
+  aspect-ratio: 1;
+}
+
+.npc.chat .portrait {
+  width: 336px;
+}
+
+.portrait .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portrait figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  padding: 34px 14px 8px;
+  background: linear-gradient(transparent, rgb(5 6 8 / 88%) 62%);
+  gap: 10px;
+}
+
+.tidy .portrait h2 {
+  margin: 0;
+  color: #ffe9bd;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.tidy .portrait small {
+  color: #d3b98c;
+  font-size: 16px;
+}
+
+/* ── 말과 할 일 ── */
+.talk-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tidy .speech {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100px;
+  padding: 10px 4px 6px 16px;
+  color: #f3ead8;
+  line-height: 1.55;
+  animation: npc-speech 0.25s linear;
+}
+
+/* 말의 왼쪽에 달군 쇠 한 줄 */
+.speech::before {
+  position: absolute;
+  top: 16px;
+  bottom: 12px;
+  left: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#ffe0a0, #ff8a2a 45%, #a8300f);
+  content: "";
+}
+
+@keyframes npc-speech {
+  from {
+    opacity: 0;
+  }
+}
+
+.tidy.npc.chat .speech {
+  min-height: 118px;
+  padding-left: 22px;
+  font-size: 21px;
+}
+
+.gift {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, rgb(120 60 26 / 34%), rgb(0 0 0 / 30%) 60%);
+  box-shadow: var(--sunk);
+}
+
+.gift .art {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.tidy .gift p {
+  display: grid;
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.tidy .gift b {
+  color: var(--ember);
+  font-weight: 400;
+}
+
+.talk-menu {
+  display: grid;
+  margin-top: auto;
+  gap: 5px 7px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.npc.chat .talk-menu {
+  grid-template-columns: 1fr;
+}
+
+.tidy .talk-menu button {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 8px 1px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
+}
+
+.tidy .talk-menu button:where(:hover) {
+  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+}
+
+/* 벼림의 까닭과 긴 글은 한 줄을 다 쓴다 */
+.talk-menu button:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.npc.chat .talk-menu button {
+  grid-column: 1;
+}
+
+.tidy .talk-menu .with-why {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  padding: 7px 4px 8px;
+  gap: 8px;
+}
+
+.tidy .talk-menu button[aria-current="true"] {
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
+  color: #fff3d8;
+}
+
+.tidy .talk-keys {
+  margin-top: 10px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ── 진열 ── */
+.wares > h3 {
+  justify-content: flex-start;
+}
+
+.tidy.npc .ware {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 3px;
+  background: linear-gradient(rgb(0 0 0 / 34%), rgb(0 0 0 / 14%));
+  box-shadow: 0 2px 6px rgb(0 0 0 / 55%) inset;
+  gap: 3px;
+  line-height: 1.25;
+}
+
+.tidy.npc .ware:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.tidy.npc .ware.looked {
+  border-color: #ff9a3c;
+  background: linear-gradient(rgb(122 47 16 / 45%), rgb(40 18 8 / 40%));
+  box-shadow: 0 0 12px rgb(255 138 42 / 35%);
+}
+
+/* 고른 자리의 왼쪽 위에 물린 쐐기. 색을 못 가려도 보인다 */
+.ware.looked::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  background: #ffe9bd;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  content: "";
+}
+
+.ware b {
+  max-width: 100%;
+  color: color-mix(in srgb, var(--tier, #e8dcc4) 60%, #fff);
+}
+
+.tidy .ware > small {
+  color: var(--ink-dim);
+}
+
+.ware.off .cell,
+.ware.off > b {
+  opacity: 0.62;
+}
+
+.ware.sold {
+  border-style: dashed;
+}
+
+.gear-wares {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.gear-wares .cell {
+  --cell: 96px;
+}
+
+.good-wares {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.good-wares .cell {
+  --cell: 62px;
+}
+
+.tidy .good-wares .ware {
+  padding: 5px 0 4px;
+  gap: 1px;
+}
+
+.slot-wares {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.slot-wares .cell {
+  --cell: 88px;
+}
+
+/* 풀기 전의 꾸러미. 윤곽만 비치고 가로세로로 끈을 맸다 */
+.slot-wares .bundle {
+  --floor: linear-gradient(150deg, #6d4c2c, #33210f 80%);
+}
+
+.bundle .art {
+  filter: brightness(0) opacity(0.62);
+}
+
+.bundle::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 47%, #d8bc86 47% 53%, transparent 53%),
+    linear-gradient(transparent 47%, #d8bc86 47% 53%, transparent 53%);
+  content: "";
+  opacity: 0.55;
+}
+
+/* ── 값 ── */
+.price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  color: #ffe0a4;
+  font-size: 15px;
+  gap: 4px;
+}
+
+.price .glyph,
+.price .art {
+  width: 18px;
+  height: 18px;
+}
+
+.price.short {
+  color: #a79f90;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.price.short .glyph,
+.price.short .art {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.tidy.tidy .acts .buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  gap: 12px;
+}
+
+.tidy.tidy .acts .buy:not([aria-disabled="true"]) {
+  background: linear-gradient(#8a4418, #5a2409 60%, #381505) padding-box;
+  color: #fff3d8;
+}
+
+.tidy.tidy .acts .buy:not([aria-disabled="true"]):hover {
+  background: linear-gradient(#a8561f, #74300d 60%, #481b07) padding-box;
+}
+
+.acts .buy .price {
+  color: inherit;
+  font-size: 17px;
+}
+
+.tidy .acts .buy kbd {
+  margin-left: 0;
+}
+
+.acts .counts {
+  grid-column: 1 / -1;
+}
+
+.tidy .acts .counts button {
+  flex: 1;
+}
+
+/* 살 수 없거나 조심할 까닭 */
+.tidy .why {
+  display: flex;
+  align-items: center;
+  color: #ffc48a;
+  gap: 8px;
+}
+
+.why .glyph,
+.why .art {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* ── 풀어 본 것 ── */
+.unwrapped {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  padding: 4px 0 8px;
+  background: radial-gradient(
+    circle at 50% 56%,
+    color-mix(in srgb, var(--tier) 62%, transparent),
+    transparent 66%
+  );
+  animation: npc-speech 0.35s linear;
+}
+
+.unwrapped p {
+  justify-self: start;
+  color: #cbb68f;
+  font-size: 14px;
+}
+
+.unwrapped .glyph,
+.unwrapped .art {
+  width: 148px;
+  height: 148px;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 70%));
+}
+
+.tidy .worn-now {
+  display: flex;
+  align-items: center;
+  color: color-mix(in srgb, var(--tier) 72%, #fff);
+  gap: 12px;
+}
+
+/* ── 팔기 ── */
+.sell-grid {
+  display: grid;
+  justify-content: center;
+  padding-top: 8px;
+  gap: 3px 10px;
+  grid-template-columns: repeat(6, 68px);
+}
+
+.sold-row {
+  display: flex;
+  min-height: 76px;
+  gap: 2px;
+}
+
+.tidy .sell-cell {
+  display: grid;
+  box-sizing: border-box;
+  justify-items: center;
+  width: 60px;
+  padding: 2px 0 0;
+  border: 1px solid transparent;
+  background: none;
+  gap: 0;
+}
+
+.tidy .sell-grid .sell-cell {
+  width: 68px;
+}
+
+.sell-cell .cell {
+  --cell: 54px;
+}
+
+.sell-cell .price {
+  min-height: 19px;
+  font-size: 14px;
+  gap: 2px;
+}
+
+.sell-cell .price .glyph,
+.sell-cell .price .art {
+  width: 14px;
+  height: 14px;
+}
+
+.tidy .sell-cell.looked {
+  border-color: rgb(255 217 160 / 75%);
+  background: rgb(255 255 255 / 7%);
+}
+
+/* 팔기로 고른 것은 달군 테와 쐐기를 단다 */
+.sell-cell[aria-pressed="true"] .cell {
+  border-image: var(--frame-chosen) var(--cut-slot) / 7px / 0 stretch;
+  box-shadow: 0 0 14px rgb(255 138 42 / 60%);
+}
+
+.sell-cell[aria-pressed="true"] .cell::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  border: 7px solid transparent;
+  border-top-color: #ffe9bd;
+  border-left-color: #ffe9bd;
+  content: "";
+}
+
+.sell-cell[aria-pressed="true"] .price {
+  color: #fff3d8;
+}
+
+.sell-cell.kept .cell {
+  opacity: 0.55;
+}
+
+/* ── 돈궤 ── */
+.tidy .till {
+  display: flex;
+  gap: 26px;
+}
+
+.till > :last-child {
+  margin-left: auto;
+}
+
+.till .till-scrap {
+  display: flex;
+  align-items: center;
+  color: #cbb68f;
+  gap: 8px;
+}
+
+.till-scrap b {
+  color: #ffe9bd;
+  font-size: 22px;
+}
+
+.till-scrap .glyph,
+.till-scrap .art {
+  width: 26px;
+  height: 26px;
+}

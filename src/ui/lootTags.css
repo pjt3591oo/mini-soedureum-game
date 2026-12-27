@@ -1,0 +1,68 @@
+/* 바닥 장비의 이름표. 자리는 lootTags.tsx가 px로 준다. 줄의 높이 24px와 글자 크기 15px는 거기의 셈과 같다 */
+.loot-tags {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#ui:has(> .screen) .loot-tags {
+  visibility: hidden;
+}
+
+.loot-tags p {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  animation: loot-appear 0.3s linear;
+  transition: opacity 0.12s linear;
+}
+
+@keyframes loot-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.loot-tags span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: calc(22px * var(--tag-scale, 1));
+  padding: 0 8px;
+  border-bottom: 2px solid var(--tier);
+  background: linear-gradient(
+    90deg,
+    rgb(8 9 12 / 62%),
+    rgb(8 9 12 / 82%) 20% 80%,
+    rgb(8 9 12 / 62%)
+  );
+  color: var(--tier);
+  font-size: calc(15px * var(--tag-scale, 1));
+  line-height: 1;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.loot-tags .tier-quenchSteel span,
+.loot-tags .tier-set span,
+.loot-tags .tier-named span {
+  border: 1px solid var(--tier);
+  border-bottom-width: 2px;
+}
+
+/* 적의 몸이나 예고에 걸렸다 */
+.loot-tags .away {
+  opacity: 0;
+}
+
+/* 가방이 가득 차 줍지 못한다 */
+.loot-tags .full {
+  filter: brightness(0.7);
+}

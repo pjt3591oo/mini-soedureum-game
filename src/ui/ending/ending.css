@@ -1,0 +1,151 @@
+/* 엔딩의 화면(04의 14.4·15.1절). 색은 ui.css와 같고 새벽빛 #e8b79a만 여기서 처음 쓴다 */
+@keyframes ending-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 시간이 멈추면 계기가 서서히 걷힌다. 표식 하나만 남는다 */
+.hud {
+  transition: opacity 0.6s linear;
+}
+
+.hush ~ .hud,
+.hush ~ .hit-numbers {
+  opacity: 0;
+}
+
+.notice.ending-prompt {
+  position: absolute;
+  top: auto;
+  bottom: 15%;
+  left: 50%;
+  margin: 0;
+  padding: 10px 24px;
+  font-size: 20px;
+  transform: translateX(-50%);
+  animation: ending-appear 1.2s linear 0.8s backwards;
+}
+
+.ending-prompt kbd {
+  margin-right: 12px;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.drawing figure {
+  height: 100%;
+  margin: 0;
+}
+
+.drawing canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.screen.ending-result {
+  align-items: flex-end;
+  padding-right: 3.5%;
+  background: none;
+  animation: ending-appear 1s linear;
+}
+
+.ending-result .sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 356px;
+  padding: 12px 14px 10px;
+}
+
+.ending-result h2 {
+  font-size: 30px;
+}
+
+.ending-result .nine {
+  display: flex;
+  gap: 7px;
+}
+
+.ending-result .nine .glyph {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+
+.ending-result .nine i {
+  color: #8c8d84;
+}
+
+.ending-result .nine .rung .glyph {
+  fill: currentColor;
+}
+
+/* 울리지 않은 종은 색이 아니라 점선으로 가린다 */
+.ending-result .nine i:not(.rung) .glyph {
+  stroke-width: 5;
+  stroke-dasharray: 14 7;
+}
+
+.ending-result .nine .rung {
+  color: #e8b79a;
+}
+
+/* 칠한 종은 울린 것만 달아 있고, 울리지 않은 것은 식은 채 점선에 갇혀 있다 */
+.ending-result .nine .art {
+  width: 27px;
+  height: 27px;
+}
+
+.ending-result .nine i:not(.rung) .art {
+  outline: 1px dashed #8d8371;
+  outline-offset: -1px;
+  filter: grayscale(1) brightness(0.5);
+}
+
+.ending-result dl {
+  width: 100%;
+  margin: 0;
+}
+
+.ending-result dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-top: 2px groove #6f5a3e;
+}
+
+.ending-result dt {
+  font-size: 16px;
+}
+
+.ending-result dd {
+  margin: 0;
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.ending-result .grade dd {
+  color: #e8b79a;
+  font-size: 32px;
+}
+
+.ending-result .trouble,
+.ending-result .small {
+  font-size: 16px;
+  word-break: keep-all;
+}
+
+@media (max-aspect-ratio: 23 / 20) {
+  .screen.ending-result {
+    align-items: center;
+    padding-right: 24px;
+  }
+}

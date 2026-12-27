@@ -1,0 +1,367 @@
+/* 못골의 계기. 배율과 여백은 ui.css의 .hud를 따른다. 넓은 면을 켜지 않고, 새로 뜨는 것은 서서히 나타난다 */
+.pond-hud p {
+  animation: pond-appear 0.3s linear;
+}
+
+@keyframes pond-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.lead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.goals {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.goal-line,
+.goal-other {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 14px;
+  font-size: 16px;
+}
+
+/* 지금의 할 일은 왼쪽에 달군 쇠 한 줄을 물고 있다 */
+.goal-line {
+  position: relative;
+  padding: 6px 16px 6px 20px;
+}
+
+.goal-line::before {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#ffe0a0, #ff8a2a 45%, #a8300f);
+  box-shadow: 0 0 0 1px #08090c;
+  content: "";
+}
+
+/* 지역 이름은 제목 서체다(01의 17.8절) */
+.goals b {
+  font-family: "Song Myung", serif;
+  font-weight: 400;
+  font-size: 18px;
+}
+
+.pond-hud .goal-other {
+  padding: 0 14px 0 20px;
+}
+
+.goal-other b {
+  min-width: 76px;
+}
+
+.goal-pick {
+  padding: 0 4px;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 3px #000;
+  font-size: 16px;
+}
+
+.goal-pick kbd {
+  margin-right: 8px;
+}
+
+.goal-way {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 74px;
+  white-space: nowrap;
+}
+
+/* 화면에서 그쪽을 가리키는 달빛 화살 */
+.goal-way i {
+  width: 18px;
+  height: 16px;
+  background: linear-gradient(#e2ebff 50%, #7690c6 50%);
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%);
+  transform: rotate(var(--turn));
+}
+
+.save-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 300px;
+  padding: 1px 12px;
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+/* ── 정예 ── */
+.elite {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 360px;
+  transform: translateX(-50%);
+}
+
+.elite > .plate {
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.elite-bar {
+  height: 14px;
+}
+
+.elite-bar i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+}
+
+/* ── 레벨. 못물병 줄 아래의 여백에 놓는다 ── */
+.level-gauge {
+  position: absolute;
+  bottom: -30px;
+  left: calc(var(--lead) - 4px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 284px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.level-gauge span {
+  padding: 1px 9px;
+  border-radius: 3px;
+  background: linear-gradient(#363b44, #1b1e24);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 0 0 1px #08090c;
+}
+
+.level-gauge .echo-tier {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  background: linear-gradient(#7a3414, #35140a);
+  color: #ffe2b4;
+  gap: 4px;
+}
+
+.echo-tier .art {
+  width: 18px;
+  height: 18px;
+}
+
+.xp {
+  flex: 1;
+  height: 6px;
+  background: #07080b;
+  box-shadow:
+    0 0 0 1px #08090c,
+    0 0 0 2px #4d545f,
+    0 0 0 3px #08090c;
+}
+
+.xp i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffedbd, #c59a4c 55%, #6e4f1e);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.4s linear;
+}
+
+/* ── 얻은 것. 스킬 칸의 왼쪽, 빠른 칸 위로 쌓인다 ── */
+.notices {
+  position: absolute;
+  right: 92px;
+  bottom: 196px;
+  max-width: 460px;
+  word-break: keep-all;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.notices p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 12px 1px 6px;
+  font-size: 16px;
+}
+
+/* 얻은 것의 그림은 판의 위아래로 조금 넘친다 */
+.notices :is(.glyph, .art) {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin: -3px 0;
+}
+
+.notices .rings {
+  position: static;
+}
+
+.notices .tier-name {
+  color: var(--tier);
+}
+
+/* 낮은 화면에서는 넷이 쌓여도 작은 지도의 이름판에 닿지 않게 줄을 낮춘다 */
+@media (max-height: 999px) {
+  .notices {
+    gap: 2px;
+  }
+
+  .notices p {
+    padding: 0 8px 0 4px;
+    border-width: 4px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .notices :is(.glyph, .art) {
+    width: 26px;
+    height: 26px;
+    margin: -3px 0;
+  }
+}
+
+/* 바닥 장비를 거르는 등급. 늘 쌓인 줄의 맨 아래에 있다 */
+.notices .loot-now {
+  padding: 0 2px;
+  color: #b9b2a2;
+  font-size: 14px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.loot-now b {
+  color: #e8dcc4;
+}
+
+.loot-now.sifted b {
+  color: #ffcf8a;
+}
+
+.notices small {
+  color: #ffd98a;
+  font-size: 13px;
+}
+
+.level-up small {
+  display: block;
+  font-size: 16px;
+  text-align: center;
+}
+
+.use-line kbd {
+  margin-right: 10px;
+}
+
+.prompt.use-locked {
+  border-image: var(--frame-hud) var(--cut-hud) / 13px / 0 stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.use-locked :is(.glyph, .art) {
+  width: 26px;
+  height: 26px;
+  color: #dce4f0;
+}
+
+.block-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px;
+  font-size: 18px;
+  white-space: nowrap;
+  animation: pond-appear 0.3s linear;
+}
+
+.block-line :is(.glyph, .art) {
+  width: 26px;
+  height: 26px;
+  color: #dce4f0;
+}
+
+.plate.level-up {
+  text-align: center;
+  padding: 5px 20px;
+  border-image: var(--frame-chosen) var(--cut-slot) / 10px / 0 stretch;
+  font-size: 18px;
+  animation: pond-appear 0.3s linear;
+}
+
+/* ── 땅을 기다리는 덮개. 켜지고 꺼질 때 화면이 한꺼번에 바뀌지 않게 서서히 바뀐다 ── */
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: #0d1017;
+  font-size: 22px;
+  opacity: 0;
+  transition: opacity 0.35s linear;
+  pointer-events: none;
+}
+
+.cover.late {
+  opacity: 1;
+  transition: opacity 0.25s linear 0.2s;
+}
+
+.cover.now {
+  opacity: 1;
+  transition: none;
+}
+
+/* 빠른 이동. 정비 화면 위로 20틱에 걸쳐 덮고 30틱에 걸쳐 걷는다. 짧아서 글은 적지 않는다 */
+.cover.closing {
+  z-index: 3;
+  opacity: 1;
+  transition: opacity 0.333s linear;
+  pointer-events: auto;
+}
+
+.cover.lift {
+  transition: opacity 0.5s linear;
+}
+
+.cover.closing > p,
+.cover.lift > p {
+  visibility: hidden;
+}
+
+.trouble {
+  max-width: 420px;
+  margin: 0;
+  padding: 4px 12px;
+}
+
+/* 말을 걸 사람의 이름 */
+.use-line b {
+  margin-right: 8px;
+  color: #ffd98a;
+  font-weight: 400;
+}

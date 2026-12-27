@@ -1,0 +1,767 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 종이와 단추를 덮는 선택자라 뒤의 것과 겹치지 않는다 */
+/* 의뢰판과 맡은 일. 종이 넷이 위에, 마을 사람의 부탁과 표가 아래에 놓인다. 틀의 크기는 tidy.css와 같다 */
+.tidy.quests {
+  grid-template-rows: 56px 318px 214px 36px;
+}
+
+.quest-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quest-head > .art {
+  width: 60px;
+  height: 60px;
+}
+
+.tidy .quest-head h2 {
+  margin: 0;
+  color: #ffe9bd;
+  font-weight: 400;
+  font-size: 30px;
+}
+
+.quest-head > p {
+  color: #d8cbb0;
+}
+
+.quest-head .purse {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 18px;
+}
+
+.quest-head .purse b {
+  color: #ffd98a;
+}
+
+.quest-head .purse span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quest-head .purse :is(.art, .glyph) {
+  width: 28px;
+  height: 28px;
+}
+
+.quest-none {
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── 종이 ── */
+.papers {
+  display: grid;
+  min-height: 0;
+  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.papers.none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.papers.none .art {
+  width: 150px;
+  height: 150px;
+}
+
+.papers.none b {
+  display: block;
+  color: #ffe9bd;
+  font-size: 22px;
+}
+
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 4px 0;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
+  background:
+    linear-gradient(170deg, rgb(214 178 118 / 26%), rgb(70 44 24 / 34%) 60%, rgb(0 0 0 / 40%))
+    padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 60%);
+}
+
+.paper.taken {
+  background:
+    linear-gradient(170deg, rgb(110 58 24 / 48%), rgb(38 20 12 / 60%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+}
+
+.paper.ready {
+  border-image-source: var(--frame-panel);
+  background:
+    linear-gradient(170deg, rgb(176 124 38 / 55%), rgb(66 36 12 / 65%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 0 18px rgb(255 190 90 / 45%);
+}
+
+.paper-face {
+  position: relative;
+  display: grid;
+  min-height: 78px;
+  align-content: center;
+  padding-left: 86px;
+}
+
+.paper-face > .art:first-child {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 78px;
+  height: 78px;
+  border: 5px solid transparent;
+  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
+}
+
+.paper-face .kind-mark {
+  position: absolute;
+  top: 48px;
+  left: 50px;
+  width: 34px;
+  height: 34px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #08090c;
+}
+
+.tidy .paper .kind {
+  color: #d3b98c;
+  font-size: 14px;
+}
+
+.tidy .paper h3 {
+  color: #ffe9bd;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.tidy .paper .crime {
+  margin-top: 6px;
+  color: #ffb79a;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tidy .paper .do {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.tidy .paper .term {
+  color: #ffc9a0;
+  font-size: 15px;
+}
+
+.tidy .pay-brief {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  gap: 4px;
+}
+
+.pay-brief small {
+  flex: 1;
+  color: var(--ink-dim);
+}
+
+.pay-brief .art {
+  width: 26px;
+  height: 26px;
+  vertical-align: middle;
+}
+
+.pay-brief em {
+  display: flex;
+  align-items: center;
+  color: #ffd98a;
+  font-style: normal;
+}
+
+.paper-count {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  gap: 8px;
+}
+
+.paper-count .fr-gauge {
+  flex: 1;
+  height: 8px;
+}
+
+.paper-count i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffe0a0, #ff8a2a 55%, #a8300f);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+}
+
+.paper-count b {
+  color: #ffd98a;
+}
+
+.tidy .paper > button,
+.tidy .ticket-shop button.spend,
+.tidy .tidy-foot .redraw,
+.tidy .favor-act button {
+  box-sizing: border-box;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0 8px 1px;
+  border: 5px solid transparent;
+  border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
+  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
+  font-size: 15px;
+}
+
+.tidy .paper > button:hover,
+.tidy .ticket-shop button.spend:hover,
+.tidy .tidy-foot .redraw:hover,
+.tidy .favor-act button:hover {
+  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+}
+
+.tidy .paper > button.go,
+.tidy .favor-act button.go {
+  border-image-source: var(--frame-chosen);
+  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
+  color: #fff3d8;
+}
+
+.paper .let-go small {
+  margin-left: 6px;
+  color: var(--ink-dim);
+}
+
+/* ── 아래. 부탁과 표 ── */
+.quest-under {
+  display: grid;
+  min-height: 0;
+  gap: 12px;
+  grid-template-columns: 1fr 500px;
+}
+
+.quest-under .pane {
+  height: 214px;
+  padding: 0 4px;
+}
+
+.tidy .favors ul {
+  display: grid;
+  gap: 6px 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.favors li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.favors li > .art {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #08090c;
+}
+
+.favors li > .helped {
+  width: 32px;
+  height: 32px;
+  box-shadow: none;
+}
+
+.favors li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.favors li:is(.shut) {
+  opacity: 0.6;
+}
+
+.tidy .favors .who {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.3;
+}
+
+.favors .who small {
+  color: var(--ink-dim);
+}
+
+.steps {
+  display: inline-flex;
+  margin-left: auto;
+  gap: 3px;
+}
+
+.steps i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #8a6f4a;
+  transform: rotate(45deg);
+}
+
+.steps i.on {
+  background: #ffb45c;
+}
+
+.tidy .favors .what {
+  overflow: hidden;
+  color: #d8cbb0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.favors :is(.offer, .ready) .what {
+  color: #ffd98a;
+}
+
+.favors .what b {
+  color: #ffd98a;
+}
+
+.tidy .ticket-shop h4 .art {
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
+}
+
+.quest-under .ticket-shop {
+  display: grid;
+  align-content: start;
+  column-gap: 10px;
+  grid-template-columns: 128px 1fr;
+}
+
+.ticket-shop > :is(h4, .spend-line) {
+  grid-column: 1 / -1;
+}
+
+.prizes {
+  display: grid;
+  gap: 6px;
+}
+
+.tidy .prizes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 3px;
+  background: rgb(0 0 0 / 30%);
+  gap: 5px;
+  font-size: 15px;
+}
+
+.tidy .prizes button[aria-pressed="true"],
+.tidy .slots button[aria-pressed="true"] {
+  border-color: #ff9a3c;
+  background: linear-gradient(rgb(122 47 16 / 55%), rgb(40 18 8 / 50%));
+}
+
+.prizes small {
+  display: flex;
+  align-items: center;
+  color: #ffd98a;
+}
+
+.prizes .art {
+  width: 18px;
+  height: 18px;
+}
+
+.slots {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tidy .slots button {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 2px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 3px;
+  background: rgb(0 0 0 / 34%);
+  gap: 3px;
+}
+
+.tidy .slots button[aria-disabled="true"] .art {
+  opacity: 0.35;
+}
+
+.slots .art,
+.slots .glyph {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.tidy .slots small {
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.tidy .spend-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tidy .ticket-shop button.spend {
+  min-width: 190px;
+  min-height: 34px;
+}
+
+.spend-line .dim {
+  font-size: 14px;
+}
+
+.tidy.quests .tidy-foot {
+  grid-template-columns: 1fr auto auto auto;
+  gap: 14px;
+}
+
+.tidy .tidy-foot .redraw {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 8px;
+}
+
+.tidy .redraw .price .art {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+
+.redraw small {
+  color: var(--ink-dim);
+}
+
+/* ── 보상 셋 ── */
+.reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 540px;
+  grid-row: span 2;
+}
+
+.tidy .reward-of {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: 14px;
+}
+
+.reward-of .art {
+  width: 72px;
+  height: 72px;
+}
+
+.reward-of small {
+  display: block;
+  color: #d3b98c;
+}
+
+.reward-of b {
+  color: #ffe9bd;
+  font-size: 24px;
+}
+
+.reward-of em {
+  padding: 2px 12px;
+  border-radius: 3px;
+  background: rgb(120 60 20 / 70%);
+  color: #ffd98a;
+  font-style: normal;
+}
+
+.tidy .reward > h3 {
+  margin: 14px 0 12px;
+  color: #f0dfba;
+  font-size: 20px;
+}
+
+.rewards {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, 300px);
+}
+
+.tidy .rewards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  height: 326px;
+  padding: 10px;
+  border: 14px solid transparent;
+  border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 8%), transparent 35%, rgb(0 0 0 / 40%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 60%);
+  gap: 5px;
+}
+
+.tidy .rewards button:is(:hover, :focus-visible) {
+  background:
+    linear-gradient(160deg, rgb(160 72 24 / 55%), rgb(40 18 8 / 60%)) padding-box,
+    var(--ground-iron) 0 0 / 256px padding-box;
+}
+
+.rewards button > .art {
+  width: 112px;
+  height: 112px;
+}
+
+.rewards b {
+  margin-bottom: 4px;
+  color: #ffe9bd;
+  font-size: 20px;
+}
+
+.rewards .line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rewards .line :is(.art, .glyph) {
+  width: 26px;
+  height: 26px;
+}
+
+.tidy .rewards small {
+  color: var(--ink-dim);
+}
+
+.tidy .reward-note {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  color: #ffd98a;
+  gap: 8px;
+}
+
+.reward-note .art {
+  width: 34px;
+  height: 34px;
+}
+
+/* ── 마을 사람의 부탁(대화 화면) ── */
+.favor-act {
+  display: grid;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, rgb(120 60 26 / 38%), rgb(0 0 0 / 34%) 70%);
+  box-shadow: var(--sunk);
+  gap: 2px 12px;
+}
+
+.npc.chat .favor-act {
+  grid-template-columns: 1fr auto;
+}
+
+.favor-act .aim {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+
+.favor-act .aim .art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.npc.shop .favor-act .aim .art {
+  width: 40px;
+  height: 40px;
+}
+
+.tidy .favor-act .aim b {
+  display: block;
+  color: #ffe9bd;
+}
+
+.tidy .favor-act .aim p {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tidy .favor-act small {
+  color: var(--ink-dim);
+}
+
+.tidy .favor-act .pay {
+  color: #ffd98a;
+  font-size: 14px;
+}
+
+.tidy .favor-act button {
+  min-height: 38px;
+  margin: 0;
+  align-self: center;
+}
+
+.npc.chat .favor-act button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.tidy .help-got {
+  display: flex;
+  align-items: center;
+  margin: 4px 0;
+  color: #a8e0c4;
+  gap: 8px;
+}
+
+.help-got .art {
+  width: 40px;
+  height: 40px;
+}
+
+.tidy .help-got small {
+  display: block;
+  color: #93d8bd;
+}
+
+/* ── 계기 ── */
+.quest-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.pond-hud .quest-hud p {
+  display: flex;
+  align-items: center;
+  max-width: 300px;
+  margin: 0;
+  padding: 0 10px 0 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(10 9 9 / 72%), rgb(10 9 9 / 36%) 80%, transparent);
+  font-size: 15px;
+  gap: 7px;
+  line-height: 26px;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+
+.quest-hud .art {
+  width: 24px;
+  height: 24px;
+}
+
+.quest-hud b {
+  color: #ffd98a;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.pond-hud .quest-hud .ready {
+  background: linear-gradient(90deg, rgb(122 58 16 / 88%), rgb(80 40 14 / 60%) 80%, transparent);
+  color: #ffe9bd;
+}
+
+.pond-hud .quest-hud .more {
+  padding-left: 8px;
+  color: #cfc4ad;
+  font-size: 14px;
+}
+
+.tidy .pays {
+  display: grid;
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid rgb(203 182 143 / 28%);
+}
+
+.pays li {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  color: #ead9b4;
+  font-size: 15px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pays .art {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.pays em {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: #ffd98a;
+  font-style: normal;
+}
+
+.tidy .paper :is(.pay-brief, .paper-count) {
+  margin-top: 3px;
+}
+
+.tidy .paper > button {
+  position: relative;
+  flex: none;
+}
+
+/* 부탁이 있으면 상점의 초상을 줄여 말과 단추를 다 보인다 */
+.npc.shop .talk:has(.favor-act, .help-got) .portrait {
+  height: 116px;
+  aspect-ratio: auto;
+}
+
+.npc.shop .talk:has(.favor-act, .help-got) .portrait .art {
+  object-position: 50% 22%;
+}
+
+.npc.shop .talk:has(.favor-act, .help-got) .portrait figcaption {
+  padding-top: 12px;
+}
+
+.npc.shop .favor-act {
+  margin: 2px 0 6px;
+}
+
+.tidy .paper .let-go {
+  font-size: 14px;
+  white-space: nowrap;
+}

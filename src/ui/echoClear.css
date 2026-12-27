@@ -1,0 +1,81 @@
+/* 되울림의 결과. 틀은 pondScreens.css의 결과 화면을 따른다 */
+.echo-clear .emblem .glyph {
+  width: 116px;
+  height: 116px;
+}
+
+.screen.echo-clear .opened {
+  color: #ffd98a;
+  font-size: 20px;
+}
+
+.echo-clear .summary .totals {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+.echo-clear .summary .named {
+  gap: 10px 12px;
+}
+
+.echo-clear .named li {
+  display: grid;
+  width: 108px;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+  justify-items: center;
+  gap: 4px;
+}
+
+.echo-clear .named .glyph {
+  width: 62px;
+  height: 62px;
+}
+
+.echo-clear .named span {
+  color: var(--tier, inherit);
+}
+
+/* 다섯이면 한 줄에 맞게 줄이고, 더 많으면 그림만 늘어놓는다 */
+.echo-clear .named:has(li:nth-child(5)) li {
+  width: 84px;
+  font-size: 14px;
+}
+
+.echo-clear .named:has(li:nth-child(5)) .glyph {
+  width: 50px;
+  height: 50px;
+}
+
+.echo-clear .named:has(li:nth-child(6)) li {
+  width: 46px;
+}
+
+.echo-clear .named:has(li:nth-child(6)) .glyph {
+  width: 44px;
+  height: 44px;
+}
+
+.echo-clear .named:has(li:nth-child(6)) span {
+  display: none;
+}
+
+.echo-clear .named:has(li:nth-child(17)) {
+  gap: 4px 6px;
+}
+
+.echo-clear .named:has(li:nth-child(17)) :is(li, .glyph) {
+  width: 32px;
+}
+
+.echo-clear .named:has(li:nth-child(17)) .glyph {
+  height: 32px;
+}
+
+@media (max-height: 820px) {
+  .echo-clear .emblem .glyph {
+    width: 84px;
+    height: 84px;
+  }
+}
