@@ -7,6 +7,8 @@ _Soedureum is a dark, isometric 3D action RPG that runs in the browser. Strike t
 
 ![떼를 쓸어 내는 싸움](docs/assets/screens/fight.jpg)
 
+**[▶ 브라우저에서 바로 하기](https://pjt3591oo.github.io/mini-soedureum-game/)** (데스크톱 Chrome·Edge, 키보드와 마우스)
+
 ## 어떤 게임인가
 
 - **달구고 담그는 싸움:** 때릴수록 무기가 달아오르고 세집니다. 뜨거울 때 `F`로 적에게 담그면 모은 열기가 한꺼번에 터집니다.
