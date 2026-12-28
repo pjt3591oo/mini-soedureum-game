@@ -3,6 +3,7 @@
 import type { Structure, StructureKind } from '../data/world/structures.ts'
 import type { CameraDistance } from '../shared/camera.ts'
 import type { DistrictId } from '../shared/ids.ts'
+import type { OpenJobStage } from '../shared/jobStage.ts'
 import type { DeepReadonly, SimEvent, Vec2 } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
 import type { SimWorldView } from '../sim/world/world.ts'
@@ -187,6 +188,8 @@ export interface Renderer {
   setCursor?(x: number, y: number): void
   /** 마지막으로 그린 프레임의 카메라가 본 땅. 화면 밀림은 빼고 준다. 객체를 다시 쓴다 */
   readonly focus?: Readonly<{ x: number; z: number }>
+  /** 직업 고르기의 장면을 연다. 닫을 때까지 `draw`가 게임 대신 그 장면을 그린다 */
+  readonly openJobs?: OpenJobStage
   /** CSS 크기와 기기 픽셀 비율 */
   resize(width: number, height: number, pixelRatio: number): void
   /** 새 셰이더가 준비되면 바꾼다. 그동안 이전 프리셋으로 그린다. 잇달아 부르면 마지막 것만 남는다 */

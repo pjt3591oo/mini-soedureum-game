@@ -1,96 +1,314 @@
-/* 직업 고르기 화면. 네 장의 모양은 jobs.css에 있다 */
+/* 직업 고르기 화면. 화면은 render의 장면이고 글은 틀 없이 그 위에 떠 있다 */
 .screen.jobs {
-  gap: 6px;
-  padding: 14px 20px;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+}
+
+/* 장면이 준비될 때까지 덮는다. 걷힌 뒤에는 위와 아래의 글 뒤만 어둡다 */
+.jobs-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--black);
+  transition: opacity 0.9s ease-out;
+}
+
+.is-lit .jobs-veil {
+  opacity: 0;
+}
+
+.screen.jobs::before {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(0 0 0 / 62%), transparent 20%),
+    linear-gradient(transparent 58%, rgb(4 4 4 / 58%) 70%, rgb(4 4 4 / 88%) 84%, rgb(4 4 4 / 94%));
+  content: "";
 }
 
 .screen.jobs h2 {
-  font-size: 32px;
+  position: absolute;
+  top: 9px;
+  right: 0;
+  left: 0;
+  margin: 0;
+  border: 0;
+  font-family: "Song Myung", serif;
+  color: var(--ink);
+  font-size: 28px;
+}
+
+.screen.jobs .small {
+  align-self: center;
+  max-width: none;
+  color: var(--ink-soft);
+  grid-column: 1;
+  opacity: 1;
+  text-align: left;
 }
 
 .jobs .menu {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
-  width: 1140px;
-  margin: 4px 0 0;
-  gap: 10px;
-  grid-template-columns: 1fr 340px 200px 1fr;
+  box-sizing: border-box;
+  width: 1160px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 28px 18px;
+  grid-auto-flow: dense;
+  justify-content: center;
+  gap: 10px 16px;
+  grid-template-columns: 1fr 320px 130px 1fr;
 }
 
-.jobs .menu > :is(.job-cards, .job-about, .job-erase) {
-  grid-column: 1 / -1;
-}
-
-.jobs .menu > button:nth-last-child(2) {
+.jobs .menu > button {
   grid-column: 2;
 }
 
+/* ── 네 사람 ── */
+/* 글의 자리가 아니라 화면 전체가 기준이다. fixed도 zoom의 안쪽에서 같은 몫을 잰다 */
+.job-bodies {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jobs .menu .job-body {
+  position: absolute;
+  top: 30%;
+  display: block;
+  width: 14%;
+  height: 40%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.jobs .menu .job-body:nth-child(1) {
+  left: 12%;
+}
+
+.jobs .menu .job-body:nth-child(2) {
+  left: 32%;
+}
+
+.jobs .menu .job-body:nth-child(3) {
+  left: 54%;
+}
+
+.jobs .menu .job-body:nth-child(4) {
+  left: 74%;
+}
+
+.job-body > span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-shadow:
+    0 0 6px #000,
+    0 1px 3px #000;
+  transform: translateX(-50%);
+  transition:
+    color 0.2s,
+    opacity 0.3s;
+  white-space: nowrap;
+}
+
+.job-body:hover > span {
+  color: var(--ink-bright);
+}
+
+/* 고른 사람의 이름은 아래에 크게 있다. 머리 위에는 작은 쐐기만 남긴다 */
+.job-body[aria-pressed="true"] > span {
+  width: 11px;
+  height: 14px;
+  background: var(--ember-lit);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  color: transparent;
+}
+
+/* 키로 짚고 있으면 쐐기가 희고 크다 */
+.job-body:is(:focus, :focus-visible) > span {
+  width: 15px;
+  height: 19px;
+  background: var(--ink-bright);
+}
+
+/* ── 고른 사람의 글 ── */
 .job-about {
   display: grid;
-  min-height: 146px;
-  padding: 8px 14px;
+  align-items: start;
+  grid-column: 1 / -1;
+  gap: 0 34px;
+  grid-template-columns: 1fr 172px 440px;
   text-align: left;
-  gap: 6px;
+  text-shadow: 0 1px 3px #000;
+  animation: job-told 0.45s ease-out;
+}
+
+@keyframes job-told {
+  from {
+    opacity: 0;
+  }
+}
+
+.job-about h3 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 54px;
+  font-weight: 400;
+  gap: 12px;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 0 var(--bronze-deep),
+    0 6px 18px #000;
+}
+
+.job-about h3 .job-emblem {
+  width: 44px;
+  height: 44px;
 }
 
 .screen .job-about p {
   font-size: 15px;
-  line-height: 1.35;
+  line-height: 1.42;
   word-break: keep-all;
 }
 
-.job-trait {
-  display: grid;
-  align-items: start;
-  gap: 20px;
-  grid-template-columns: 1fr 1fr;
+.screen .job-about .job-line {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.screen .job-about .job-trait {
+  margin-top: 7px;
+  color: var(--ink-soft);
 }
 
 .job-trait b {
-  margin-right: 6px;
-  color: var(--ember);
+  margin-right: 8px;
+  color: var(--ember-lit);
   font-weight: 400;
 }
 
-.job-about ul {
+.job-about .job-bars {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+.job-about .job-bars > div {
+  height: 27px;
+}
+
+.job-about .job-bars dt {
+  color: var(--ink-soft);
+}
+
+.job-about .job-skills > div {
   display: grid;
-  margin: 0;
-  padding: 0;
-  gap: 16px;
+  gap: 6px;
   grid-template-columns: repeat(3, 1fr);
-  list-style: none;
 }
 
-.job-about li {
+.jobs .menu .job-skills button {
   display: grid;
-  align-items: start;
-  gap: 10px;
-  grid-template-columns: 58px 1fr;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 16px;
+  gap: 5px;
+  justify-items: center;
 }
 
-.job-about .fr-slot {
-  width: 58px;
-  height: 58px;
+.job-skills i {
+  width: 62px;
+  height: 62px;
+  mask-image: radial-gradient(#000 58%, transparent 72%);
+  opacity: 0.62;
+  transition: opacity 0.2s;
 }
 
-.job-about .fr-slot > * {
+.job-skills i > * {
   width: 100%;
   height: 100%;
 }
 
-.job-about li b {
-  display: block;
-  color: var(--ink-bright);
-  font-size: 17px;
-  font-weight: 400;
+.job-skills button:is(:hover, [aria-pressed="true"]) i {
+  opacity: 1;
 }
 
-.job-about small {
-  margin-left: 8px;
-  color: var(--ink-dim);
-  font-size: 13px;
+.jobs .menu .job-skills button[aria-pressed="true"] {
+  color: var(--ink-bright);
+}
+
+.job-about .job-skills button > span {
+  padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+}
+
+.job-about .job-skills button[aria-pressed="true"] > span {
+  border-bottom-color: var(--ember);
+}
+
+.job-about .job-skills button:is(:focus, :focus-visible) > span {
+  border-bottom-color: var(--ink-bright);
+}
+
+/* 세 줄까지 자리를 비워 두어 스킬을 옮겨도 아래의 단추가 움직이지 않는다 */
+.screen .job-skills > p {
+  min-height: 4.26em;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.job-skills small {
+  margin-right: 8px;
+  color: var(--ember-lit);
+  font-size: 14px;
+}
+
+/* 뒤로는 글만 남긴다 */
+.screen.jobs .menu > button ~ button {
+  border-color: transparent;
+  border-image-source: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 18px;
+  grid-column: 3;
+}
+
+.screen.jobs .menu > button ~ button:is(:hover, :focus, :focus-visible) {
+  color: var(--ink-bright);
+  text-decoration: underline;
+  text-decoration-color: var(--ember);
+  text-underline-offset: 6px;
 }
 
 .screen .job-erase {
   color: var(--danger);
   font-size: 16px;
+  text-align: center;
+  grid-column: 1 / -1;
+  text-shadow: 0 1px 3px #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-about {
+    animation: none;
+  }
 }

@@ -366,6 +366,7 @@ export function startGame(
       NpcTags={npcTags.View}
       LootTags={lootTags.View}
       Spree={spreeHud.View}
+      openJobs={session.renderer.openJobs}
       loadout={loadout}
       pond={pond?.ui ?? null}
       keyLabels={options.labels.value}

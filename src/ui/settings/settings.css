@@ -391,7 +391,7 @@
 .brightness-foot .track .line {
   height: 2px;
   border: 0;
-  border-image: none;
+  border-image-source: none;
   background: var(--iron);
 }
 

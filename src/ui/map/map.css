@@ -134,7 +134,7 @@
 }
 
 .map-tab button[aria-disabled="true"] {
-  border-image: none;
+  border-image-source: none;
   outline: 1px dashed color-mix(in srgb, var(--ink-dim) 50%, transparent);
   outline-offset: -5px;
   background: color-mix(in srgb, var(--black) 70%, transparent) padding-box;

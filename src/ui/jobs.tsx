@@ -31,22 +31,20 @@ export const JobEmblem = ({ job }: { job: JobId }) => (
   <Art id={`emblem.${job}`} class="job-emblem" />
 )
 
-/** 고르는 한 장. 고르기 화면과 바꾸기가 함께 쓴다 */
+/** 직업 바꾸기의 한 사람. 틀 없이 초상이 어둠에 스민다 */
 export const JobCard = ({
   job,
   chosen,
   note,
-  onFocus,
   onClick,
 }: {
   job: JobId
   chosen: boolean
   /** 이름 곁에 작게 적는 말 */
   note?: string
-  onFocus?(): void
-  onClick(event: MouseEvent & { currentTarget: HTMLElement }): void
+  onClick(): void
 }) => (
-  <button type="button" class="job-card" aria-pressed={chosen} onFocus={onFocus} onClick={onClick}>
+  <button type="button" class="job-card" aria-pressed={chosen} onClick={onClick}>
     <Art id={`portrait.${job}`} class="portrait" />
     <b>
       <JobEmblem job={job} />

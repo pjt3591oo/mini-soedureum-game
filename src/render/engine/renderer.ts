@@ -25,6 +25,7 @@ import { createFrame, type Frame } from '../frame/frame.ts'
 import { createTongueFall } from '../frame/tongueFall.ts'
 import { createTread } from '../frame/tread.ts'
 import { createUniforms } from '../frame/uniforms.ts'
+import { type OpenJobs, openJobStage } from '../jobStage/jobStage.ts'
 import { createBellShadow } from '../light/bellShadow.ts'
 import { applyDelveAir, clearDelveAir } from '../light/delveAir.ts'
 import { createPointPool, POINT_COUNT } from '../light/pointPool.ts'
@@ -286,6 +287,8 @@ export function createRenderer(
   let quality = settings.quality
   let cssSize = { width: 1, height: 1, pixelRatio: 1 }
   let lastView: RenderView | null = null
+  /** 직업 고르기가 열려 있으면 게임 대신 그 장면을 그린다 */
+  let jobs: OpenJobs | null = null
 
   const applySize = () => {
     const { scale, maxPixelRatio, bloomDivide } = PRESETS[quality]
@@ -462,6 +465,10 @@ export function createRenderer(
       const view = doors ? { ...stood, world: { ...stood.world, gates: doors } } : stood
       lastView = view
       if (gl.getContext().isContextLost()) return
+      if (jobs) {
+        jobs.render()
+        return
+      }
       const { x, z } = view.player
       if (settling > 0) settling -= 1
       moveStage(view)
@@ -521,6 +528,13 @@ export function createRenderer(
         pipeline.render()
       }
     },
+    openJobs(options) {
+      jobs?.close()
+      jobs = openJobStage(gl, pipeline, uniforms, options, () => {
+        jobs = null
+      })
+      return jobs
+    },
     resize(width, height, pixelRatio) {
       cssSize = { width, height, pixelRatio }
       applySize()
@@ -560,6 +574,7 @@ export function createRenderer(
     },
     dispose() {
       turn = Number.POSITIVE_INFINITY
+      jobs?.close()
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)
       ground.dispose()

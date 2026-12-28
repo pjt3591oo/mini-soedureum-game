@@ -39,7 +39,7 @@ const MAX_ENEMIES = 248
 /** 외곽선이나 실루엣을 함께 두를 수 있는 개체 수 */
 const MAX_OVERLAID = 64
 
-const PALETTE: PartPalette = {
+export const PALETTE: PartPalette = {
   shell: ALBEDO.shellUpper,
   iron: ALBEDO.iron,
   cloth: ALBEDO.playerCloth,

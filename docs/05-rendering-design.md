@@ -220,6 +220,7 @@ src/render/
 ├─ actors/     actors.ts  animator.ts  motion.ts  corpses.ts  moths.ts  contourPass.ts  partPool.ts  rigs.ts  skeleton.ts
 │  └─ rigs/    몸마다의 파트와 동작: smith shambler lidbearer lunger needler lump elites
 │              charMother cauldronKeeper greatBellows bellTongue gear(끼운 장비) skillProps visual
+├─ jobStage/   직업 고르기의 한 장면: jobStage.ts  forgeSet.ts(무대)  figure.ts(한 사람을 메시 하나로)  stances.ts  framing.ts  sparks.ts  *.vert  *.frag
 ├─ world/      chunkStreamer.ts  streamedGround.ts  worldProps.ts  propStates.ts  ground.ts  props.ts  debris.ts
 │              flora.ts(풀과 나무)  floraSpots.ts(그 자리)
 ├─ vfx/        particles.ts  markers.ts  fields.ts  contactShadows.ts  atmosphere.ts  farAir.ts  trail.ts  drops.ts
@@ -246,6 +247,7 @@ src/render/
 | `setQuality(quality)` | 약속을 돌려준다. 겹쳐 부르면 마지막 호출만 남는다 |
 | `applySettings()` | 설정 객체를 바꾼 뒤에 부른다. 밝기, 가독성 강화, 색각이 다음 프레임부터 듣는다 |
 | `setCursor(x, y)` `focus` | 커서 선행. 카메라가 본 땅을 돌려준다 |
+| `openJobs(options)` | 직업 고르기의 장면을 연다. 닫을 때까지 `draw`가 게임 대신 그 장면을 같은 후처리로 그린다. 닫으면 자원을 모두 푼다 |
 | `waiting` | 둘레의 땅이 아직 준비되지 않았다. 참인 동안 app이 sim을 진행하지 않는다 |
 | `stats()` `lookReport(variant)` | 통계. `lookReport`는 개발·검증 빌드에만 있다 |
 | `onContextChange(listener)` | 그래픽 장치를 잃거나 되찾았을 때 부를 함수를 등록한다 |

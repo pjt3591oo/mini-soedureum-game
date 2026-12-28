@@ -3,6 +3,7 @@ import type { ReadonlySignal } from '@preact/signals'
 import type { ComponentType } from 'preact'
 import { useState } from 'preact/hooks'
 import { STRINGS_KO, type StringKey } from '../data/strings.ko.ts'
+import type { OpenJobStage } from '../shared/jobStage.ts'
 import type { Hud } from './bridge.ts'
 import { EndingPrompt } from './ending/endingScreens.tsx'
 import { HudLayer } from './hud.tsx'
@@ -70,6 +71,8 @@ export interface GameUiProps extends LoadoutProps {
   /** 바닥 장비의 이름표와 몰아치기의 계기 */
   LootTags?: ComponentType
   Spree?: ComponentType
+  /** 직업 고르기의 장면을 연다 */
+  openJobs?: OpenJobStage
   keyLabels: KeyLabels
   /** 못골이 아니라 전투장이면 null이다 */
   pond: PondUi | null
@@ -155,6 +158,7 @@ function TitleScreen({
   onFullscreen,
   onTitle,
   options,
+  openJobs,
 }: GameUiProps & { loading: boolean }) {
   const fit = useContentFit()
   const [picking, pick] = useState(false)
@@ -163,6 +167,7 @@ function TitleScreen({
       <JobScreen
         erases={pond.save !== null}
         backCodes={backCodes}
+        openStage={openJobs}
         onGo={pond.onNew}
         onBack={() => pick(false)}
       />
