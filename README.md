@@ -17,6 +17,8 @@ _Soedureum is a dark, isometric 3D action RPG that runs in the browser. Strike t
 - **가라앉은 거리:** 대주조당 밑에 묻힌 옛 마을입니다. 보스 옛 종지기의 종소리를 되돌려 보내야 합니다.
 - **엔딩 뒤:** 더 세지는 되울림, 매번 바뀌는 깊은 거푸집, 끝없이 내려가는 바닥 없는 거푸집, 공적과 칭호가 있습니다.
 
+![대장간에서 직업 넷 가운데 하나를 고르는 화면](docs/assets/screens/jobs.jpg)
+
 |                                                  |                                              |
 | ------------------------------------------------ | -------------------------------------------- |
 | ![가라앉은 거리](docs/assets/screens/street.jpg) | ![옛 종지기](docs/assets/screens/ringer.jpg) |
