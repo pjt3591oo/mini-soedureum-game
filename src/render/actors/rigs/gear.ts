@@ -13,6 +13,8 @@ import { part, type RigPart, turned, type Visual } from './visual.ts'
 const METAL = 0.95
 const VIVID = 1.6
 const ROUGH = 0.42
+/** 이름쇠의 연한 자줏빛은 밝은 쇠에 얹으면 분홍으로 튄다. 어둡게 가라앉혀 검붉은 자줏빛 쇠로 둔다 */
+const NAMED = 0.13
 
 const PLACES: Readonly<Record<GearSlotId, readonly RigPart[]>> = {
   // 자루의 목. 메머리는 열색을 내므로 등급은 테가 알린다
@@ -93,10 +95,10 @@ const JOB_PLACES: Readonly<Record<JobId, Places>> = {
 const placesOf = (job: JobId, slot: GearSlotId) => JOB_PLACES[job][slot] ?? PLACES[slot]
 const SLOTS = Object.keys(PLACES) as GearSlotId[]
 
-const metal = (color: Rgb): Rgb => {
+const metal = (color: Rgb, bright = METAL): Rgb => {
   const [r, g, b] = color
   const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  const vivid = (c: number) => Math.min(Math.max(gray + VIVID * (c - gray), 0.01), 1) * METAL
+  const vivid = (c: number) => Math.min(Math.max(gray + VIVID * (c - gray), 0.01), 1) * bright
   return [vivid(r), vivid(g), vivid(b)]
 }
 /** 자루의 테. 바닥에 떨어진 장비의 고리 수와 같은 말이고, 맨 등급도 하나는 두른다 */
@@ -121,7 +123,7 @@ export function dressed(base: Visual, run: Worn, job: JobId): Visual {
   const parts = SLOTS.flatMap((slot) => {
     const tier = tierOf(run, slot)
     if (!tier) return []
-    const color = metal(TIER_COLORS[tier])
+    const color = metal(TIER_COLORS[tier], tier === 'named' ? NAMED : METAL)
     const shown = slot === 'slot.head' ? BANDS[tier] : undefined
     return placesOf(job, slot)
       .slice(0, shown && job === 'job.edge' ? 2 * Math.min(shown, 2) : shown)
