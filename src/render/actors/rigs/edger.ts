@@ -1,6 +1,8 @@
 // 날벼림이: 두 손에 거꾸로 쥔 끌날과 뒤로 날리는 띠(04의 10.2절, 12.2절). 낮게 웅크리고 빠르게 엇벤다.
 // `tool`의 여섯 칸은 두 날이 향하는 쪽이다. 앞의 셋이 왼손(`hang` 뼈), 뒤의 셋이 오른손(`tool` 뼈)이다.
+
 import type { HeadId, SkillId } from '../../../shared/ids.ts'
+import { HEMS } from '../../build/outfitMesh.ts'
 import { type Act, ANKLE, type Key, mixPose, type Track, track } from '../motion.ts'
 import { BONE_INDEX, BONE_STRIDE, type Frame3, POSE_AT, type Pose, pose } from '../skeleton.ts'
 import { castOf, type Kit, type Lights, poseOf, strikesFrom } from './fighter.ts'
@@ -77,6 +79,7 @@ export const BLADES: Readonly<Record<HeadId, readonly RigPart[]>> = {
 
 export const EDGER_BODY: readonly RigPart[] = [
   part('edgerHips', 'hips'),
+  part('edgerFlaps', 'hips', 'none', false, { drapes: true }),
   part('edgerChest', 'chest', 'none', true),
   part('edgerHead', 'head', 'none', true),
   part('sleeveUpper', 'upperArmR', 'upper', true, { scale: [0.92, 0.94, 0.88] }),
@@ -611,6 +614,7 @@ export const edger: Visual = {
   height: 1.8,
   frame: FRAME,
   parts: [...EDGER_BODY, ...BLADES['head.pick']],
+  skirt: { bone: 'hips', rows: HEMS.edger },
   // 잰걸음이다
   cycle: (speed) => 1 + 0.2 * Math.min(speed, 6),
   pose: poseOf(KIT),

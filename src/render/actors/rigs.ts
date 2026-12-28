@@ -142,6 +142,10 @@ export const usesOf = (shape: ShapeId, rig: string): number =>
 /** 플레이어의 상체를 이루는 형상인가 */
 export const isPlayerUpper = (shape: ShapeId): boolean =>
   PLAYER_VISUALS.some(({ parts }) => parts.some((part) => part.shape === shape && part.isUpper))
+/** 다리에 걸쳐 휘는 옷자락인가 */
+export const isDraped = (shape: ShapeId): boolean =>
+  shape === 'gearApron' ||
+  PLAYER_VISUALS.some(({ parts }) => parts.some((part) => part.shape === shape && part.drapes))
 /** 형상 하나에 필요한 칸. 보스는 한 번에 하나뿐이다 */
 export const roomFor = (shape: ShapeId, enemies: number): number =>
   Math.max(

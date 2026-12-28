@@ -118,6 +118,36 @@ interface DrapeOptions {
   edge?: number
   turn?: number
 }
+/** 다리에 걸쳐 휘는 자락이라 단 사이를 더 나눈다 */
+const FINE = 2
+/** 직업마다의 자락. 다리에 걸치는 계산(actors/skirt.ts)도 이것을 읽는다 */
+export const HEMS = {
+  smith: [
+    { y: 0.07, f: 0.15, s: 0.19, spread: 1.5, fold: 0 },
+    { y: -0.08, f: 0.21, s: 0.24, spread: 1.52, fold: 0.006 },
+    { y: -0.26, f: 0.262, s: 0.292, spread: 1.5, fold: 0.016 },
+    { y: -0.44, f: 0.292, s: 0.318, spread: 1.44, fold: 0.027 },
+    { y: -0.6, f: 0.296, s: 0.322, spread: 1.36, fold: 0.036 },
+  ],
+  stoker: [
+    { y: 0.08, f: 0.126, s: 0.162, spread: 2.95, fold: 0 },
+    { y: -0.1, f: 0.2, s: 0.226, spread: 2.86, fold: 0.008 },
+    { y: -0.3, f: 0.268, s: 0.284, spread: 2.74, fold: 0.018 },
+    { y: -0.52, f: 0.312, s: 0.318, spread: 2.62, fold: 0.028 },
+    { y: -0.73, f: 0.336, s: 0.332, spread: 2.52, fold: 0.038 },
+  ],
+  chainer: [
+    { y: 0.05, f: 0.182, s: 0.226, spread: 1.62, fold: 0 },
+    { y: -0.08, f: 0.216, s: 0.256, spread: 1.64, fold: 0.005 },
+    { y: -0.24, f: 0.244, s: 0.288, spread: 1.6, fold: 0.013 },
+    { y: -0.4, f: 0.262, s: 0.31, spread: 1.52, fold: 0.022 },
+  ],
+  edger: [
+    { y: 0.06, f: 0.118, s: 0.15, spread: 1.42, fold: 0 },
+    { y: -0.06, f: 0.144, s: 0.172, spread: 1.36, fold: 0.005 },
+    { y: -0.24, f: 0.17, s: 0.196, spread: 1.16, fold: 0.012 },
+  ],
+} as const satisfies Record<string, readonly Hem[]>
 /** 앞이나 뒤가 트인 두꺼운 자락. 주름은 아래로 갈수록 깊고, 골마다 어둡다 */
 function drape(part: PartBuilder, rows: readonly Hem[], options: DrapeOptions): void {
   const { middle, columns, waves, thick = 0.014, ragged = 0.02, edge = 1.3, turn = 0 } = options
@@ -146,7 +176,7 @@ function drape(part: PartBuilder, rows: readonly Hem[], options: DrapeOptions): 
       ]
     },
     {
-      ...{ columns, rows: last, thick, edge },
+      ...{ columns, rows: last * FINE, thick, edge },
       tone: (u, v) => 1 + (0.12 + 0.24 * v) * wave(u, v) - 0.16 * v,
     },
   )
@@ -395,17 +425,15 @@ export const OUTFIT_SHAPES = {
   /** 무릎 아래까지 오는 두꺼운 가죽 앞치마. 골반이 원점이다 */
   smithApron({ part, colors }: Workshop) {
     part.use(hide(colors, 0.62))
-    drape(
-      part,
-      [
-        { y: 0.07, f: 0.15, s: 0.19, spread: 1.5, fold: 0 },
-        { y: -0.08, f: 0.21, s: 0.24, spread: 1.52, fold: 0.006 },
-        { y: -0.26, f: 0.262, s: 0.292, spread: 1.5, fold: 0.016 },
-        { y: -0.44, f: 0.292, s: 0.318, spread: 1.44, fold: 0.027 },
-        { y: -0.6, f: 0.296, s: 0.322, spread: 1.36, fold: 0.036 },
-      ],
-      { middle: 0, columns: 18, waves: 3.2, thick: 0.018, ragged: 0.01, edge: 1.6, turn: 0.6 },
-    )
+    drape(part, HEMS.smith, {
+      middle: 0,
+      columns: 18,
+      waves: 3.2,
+      thick: 0.018,
+      ragged: 0.01,
+      edge: 1.6,
+      turn: 0.6,
+    })
   },
 
   stokerHips({ part, colors }: Workshop) {
@@ -536,17 +564,14 @@ export const OUTFIT_SHAPES = {
   /** 발목까지 오는 외투의 자락. 앞이 갈라져 걷는 다리가 보인다. 골반이 원점이다 */
   stokerCoat({ part, colors }: Workshop) {
     part.use(cloth(colors.folk.madder))
-    drape(
-      part,
-      [
-        { y: 0.08, f: 0.126, s: 0.162, spread: 2.95, fold: 0 },
-        { y: -0.1, f: 0.2, s: 0.226, spread: 2.86, fold: 0.008 },
-        { y: -0.3, f: 0.268, s: 0.284, spread: 2.74, fold: 0.018 },
-        { y: -0.52, f: 0.312, s: 0.318, spread: 2.62, fold: 0.028 },
-        { y: -0.73, f: 0.336, s: 0.332, spread: 2.52, fold: 0.038 },
-      ],
-      { middle: Math.PI, columns: 28, waves: 5.5, thick: 0.016, ragged: 0.012, edge: 1.25 },
-    )
+    drape(part, HEMS.stoker, {
+      middle: Math.PI,
+      columns: 28,
+      waves: 5.5,
+      thick: 0.016,
+      ragged: 0.012,
+      edge: 1.25,
+    })
   },
 
   chainerHips({ part, colors }: Workshop) {
@@ -725,34 +750,34 @@ export const OUTFIT_SHAPES = {
   /** 무릎 위까지 오는 넓은 가죽 앞자락. 골반이 원점이다 */
   chainerApron({ part, colors }: Workshop) {
     part.use(hide(colors, 0.58))
-    drape(
-      part,
-      [
-        { y: 0.05, f: 0.182, s: 0.226, spread: 1.62, fold: 0 },
-        { y: -0.08, f: 0.216, s: 0.256, spread: 1.64, fold: 0.005 },
-        { y: -0.24, f: 0.244, s: 0.288, spread: 1.6, fold: 0.013 },
-        { y: -0.4, f: 0.262, s: 0.31, spread: 1.52, fold: 0.022 },
-      ],
-      { middle: 0, columns: 18, waves: 3.6, thick: 0.02, ragged: 0.016, edge: 1.6 },
-    )
+    drape(part, HEMS.chainer, {
+      middle: 0,
+      columns: 18,
+      waves: 3.6,
+      thick: 0.02,
+      ragged: 0.016,
+      edge: 1.6,
+    })
   },
 
-  edgerHips({ part, colors }: Workshop) {
-    part.use(SLEEVE)
-    tube(part, EDGER_HIPS, { sides: 16, openEnd: true })
+  edgerFlaps({ part, colors }: Workshop) {
     // 허벅지의 절반까지 오는, 옆이 트인 짧은 자락
     part.use(cloth(colors.folk.indigo))
     for (const middle of [0, Math.PI]) {
-      drape(
-        part,
-        [
-          { y: 0.06, f: 0.118, s: 0.15, spread: 1.42, fold: 0 },
-          { y: -0.06, f: 0.144, s: 0.172, spread: 1.36, fold: 0.005 },
-          { y: -0.24, f: 0.17, s: 0.196, spread: 1.16, fold: 0.012 },
-        ],
-        { middle, columns: 12, waves: 2.4, thick: 0.012, ragged: 0.012, edge: 1.2, turn: middle },
-      )
+      drape(part, HEMS.edger, {
+        middle,
+        columns: 12,
+        waves: 2.4,
+        thick: 0.012,
+        ragged: 0.012,
+        edge: 1.2,
+        turn: middle,
+      })
     }
+  },
+  edgerHips({ part, colors }: Workshop) {
+    part.use(SLEEVE)
+    tube(part, EDGER_HIPS, { sides: 16, openEnd: true })
     // 여러 번 감아 묶은 허리띠
     part.use(cloth(colors.folk.ochre))
     girdle(part, EDGER_HIPS, 0.03, 0.068, 0.026, 18, (a) => 0.008 * Math.sin(a))

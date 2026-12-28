@@ -1,7 +1,9 @@
 // 사슬꾼: 어깨 넓은 몸과, 손에서 뻗는 사슬과 추(04의 10.2절, 12.2절). 사슬은 관절이 아니라 따로 놓는 한 벌이다.
 // 자세의 `chain` 칸이 추의 자리를 정하고, `swungChain`이 손과 추 사이에 고리를 늘어놓는다.
+
 import { JOBS } from '../../../data/jobs.ts'
 import type { HeadId, SkillId } from '../../../shared/ids.ts'
+import { HEMS } from '../../build/outfitMesh.ts'
 import { type Act, ANKLE, clamp01, type Key, smooth, TAU, type Track, track } from '../motion.ts'
 import {
   BONE_INDEX,
@@ -57,7 +59,7 @@ export const CHAINER_BODY: readonly RigPart[] = [
     part('chainerShin', `shin${side}`, 'lower', false, { scale: [1.2, 1, 1.2] }),
     part('chainerBoot', `foot${side}`),
   ]),
-  part('chainerApron', 'drape'),
+  part('chainerApron', 'drape', 'none', false, { drapes: true }),
   part('chainerGrip', 'tool'),
 ]
 
@@ -630,6 +632,7 @@ export const chainer: Visual = {
   height: 1.8,
   frame: FRAME,
   parts: CHAINER_BODY,
+  skirt: { bone: 'drape', rows: HEMS.chainer },
   cycle: (speed) => 1 + 0.25 * Math.min(speed, 6),
   pose: poseOf(KIT),
 }
@@ -671,7 +674,7 @@ const strands = Object.fromEntries(
     head,
     Array.from({ length: MOST + 1 }, (_, count): Visual => {
       const spans = Array.from({ length: count }, (_, i) => spanParts(i)).flat()
-      return { ...chainer, frame: CHAIN_FRAME, parts: [...spans, ...ends] }
+      return { ...chainer, skirt: undefined, frame: CHAIN_FRAME, parts: [...spans, ...ends] }
     }),
   ]),
 ) as unknown as Record<HeadId, Visual[]>

@@ -1,6 +1,8 @@
 // 풀무잡이: 두 손으로 겨누는 긴 불대와 등의 손풀무(04의 10.2절, 12.2절). 약공격은 휘두르지 않고 내뿜는다.
 // `tool`의 첫 칸은 풀무가 부푼 정도(`SWELL`)다. 뼈의 자리에는 쓰지 않는다.
+
 import type { HeadId, SkillId } from '../../../shared/ids.ts'
+import { HEMS } from '../../build/outfitMesh.ts'
 import { type Act, ANKLE, type Track, track } from '../motion.ts'
 import { BONE_INDEX, BONE_STRIDE, type Frame3, POSE_AT, type Pose, pose } from '../skeleton.ts'
 import { type Kit, type Lights, poseOf, strikesFrom } from './fighter.ts'
@@ -55,7 +57,7 @@ export const STOKER_BODY: readonly RigPart[] = [
     part('stokerShin', `shin${side}`, 'lower', false, { scale: [0.93, 1, 0.93] }),
     part('stokerBoot', `foot${side}`),
   ]),
-  part('stokerCoat', 'drape'),
+  part('stokerCoat', 'drape', 'none', false, { drapes: true }),
   part('stokerBellows', 'chest', 'none', true, { at: [-0.13, 0.13, 0], swells: true }),
   part('stokerPot', 'hips', 'none', false, { at: [-0.14, -0.06, 0.24], basis: turned(0, 0, 0.1) }),
   part('stokerPipe', 'tool'),
@@ -567,6 +569,7 @@ export const stoker: Visual = {
   height: 1.8,
   frame: FRAME,
   parts: [...STOKER_BODY, ...NOZZLES['head.pick']],
+  skirt: { bone: 'drape', rows: HEMS.stoker },
   cycle: (speed) => 1 + 0.25 * Math.min(speed, 6),
   pose: poseOf(KIT),
 }

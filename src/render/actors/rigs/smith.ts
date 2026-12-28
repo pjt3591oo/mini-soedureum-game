@@ -1,5 +1,7 @@
 // 담금장이: 파트와 모든 동작(04의 10.2절, 12.1절, 12.2절)
+
 import type { HeadId, SkillId } from '../../../shared/ids.ts'
+import { HEMS } from '../../build/outfitMesh.ts'
 import { ANKLE, track } from '../motion.ts'
 import { type Frame3, pose } from '../skeleton.ts'
 import { type Kit, type Lights, poseOf, strikesFrom } from './fighter.ts'
@@ -58,7 +60,7 @@ const PARTS: RigPart[] = [
     part('smithBoot', `foot${side}`),
   ]),
   ...HAMMERS['head.pick'],
-  part('smithApron', 'drape'),
+  part('smithApron', 'drape', 'none', false, { drapes: true }),
   part('rattles', 'hang'),
 ]
 
@@ -1008,6 +1010,7 @@ export const smith: Visual = {
   height: 1.8,
   frame: FRAME,
   parts: PARTS,
+  skirt: { bone: 'drape', rows: HEMS.smith },
   cycle: (speed) => 1 + 0.25 * Math.min(speed, 6),
   pose: poseOf(KIT),
 }

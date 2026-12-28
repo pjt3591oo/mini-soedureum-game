@@ -19,7 +19,7 @@ const PLACES: Readonly<Record<GearSlotId, readonly RigPart[]>> = {
   'slot.head': [0.58, 0.42, 0.26].map((y) =>
     part('gearBand', 'tool', 'none', false, { at: [0, y, 0], scale: [1.25, 1.1, 1.25] }),
   ),
-  'slot.apron': [part('gearApron', 'drape')],
+  'slot.apron': [part('gearApron', 'drape', 'none', false, { drapes: true })],
   'slot.tongGloves': [
     part('gearBand', 'lowerArmR', 'none', false, {
       at: [-0.008, -0.1, 0],
@@ -53,14 +53,20 @@ const JOB_PLACES: Readonly<Record<JobId, Places>> = {
     'slot.head': [0.98, 0.86, 0.68].map((y) => band('tool', y, 0.98)),
     // 외투의 앞이 갈라져 있어 등 쪽 자락에 덧댄다
     'slot.apron': [
-      part('gearApron', 'drape', 'none', false, { basis: turned(Math.PI), scale: [1.06, 1, 1] }),
+      part('gearApron', 'drape', 'none', false, {
+        drapes: true,
+        basis: turned(Math.PI),
+        scale: [1.06, 1, 1],
+      }),
     ],
     'slot.hood': scaled('slot.hood', [1, 1.04, 0.97]),
     'slot.belt': scaled('slot.belt', [0.9, 1, 0.89]),
   },
   'job.chain': {
     'slot.head': [0.0, 0.09, -0.09].map((y) => band('tool', y, 0.85)),
-    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [1.02, 0.72, 1.06] })],
+    'slot.apron': [
+      part('gearApron', 'drape', 'none', false, { drapes: true, scale: [1.02, 0.72, 1.06] }),
+    ],
     'slot.tongGloves': [band('lowerArmR', -0.045, 1.04)],
     'slot.hood': [
       part('gearHood', 'head', 'none', false, { at: [0, -0.012, 0], scale: [1.02, 1, 1.14] }),
@@ -72,7 +78,9 @@ const JOB_PLACES: Readonly<Record<JobId, Places>> = {
   'job.edge': {
     // 테 하나마다 두 손에 하나씩이다
     'slot.head': [0.1, -0.1].flatMap((y) => [band('tool', y, 0.72), band('hang', y, 0.72)]),
-    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [0.7, 0.55, 0.7] })],
+    'slot.apron': [
+      part('gearApron', 'hips', 'none', false, { drapes: true, scale: [0.7, 0.55, 0.7] }),
+    ],
     'slot.tongGloves': [band('lowerArmR', -0.06, 0.74)],
     'slot.hood': [
       part('gearHood', 'head', 'none', false, { at: [0, -0.004, 0], scale: [0.94, 0.96, 0.92] }),

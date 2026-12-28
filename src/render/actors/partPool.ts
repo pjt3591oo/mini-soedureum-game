@@ -24,6 +24,7 @@ import type { Rgb } from '../post/toneMap.ts'
 import type { ContourPass } from './contourPass.ts'
 import { folkRoom } from './rigs/folk.ts'
 import {
+  isDraped,
   isPlayerUpper,
   RIG_IDS,
   type RigPart,
@@ -34,6 +35,7 @@ import {
   visualsOf,
 } from './rigs.ts'
 import { BONE_INDEX, BONE_STRIDE, BONES, type Pose, solveSkeleton } from './skeleton.ts'
+import { type Cloth, copyCloth, createSkirt, type Skirt, type SkirtSpec } from './skirt.ts'
 
 const MAX_ENEMIES = 248
 /** 외곽선이나 실루엣을 함께 두를 수 있는 개체 수 */
@@ -235,6 +237,21 @@ export function createPartPool(
   }
 
   const bases = {} as Record<ShapeId, ShapeBase>
+  /** 옷자락의 처음 정점과, 자세마다 고쳐 쓰는 버퍼. 몸, 외곽선, 윤곽 밑그림이 저마다 갖는다 */
+  const cloths = new Map<
+    ShapeId,
+    { rest: Cloth; position: BufferAttribute; normals: BufferAttribute[] }[]
+  >()
+  const addCloth = (shape: ShapeId, position: BufferAttribute, normals: BufferAttribute[]) => {
+    for (const each of [position, ...normals]) each.setUsage(DynamicDrawUsage)
+    const rest = copyCloth(
+      position.array as Float32Array,
+      normals.map(({ array }) => array as Int8Array),
+    )
+    const all = cloths.get(shape) ?? []
+    all.push({ rest, position, normals })
+    cloths.set(shape, all)
+  }
   const shapes = Object.fromEntries(
     SHAPE_IDS.map((shape) => {
       const attributesOf = (detail: 'full' | 'shell') => {
@@ -251,6 +268,12 @@ export function createPartPool(
       const shell = attributesOf('shell')
       bases[shape] = { full: base, shell }
       const perPlayer = usesOf(shape, 'player')
+      const isCloth = isDraped(shape)
+      if (isCloth) {
+        for (const { position, aNormal, aSmooth } of [base, shell]) {
+          addCloth(shape, position, [aNormal, aSmooth])
+        }
+      }
       const isUpper =
         isPlayerUpper(shape) ||
         RIG_IDS.some((rig) =>
@@ -265,7 +288,9 @@ export function createPartPool(
       const own = createLayer(base, isHotShape(shape) ? hotTool : body, count, 8, 'actor', part)
       if (!isFolkShape(shape)) {
         const { position } = buildPartMesh(shape, PALETTE, 'trace')
-        contour.add(own.mesh, new BufferAttribute(position, 3))
+        const trace = new BufferAttribute(position, 3)
+        if (isCloth) addCloth(shape, trace, [])
+        contour.add(own.mesh, trace)
       }
       // 떼의 먼 몸. 윤곽 밑그림도 같은 껍데기를 써야 테두리가 맞는다
       const enemies = roomFor(shape, MAX_ENEMIES)
@@ -293,6 +318,18 @@ export function createPartPool(
 
   const bones = new Float32Array(BONES.length * BONE_STRIDE)
   const world = new Float32Array(16)
+  const skirts = new Map<SkirtSpec, Skirt>()
+  /** 자락이 있는 몸은 한 화면에 하나라, 형상의 버퍼를 바로 고친다 */
+  const hang = (visual: Visual): Skirt | null => {
+    if (!visual.skirt) return null
+    let skirt = skirts.get(visual.skirt)
+    if (!skirt) {
+      skirt = createSkirt(visual.skirt, visual, PALETTE)
+      skirts.set(visual.skirt, skirt)
+    }
+    skirt.solve(bones)
+    return skirt
+  }
 
   const put = (layer: Layer, look: ActorLook, y: number, rgb: Rgb, w: number, sheer: boolean) => {
     const { mesh, color, state, baked, foot } = layer
@@ -326,8 +363,19 @@ export function createPartPool(
     },
     add(visual, pose, x, y, z, facing, look, without = null) {
       solveSkeleton(visual.frame, pose, bones)
+      const skirt = hang(visual)
       for (const part of visual.parts) {
         if (part.shape === without) continue
+        if (skirt && part.drapes) {
+          for (const { rest, position, normals } of cloths.get(part.shape) ?? []) {
+            skirt.bend(part, rest, {
+              position: position.array as Float32Array,
+              normals: normals.map(({ array }) => array as Int8Array),
+              from: 0,
+            })
+            for (const each of [position, ...normals]) each.needsUpdate = true
+          }
+        }
         const isPlate = part.plate !== undefined
         if (isPlate && (part.plate as number) >= look.plates) continue
         // 가장 나중에 돋은 판만 자라는 중이다

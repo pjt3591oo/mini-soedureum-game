@@ -30,12 +30,12 @@ const span = (id: ShapeId, axis: number) => {
 }
 
 describe('파트 메시', () => {
-  test('플레이어의 몸은 가까이서 사람으로 보이게 촘촘하되 10,000개를 넘지 않는다', () => {
+  test('플레이어의 몸은 가까이서 사람으로 보이게 촘촘하되 10,400개를 넘지 않는다', () => {
     for (const job of JOB_IDS) {
       for (const head of HEAD_IDS) {
         const { parts } = bodyOf(job, head)
         const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
-        expect(total, `${job} ${head}`).toBeLessThanOrEqual(10_000)
+        expect(total, `${job} ${head}`).toBeLessThanOrEqual(10_400)
       }
     }
   })

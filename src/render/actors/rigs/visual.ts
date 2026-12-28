@@ -5,6 +5,7 @@ import type { ShapeId } from '../../build/partMesh.ts'
 import type { Rgb } from '../../post/toneMap.ts'
 import type { Act, Stages } from '../motion.ts'
 import { type Bone, type Frame3, POSE_AT, type Pose, writeTurn } from '../skeleton.ts'
+import type { SkirtSpec } from '../skirt.ts'
 
 export interface RigPart {
   shape: ShapeId
@@ -25,6 +26,8 @@ export interface RigPart {
   /** 인스턴스가 주는 색과 거칠기를 이 파트만 따로 정한다. 끼운 장비의 등급이다 */
   color?: Rgb
   rough?: number
+  /** 다리 위로 걸쳐지는 옷자락(skirt.ts). 몸의 `skirt`를 따라 휜다 */
+  drapes?: boolean
   /** 룩 검사가 상체로 세는 파트 */
   isUpper: boolean
 }
@@ -34,6 +37,8 @@ export interface Visual {
   readonly height: number
   readonly frame: Frame3
   readonly parts: readonly RigPart[]
+  /** 다리를 덮는 자락의 모양 */
+  readonly skirt?: SkirtSpec
   /** 걸음 한 바퀴에 나아가는 거리(m) */
   cycle(speed: number): number
   /** 동작과 진행을 자세로 바꿔 `out`에 쓴다. 객체를 만들지 않는다 */

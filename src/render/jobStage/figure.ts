@@ -1,10 +1,18 @@
 // 인물 하나를 메시 하나로 묶는다. 파트마다의 행렬은 정점 셰이더의 유니폼이다. 넷이 한 화면에 서므로 그리기 네 번이면 된다.
-import { BufferAttribute, BufferGeometry, Mesh, type ShaderMaterial, Vector4 } from 'three'
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DynamicDrawUsage,
+  Mesh,
+  type ShaderMaterial,
+  Vector4,
+} from 'three'
 import type { JobId } from '../../shared/jobs.ts'
 import { PALETTE, writePart } from '../actors/partPool.ts'
 import { chainPose, FULL_CHAINS, swungChain } from '../actors/rigs/chainer.ts'
 import { bodyOf, JOB_CLOTH, type RigPart, type Visual } from '../actors/rigs.ts'
 import { BONE_STRIDE, BONES, type Pose, solveSkeleton } from '../actors/skeleton.ts'
+import { type Cloth, copyCloth, createSkirt } from '../actors/skirt.ts'
 import { TINT_RANGE } from '../build/partBuilder.ts'
 import { buildPartMesh, isHotShape } from '../build/partMesh.ts'
 import { ALBEDO } from '../materials/palette.ts'
@@ -79,6 +87,39 @@ function writeRows(
   })
 }
 
+/** 자락의 정점을 지금 뼈대에 맞춰 고치는 함수 */
+function clothOf(visual: Visual, geometry: BufferGeometry): () => void {
+  if (!visual.skirt) return () => {}
+  const skirt = createSkirt(visual.skirt, visual, PALETTE)
+  const place = geometry.getAttribute('position') as BufferAttribute
+  const turns = ['aNormal', 'aSoft'].map((name) => geometry.getAttribute(name) as BufferAttribute)
+  const all = [place, ...turns]
+  for (const each of all) each.setUsage(DynamicDrawUsage)
+  const hems: { part: RigPart; rest: Cloth; from: number; count: number }[] = []
+  let from = 0
+  for (const part of visual.parts) {
+    const { position, normal, smooth } = buildPartMesh(part.shape, PALETTE, 'full')
+    const count = position.length / 3
+    if (part.drapes) {
+      hems.push({ part, rest: copyCloth(position, [normal, smooth]), from, count })
+    }
+    from += count
+  }
+  const position = place.array as Float32Array
+  const normals = turns.map(({ array }) => array as Int8Array)
+  return () => {
+    skirt.solve(bones)
+    for (const each of all) each.clearUpdateRanges()
+    for (const hem of hems) {
+      skirt.bend(hem.part, hem.rest, { position, normals, from: hem.from })
+      for (const each of all) {
+        each.addUpdateRange(hem.from * each.itemSize, hem.count * each.itemSize)
+        each.needsUpdate = true
+      }
+    }
+  }
+}
+
 const bones = new Float32Array(BONES.length * BONE_STRIDE)
 const strand = new Float32Array(BONES.length * BONE_STRIDE)
 
@@ -98,6 +139,7 @@ export function createFigure(job: JobId, materialOf: (rows: Rows) => ShaderMater
   // 추는 넓적추 한 벌(FULL_CHAINS의 첫째)이다. 마디가 남으면 접어 감춘다
   const chain = job === 'job.chain' ? FULL_CHAINS[0].parts : null
   const chainRows = chain && partRows()
+  const cloth = clothOf(visual, made[0].geometry)
   if (chain && chainRows) made.push(new Mesh(mergeParts(chain, job), materialOf(chainRows)))
   for (const mesh of made) mesh.frustumCulled = false
   return {
@@ -105,6 +147,7 @@ export function createFigure(job: JobId, materialOf: (rows: Rows) => ShaderMater
     place(pose, x, z, facing, tip) {
       solveSkeleton(visual.frame, pose, bones)
       writeRows(bodyRows, visual.parts, bones, x, z, facing)
+      cloth()
       let rows = bodyRows
       let at = hot
       let ahead = 0.1
