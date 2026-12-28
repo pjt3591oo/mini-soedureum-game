@@ -12,8 +12,8 @@ const FRAME: Frame3 = {
   shin: 0.41,
   spineAt: 0.08,
   chestAt: 0.14,
-  neck: [0, 0.42],
-  shoulder: [0, 0.32, 0.21],
+  neck: [0, 0.44],
+  shoulder: [0, 0.3, 0.195],
   upperArm: 0.29,
   lowerArm: 0.27,
   grip: 0.075,
@@ -24,6 +24,8 @@ const FRAME: Frame3 = {
     bones[BONE_INDEX.tool * BONE_STRIDE + 9] -= p[POSE_AT.tool]
     bones[BONE_INDEX.hang * BONE_STRIDE + 9] -= p[POSE_AT.tool]
   },
+  girdle: 0.07,
+  grips: true,
 }
 
 type Size = readonly [number, number, number]
@@ -38,20 +40,20 @@ export const NOZZLES: Readonly<Record<HeadId, readonly RigPart[]>> = {
   'head.twin': [nozzle([0.7, 1, 0.7], 0.06, -0.42), nozzle([0.7, 1, 0.7], -0.06, 0.42)],
 }
 
-const THIN = 0.86
 export const STOKER_BODY: readonly RigPart[] = [
   part('stokerHips', 'hips'),
   part('stokerChest', 'chest', 'none', true),
   part('stokerHead', 'head', 'none', true),
-  part('upperArm', 'upperArmR', 'upper', true, { scale: [THIN, 1, THIN] }),
-  part('lowerArm', 'lowerArmR', 'lower', true, { scale: [0.95, 1, 0.95] }),
-  part('hand', 'handR', 'lower', true, { scale: [1, 1, 0.95] }),
-  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [0.88, 1, 0.88] }),
-  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [0.88, 1, 0.88] }),
-  part('ironHand', 'handL', 'none', true, { scale: [0.9, 1, 0.9] }),
+  part('sleeveUpper', 'upperArmR', 'upper', true, { scale: [0.96, 1, 0.94] }),
+  part('stokerForearm', 'lowerArmR', 'upper', true, { scale: [0.96, 1, 0.96] }),
+  part('gloveFist', 'handR', 'none', true, { scale: [0.96, 1, 1] }),
+  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [0.92, 1, 0.9] }),
+  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [0.92, 1, 0.92] }),
+  part('ironHand', 'handL', 'none', true, { scale: [0.94, 1, 1] }),
   ...(['R', 'L'] as const).flatMap((side) => [
-    part('thigh', `thigh${side}`, 'lower', false, { scale: [0.82, 0.95, 0.82] }),
-    part('shin', `shin${side}`, 'lower', false, { scale: [0.86, 0.976, 0.86] }),
+    part('trouserThigh', `thigh${side}`, 'lower', false, { scale: [0.9, 1, 0.9] }),
+    part('stokerShin', `shin${side}`, 'lower', false, { scale: [0.93, 1, 0.93] }),
+    part('stokerBoot', `foot${side}`),
   ]),
   part('stokerCoat', 'drape'),
   part('stokerBellows', 'chest', 'none', true, { at: [-0.13, 0.13, 0], swells: true }),
@@ -521,6 +523,7 @@ function hold({ motion, skill }: Act, out: Pose): void {
 }
 
 const KIT: Kit = {
+  hipHalf: FRAME.hipHalf,
   idle: IDLE,
   run: RUN,
   swing: [0, 0.05],

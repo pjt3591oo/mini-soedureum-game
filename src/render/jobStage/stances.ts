@@ -15,9 +15,8 @@ import {
   type Pose,
   smooth,
   TAU,
-  walkOver,
 } from '../actors/motion.ts'
-import { WALK_GAIT } from '../actors/rigs/fighter.ts'
+import { WALK_GAIT, walkLegs } from '../actors/rigs/fighter.ts'
 import { bodyOf, type Visual } from '../actors/rigs.ts'
 import type { PoseField } from '../actors/skeleton.ts'
 
@@ -37,6 +36,7 @@ const REST: Readonly<Record<JobId, Change>> = {
     elbowL: [-0.5, -0.3, -1],
     footR: [0, ANKLE, 0.2, 0.4],
     footL: [0.02, ANKLE, -0.2, -0.4],
+    toe: [0, 0],
     tool: [0, 0, 0, 0, Math.PI - 0.06, 0],
   },
   // 불대를 지팡이처럼 세워 쥐었다
@@ -63,6 +63,7 @@ const REST: Readonly<Record<JobId, Change>> = {
     elbowL: [-0.4, -0.6, -1],
     footR: [-0.14, ANKLE, 0.17, 0.5],
     footL: [0.14, ANKLE, -0.15, -0.2],
+    toe: [0, 0],
     tool: [0.1, 0.75, 0.66, 0.1, 0.75, -0.66],
     drape: [0.08, 0],
   },
@@ -77,7 +78,7 @@ const READY: Readonly<Record<JobId, Change>> = {
     tool: [0, 0, 0, 0.4, 1.9, 0],
     chain: [0.75, 0.62, 0.46, 0, 0],
   },
-  'job.edge': { head: [-0.4, -0.3, 0] },
+  'job.edge': { head: [-0.36, -0.14, 0] },
 }
 
 /** 한 번 보이는 동작. 틱은 게임의 60분의 1초다 */
@@ -259,7 +260,7 @@ export function createStance(job: JobId, seed: number, calm: boolean): Stance {
       act.dirX = dirX
       act.dirZ = dirZ
       act.phase += (speed * seconds) / act.cycle
-      walkOver(pose, act, WALK_GAIT)
+      walkLegs(pose, act, WALK_GAIT)
     },
   }
 }

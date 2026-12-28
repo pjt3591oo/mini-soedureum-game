@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'vitest'
+import { HEAD_IDS } from '../../data/heads.ts'
+import { JOB_IDS } from '../../shared/jobs.ts'
+import { bodyOf } from '../actors/rigs/jobs.ts'
 import { createVisual, RIG_IDS } from '../actors/rigs.ts'
 import { FOE_PAINTS, FOLK_PAINTS } from '../materials/palette.ts'
 import type { PartMeshData } from './partBuilder.ts'
@@ -27,7 +30,18 @@ const span = (id: ShapeId, axis: number) => {
 }
 
 describe('파트 메시', () => {
-  test.each(RIG_IDS)('%s의 파트가 평균 180개 이하의 삼각형을 쓴다', (id) => {
+  test('플레이어의 몸은 가까이서 사람으로 보이게 촘촘하되 10,000개를 넘지 않는다', () => {
+    for (const job of JOB_IDS) {
+      for (const head of HEAD_IDS) {
+        const { parts } = bodyOf(job, head)
+        const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
+        expect(total, `${job} ${head}`).toBeLessThanOrEqual(10_000)
+      }
+    }
+  })
+
+  const others = RIG_IDS.filter((id) => id !== 'player')
+  test.each(others)('%s의 파트가 평균 180개 이하의 삼각형을 쓴다', (id) => {
     const { parts } = createVisual(id)
     const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
     expect(total / parts.length).toBeLessThanOrEqual(180)
@@ -89,7 +103,7 @@ describe('파트 메시', () => {
   })
 
   test('면이 바깥을 보게 감겨 부피가 양수다', () => {
-    for (const id of SHAPE_IDS.filter((each) => each !== 'apron')) {
+    for (const id of SHAPE_IDS) {
       const { position: p } = meshes[id]
       let volume = 0
       for (let t = 0; t < p.length; t += 9) {

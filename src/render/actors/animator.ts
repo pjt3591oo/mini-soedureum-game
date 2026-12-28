@@ -30,6 +30,12 @@ const PARRY_SECONDS = 0.42
 /** 스프링이 느끼는 가속의 상한(m/s²). 구르다 멈출 때 앞치마가 판자처럼 서지 않게 한다 */
 const MAX_GAIN = 38
 
+/** 발을 딛은 채 상체만 돌리는 각의 한계(라디안)와, 발을 고쳐 딛는 시간(초) */
+const PLANT = 0.62
+const SHUFFLE_SECONDS = 0.26
+/** 돌기를 멈추고 이만큼 지나면 작은 어긋남도 고쳐 딛는다(초) */
+const SETTLE_SECONDS = 0.5
+
 const bound = (value: number, limit: number) => Math.min(Math.max(value, -limit), limit)
 
 /** 동작에 들어설 때 앞 자세와 섞는 틱. 맞거나 때리는 것은 짧고, 멈춰 서는 것은 길다 */
@@ -55,15 +61,17 @@ const isNextStage = (from: string, to: string) => {
   return dot > 0 && from.startsWith(to.slice(0, dot + 1)) && !to.endsWith('.windup')
 }
 
-/** 스프링 여덟: 앞치마 pitch·roll, 매달린 것 pitch·roll, 가슴 pitch·roll, 망치 pitch, 머리 pitch */
-const SPRINGS = 8
+/** 스프링 열하나: 앞치마 pitch·roll, 매달린 것 pitch·roll, 가슴 pitch·roll, 망치 pitch, 머리 pitch, 몸의 기울기 pitch·roll, 무릎 */
+const SPRINGS = 11
 const APRON = 0
 const HANG = 2
 const CHEST = 4
 const TOOL = 6
 const HEAD = 7
-const STIFF = [130, 130, 90, 90, 260, 260, 190, 200] as const
-const DAMP = [8, 8, 5, 5, 15, 15, 7.5, 13] as const
+const LEAN = 8
+const DIP = 10
+const STIFF = [130, 130, 90, 90, 260, 260, 190, 200, 95, 95, 210] as const
+const DAMP = [8, 8, 5, 5, 15, 15, 7.5, 13, 13, 13, 17] as const
 
 export interface Animator {
   /** 화면의 자세. `update`가 고쳐 쓴다 */
@@ -121,6 +129,9 @@ export function createAnimator(seed: number): Animator {
   let deadAt = 0
   /** 어깨에 얹은 메가 몸의 가감속에 흔들리는 정도 0~1. 휘두르는 동안에는 0이다 */
   let loose = 1
+  let lastFacing = 0
+  let still = 0
+  let shuffleFrom = 0
 
   const springs = (seconds: number, accX: number, accZ: number) => {
     rest = Math.min(rest + seconds, MAX_STEPS * STEP)
@@ -140,11 +151,48 @@ export function createAnimator(seed: number): Animator {
                   ? 1.5 * accZ
                   : i === TOOL
                     ? -0.75 * accX
-                    : 0
+                    : i === LEAN
+                      ? 0.62 * accX
+                      : i === LEAN + 1
+                        ? 0.5 * accZ
+                        : i === DIP
+                          ? 0.42 * Math.hypot(accX, accZ)
+                          : 0
         speed[i] += (push - STIFF[i] * offset[i] - DAMP[i] * speed[i]) * STEP
         offset[i] += speed[i] * STEP
       }
     }
+  }
+  /** 골반이 가는 쪽으로 돌고, 제자리에서는 발이 남았다가 따라온다 */
+  const steerFeet = (seconds: number, facing: number, standing: boolean) => {
+    const turned = facing - lastFacing
+    const swing = turned - TAU * Math.round(turned / TAU)
+    lastFacing = facing
+    let want = 0
+    if (act.speed > 0.6) {
+      const way = Math.atan2(act.dirZ, act.dirX)
+      act.isBack = Math.abs(way) > (act.isBack ? 1.5 : 2)
+      want = bound(act.isBack ? way - Math.sign(way) * Math.PI : way, 1.2)
+    }
+    act.lead += (want - act.lead) * (1 - Math.exp(-13 * seconds))
+    if (!standing || act.speed > 0.6) {
+      act.plant *= Math.exp(-16 * seconds)
+      act.shuffle = 0
+      still = 0
+      return
+    }
+    act.plant = bound(act.plant - swing, 1.1)
+    if (act.shuffle > 0) {
+      shuffleFrom = bound(shuffleFrom - swing, 1.1)
+      act.shuffle += seconds / SHUFFLE_SECONDS
+      act.plant = shuffleFrom * (1 - smooth(clamp01(act.shuffle)))
+      if (act.shuffle >= 1) act.shuffle = 0
+      return
+    }
+    still = Math.abs(swing) > 0.004 ? 0 : still + seconds
+    if (Math.abs(act.plant) < (still > SETTLE_SECONDS ? 0.12 : PLANT)) return
+    shuffleFrom = act.plant
+    act.shuffle = 0.001
   }
   const sprung = (i: number, limit: number) => {
     const value = last[i] + (offset[i] - last[i]) * (rest / STEP)
@@ -178,6 +226,10 @@ export function createAnimator(seed: number): Animator {
         act.speed = 0
         act.dirX = 1
         act.dirZ = 0
+        act.lead = 0
+        act.plant = 0
+        act.shuffle = 0
+        lastFacing = facing
       }
       const seconds = Math.max(now - lastNow, 0) / 60
       if (!view.frozen) act.parry = Math.max(act.parry - seconds / PARRY_SECONDS, 0)
@@ -227,6 +279,10 @@ export function createAnimator(seed: number): Animator {
           act.dirZ = (dz * cos - dx * sin) / moved
         }
       }
+      const isFighter = visual.frame.girdle !== undefined
+      if (isFighter && !view.frozen) {
+        steerFeet(seconds, facing, view.motion === 'idle' || view.motion === 'charge')
+      }
       act.cycle = visual.cycle(act.speed)
       if (moved < LEAP) act.phase += moved / act.cycle
 
@@ -263,6 +319,14 @@ export function createAnimator(seed: number): Animator {
       pose[POSE_AT.chest + 1] += sprung(CHEST, 0.6)
       pose[POSE_AT.chest + 2] += sprung(CHEST + 1, 0.6)
       pose[POSE_AT.head + 1] += sprung(HEAD, 0.6)
+      if (isFighter && pose[POSE_AT.tumble] === 0) {
+        // 달려 나갈 때 앞으로, 멈출 때 뒤로 실리고 무릎이 충격을 먹는다
+        const [pitch, roll] = [sprung(LEAN, 0.26), sprung(LEAN + 1, 0.2)]
+        pose[POSE_AT.hips + 4] += loose * pitch
+        pose[POSE_AT.hips + 5] += loose * roll
+        pose[POSE_AT.head + 1] -= 0.7 * loose * pitch
+        pose[POSE_AT.hips + 1] -= loose * bound(offset[DIP], 0.055)
+      }
       if (!visual.frame.toolFree) pose[POSE_AT.tool + 4] += loose * sprung(TOOL, 0.35)
     },
     swing(hit, strike) {

@@ -24,6 +24,9 @@ export const BONES = [
   'drape',
   /** 목 뒤의 매듭. 앞치마와 같은 각으로 날린다 */
   'tail',
+  /** 발. 발목이 원점이고 발끝이 +x다. 정강이와 따로 땅을 딛는다. 뼈대를 다시 쓰는 리그는 읽지 않는다 */
+  'footR',
+  'footL',
 ] as const
 export type Bone = (typeof BONES)[number]
 export const BONE_INDEX = Object.fromEntries(BONES.map((bone, i) => [bone, i])) as Record<
@@ -49,6 +52,8 @@ const FIELDS = {
   /** 발목의 자리와 발끝의 yaw */
   footR: 4,
   footL: 4,
+  /** 발의 숙임(오른발, 왼발). 0이면 땅과 나란하고 양수면 발끝이 내려간다 */
+  toe: 2,
   /** 종메는 (빈칸 셋, yaw, 위에서 잰 pitch, 자루를 축으로 한 돌림), 원판은 (가운데 자리, yaw, pitch, roll) */
   tool: 6,
   /** 앞치마가 들린 pitch와 roll */
@@ -106,6 +111,10 @@ export interface Frame3 {
   readonly hangAt: number
   /** 원판처럼 손과 따로 자리를 정하는가 */
   readonly toolFree: boolean
+  /** 어깨가 손을 따라 나가는 정도(m). 뻗은 팔에 어깻죽지가 따라온다 */
+  readonly girdle?: number
+  /** 쥔 손의 엄지가 자루를 따라 돈다 */
+  readonly grips?: boolean
   /** 다리나 도구가 없는 리그가 남는 뼈를 제 자리에 다시 놓는다. 축은 직교해야 한다 */
   readonly settle?: (pose: Pose, bones: Float32Array) => void
 }
@@ -288,6 +297,21 @@ export function solveSkeleton(frame: Frame3, p: Pose, bones: Mat): void {
         bones[chest + 6 + k] * shoulder[2] * side.sign
       hipAt[k] = bones[hips + 9 + k] + bones[hips + 6 + k] * frame.hipHalf * side.sign
     }
+    const girdle = frame.girdle ?? 0
+    if (girdle > 0) {
+      // 팔이 거의 다 펴질 때만 나간다
+      const [dx, dy, dz] = [
+        p[side.handAt] - shoulderAt[0],
+        p[side.handAt + 1] - shoulderAt[1],
+        p[side.handAt + 2] - shoulderAt[2],
+      ]
+      const far = Math.hypot(dx, dy, dz) || 1
+      const share = Math.min(Math.max(far / (frame.upperArm + frame.lowerArm) - 0.55, 0) / 0.45, 1)
+      const move = (girdle * share * share * (3 - 2 * share)) / far
+      shoulderAt[0] += dx * move
+      shoulderAt[1] += dy * move
+      shoulderAt[2] += dz * move
+    }
     solveLimb(
       bones,
       side.upperArm,
@@ -331,6 +355,9 @@ export function solveSkeleton(frame: Frame3, p: Pose, bones: Mat): void {
       true,
       end,
     )
+    const foot = side.foot * BONE_STRIDE
+    writeTurn(bones, yaw, p[side.toeAt], 0, foot)
+    for (let k = 0; k < 3; k++) bones[foot + 9 + k] = end[k]
   }
 
   const tool = B.tool * BONE_STRIDE
@@ -355,6 +382,8 @@ export function solveSkeleton(frame: Frame3, p: Pose, bones: Mat): void {
     }
   }
 
+  if (frame.grips) for (const side of SIDES) twistHand(bones, side.hand * BONE_STRIDE, tool)
+
   const hang = B.hang * BONE_STRIDE
   writeTurn(bones, p[t + 3], p[P.hang], p[P.hang + 1], hang)
   for (let k = 0; k < 3; k++) {
@@ -371,6 +400,38 @@ export function solveSkeleton(frame: Frame3, p: Pose, bones: Mat): void {
   }
   frame.settle?.(p, bones)
   if (p[P.tumble] !== 0) tumble(bones, p[P.tumble], p[P.tumble + 1], p[P.tumble + 2], p[P.hips])
+}
+
+/** 자루 곁의 손을 아래팔을 축으로 돌려 엄지(+x)가 자루의 위(+y)를 보게 한다 */
+function twistHand(bones: Mat, hand: number, tool: number): void {
+  let along = 0
+  for (let k = 0; k < 3; k++) {
+    along += (bones[hand + 9 + k] - bones[tool + 9 + k]) * bones[tool + 3 + k]
+  }
+  let away = 0
+  let lean = 0
+  for (let k = 0; k < 3; k++) {
+    away += (bones[hand + 9 + k] - bones[tool + 9 + k] - along * bones[tool + 3 + k]) ** 2
+    lean += bones[tool + 3 + k] * bones[hand + 3 + k]
+  }
+  // 자루에서 멀거나 자루와 나란한 팔은 돌리지 않는다
+  const near = 1 - Math.min(Math.max(Math.sqrt(away) - 0.12, 0) / 0.1, 1)
+  const weight = near * Math.min((1 - lean * lean) * 3, 1)
+  if (weight <= 0) return
+  let length = 0
+  for (let k = 0; k < 3; k++) {
+    const want = bones[tool + 3 + k] - lean * bones[hand + 3 + k]
+    const x = bones[hand + k] + (want - bones[hand + k]) * weight
+    scratch[k] = x
+    length += x * x
+  }
+  length = Math.sqrt(length)
+  if (length < 0.05) return
+  for (let k = 0; k < 3; k++) bones[hand + k] = scratch[k] / length
+  const [xx, xy, xz, yx, yy, yz] = bones.subarray(hand, hand + 6)
+  bones[hand + 6] = xy * yz - xz * yy
+  bones[hand + 7] = xz * yx - xx * yz
+  bones[hand + 8] = xx * yy - xy * yx
 }
 
 /** 다 놓은 뼈대를 발 위 `pivot`에서 통째로 앞으로 굴린다. `lean`만큼 기운 축이라 한쪽 어깨부터 닿는다 */
@@ -412,6 +473,8 @@ const SIDES = [
     hand: B.handR,
     thigh: B.thighR,
     shin: B.shinR,
+    foot: B.footR,
+    toeAt: P.toe,
   },
   {
     sign: -1,
@@ -423,5 +486,7 @@ const SIDES = [
     hand: B.handL,
     thigh: B.thighL,
     shin: B.shinL,
+    foot: B.footL,
+    toeAt: P.toe + 1,
   },
 ] as const

@@ -22,40 +22,42 @@ const FRAME: Frame3 = {
   shin: 0.41,
   spineAt: 0.08,
   chestAt: 0.14,
-  neck: [0.03, 0.37],
-  shoulder: [0, 0.3, 0.33],
+  neck: [0.03, 0.4],
+  shoulder: [0, 0.285, 0.3],
   upperArm: 0.3,
   lowerArm: 0.28,
   grip: 0.08,
   hangAt: 0.1,
   toolFree: false,
+  girdle: 0.07,
+  grips: true,
 }
 
-const THICK = 1.28
 export const CHAINER_BODY: readonly RigPart[] = [
   part('chainerHips', 'hips'),
   part('chainerChest', 'chest', 'none', true),
-  part('chainerWrap', 'chest', 'none', true, { at: [0, 0.1, 0] }),
+  part('chainerWrap', 'chest', 'none', true),
   part('chainerHead', 'head', 'none', true),
   part('chainerPauldron', 'chest', 'none', true, {
-    at: [0, 0.33, 0.35],
-    basis: turned(0, 0, -0.14),
+    at: [0, 0.325, 0.31],
+    basis: turned(0, 0, -0.1),
   }),
   part('chainerPauldron', 'chest', 'none', true, {
-    ...{ at: [0, 0.33, -0.35], basis: turned(Math.PI, 0, -0.14) },
+    ...{ at: [0, 0.325, -0.31], basis: turned(Math.PI, 0, -0.1) },
   }),
-  part('upperArm', 'upperArmR', 'upper', true, { scale: [THICK, 1.03, THICK] }),
-  part('lowerArm', 'lowerArmR', 'lower', true, { scale: [THICK, 1.03, THICK] }),
+  part('sleeveUpper', 'upperArmR', 'upper', true, { scale: [1.32, 1.03, 1.28] }),
+  part('chainerForearm', 'lowerArmR', 'upper', true, { scale: [1.26, 1.03, 1.26] }),
   part('chainerCoil', 'lowerArmR', 'none', true),
-  part('hand', 'handR', 'lower', true, { scale: [1.25, 1.05, 1.2] }),
-  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [1.15, 1.03, 1.15] }),
-  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [1.12, 1.03, 1.12] }),
-  part('ironHand', 'handL', 'none', true, { scale: [1.1, 1, 1.1] }),
+  part('gloveFist', 'handR', 'none', true, { scale: [1.16, 1.06, 1.1] }),
+  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [1.28, 1.03, 1.26] }),
+  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [1.24, 1.03, 1.24] }),
+  part('ironHand', 'handL', 'none', true, { scale: [1.18, 1.06, 1.12] }),
   ...(['R', 'L'] as const).flatMap((side) => [
-    part('thigh', `thigh${side}`, 'lower', false, { scale: [1.2, 0.95, 1.2] }),
-    part('shin', `shin${side}`, 'lower', false, { scale: [1.12, 0.976, 1.12] }),
+    part('trouserThigh', `thigh${side}`, 'lower', false, { scale: [1.24, 1, 1.24] }),
+    part('chainerShin', `shin${side}`, 'lower', false, { scale: [1.2, 1, 1.2] }),
+    part('chainerBoot', `foot${side}`),
   ]),
-  part('apron', 'drape', 'none', false, { scale: [1.2, 0.72, 1.18] }),
+  part('chainerApron', 'drape'),
   part('chainerGrip', 'tool'),
 ]
 
@@ -584,6 +586,7 @@ const UPPER = [
 ] as const
 
 const KIT: Kit = {
+  hipHalf: FRAME.hipHalf,
   idle: IDLE,
   run: RUN,
   swing: [0.24, 0.04],
@@ -634,7 +637,7 @@ export const chainer: Visual = {
 // ── 손에서 추까지의 사슬 ──
 /** 마디 하나의 길이(m)와 가장 많은 마디. 마디마다 고리가 둘이고, 마디 하나가 뼈 하나를 쓴다 */
 const SPAN = 0.5
-const MOST = BONES.length - 1
+const MOST = BONE_INDEX.tail
 /** 추가 땅에 묻히지 않는 높이(m) */
 const FLOOR = 0.13
 /** 지금 놓을 사슬. 뼈대의 뼈 열여덟 칸에 마디와 추의 축을 그대로 쓴다 */

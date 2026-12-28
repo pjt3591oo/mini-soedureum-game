@@ -23,11 +23,11 @@ const PLACES: Readonly<Record<GearSlotId, readonly RigPart[]>> = {
   'slot.tongGloves': [
     part('gearBand', 'lowerArmR', 'none', false, {
       at: [-0.008, -0.1, 0],
-      scale: [1.12, 1.7, 1.12],
+      scale: [0.86, 1.5, 0.86],
     }),
   ],
   'slot.hood': [part('gearHood', 'head')],
-  'slot.boots': [part('gearBoot', 'shinR'), part('gearBoot', 'shinL')],
+  'slot.boots': [part('gearBoot', 'footR'), part('gearBoot', 'footL')],
   'slot.belt': [part('gearBelt', 'hips')],
   // 인장은 왼쪽 허리에, 목패는 가슴 앞에 단다
   'slot.seal': [
@@ -37,7 +37,7 @@ const PLACES: Readonly<Record<GearSlotId, readonly RigPart[]>> = {
   ],
   'slot.nameTag': [
     part('gearTag', 'chest', 'none', false, {
-      ...{ at: [0.215, 0.24, 0.07], basis: turned(0.12, -0.06), scale: [1.2, 1.05, 1.2] },
+      ...{ at: [0.186, 0.24, 0.07], basis: turned(0.12, -0.06), scale: [1.2, 1.05, 1.2] },
     }),
   ],
 }
@@ -53,33 +53,33 @@ const JOB_PLACES: Readonly<Record<JobId, Places>> = {
     'slot.head': [0.98, 0.86, 0.68].map((y) => band('tool', y, 0.98)),
     // 외투의 앞이 갈라져 있어 등 쪽 자락에 덧댄다
     'slot.apron': [
-      part('gearApron', 'drape', 'none', false, { basis: turned(Math.PI), scale: [0.9, 1, 0.86] }),
+      part('gearApron', 'drape', 'none', false, { basis: turned(Math.PI), scale: [1.06, 1, 1] }),
     ],
-    'slot.hood': scaled('slot.hood', [0.9, 0.95, 0.88]),
-    'slot.belt': scaled('slot.belt', [0.86, 1, 0.84]),
+    'slot.hood': scaled('slot.hood', [1, 1.04, 0.97]),
+    'slot.belt': scaled('slot.belt', [0.9, 1, 0.89]),
   },
   'job.chain': {
     'slot.head': [0.0, 0.09, -0.09].map((y) => band('tool', y, 0.85)),
-    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [1.22, 0.72, 1.2] })],
-    'slot.tongGloves': [band('lowerArmR', -0.04, 1.25)],
+    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [1.02, 0.72, 1.06] })],
+    'slot.tongGloves': [band('lowerArmR', -0.045, 1.04)],
     'slot.hood': [
-      part('gearHood', 'head', 'none', false, { at: [0, -0.05, 0], scale: [1, 1, 1.05] }),
+      part('gearHood', 'head', 'none', false, { at: [0, -0.012, 0], scale: [1.02, 1, 1.14] }),
     ],
-    'slot.belt': scaled('slot.belt', [1.18, 1, 1.18]),
+    'slot.belt': scaled('slot.belt', [1.3, 1, 1.24]),
     'slot.seal': PLACES['slot.seal'].map((each) => ({ ...each, at: [0.15, 0.04, -0.29] })),
-    'slot.nameTag': PLACES['slot.nameTag'].map((each) => ({ ...each, at: [0.27, 0.22, 0.09] })),
+    'slot.nameTag': PLACES['slot.nameTag'].map((each) => ({ ...each, at: [0.21, 0.24, 0.09] })),
   },
   'job.edge': {
     // 테 하나마다 두 손에 하나씩이다
     'slot.head': [0.1, -0.1].flatMap((y) => [band('tool', y, 0.72), band('hang', y, 0.72)]),
-    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [0.62, 0.55, 0.6] })],
-    'slot.tongGloves': [band('lowerArmR', -0.06, 0.92)],
+    'slot.apron': [part('gearApron', 'drape', 'none', false, { scale: [0.7, 0.55, 0.7] })],
+    'slot.tongGloves': [band('lowerArmR', -0.06, 0.74)],
     'slot.hood': [
-      part('gearHood', 'head', 'none', false, { at: [0.005, -0.03, 0], scale: [0.84, 0.95, 0.8] }),
+      part('gearHood', 'head', 'none', false, { at: [0, -0.004, 0], scale: [0.94, 0.96, 0.92] }),
     ],
-    'slot.belt': scaled('slot.belt', [0.8, 0.9, 0.78]),
+    'slot.belt': scaled('slot.belt', [0.88, 1, 0.85]),
     'slot.seal': PLACES['slot.seal'].map((each) => ({ ...each, at: [0.1, 0.04, -0.18] })),
-    'slot.nameTag': PLACES['slot.nameTag'].map((each) => ({ ...each, at: [0.16, 0.2, 0.06] })),
+    'slot.nameTag': PLACES['slot.nameTag'].map((each) => ({ ...each, at: [0.15, 0.2, 0.06] })),
   },
 }
 const placesOf = (job: JobId, slot: GearSlotId) => JOB_PLACES[job][slot] ?? PLACES[slot]

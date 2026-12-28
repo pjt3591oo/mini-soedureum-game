@@ -3,6 +3,7 @@
 import { hash } from '../../shared/hash.ts'
 import { createRng, nextFloat, type RngState } from '../../shared/rng.ts'
 import { TONGUE_SHAPES } from './bellTongueMesh.ts'
+import { BODY_SHAPES } from './bodyMesh.ts'
 import { KEEPER_SHAPES } from './cauldronKeeperMesh.ts'
 import { CHAR_SHAPES } from './charMotherMesh.ts'
 import { DELVE_BOSS_SHAPES } from './delveBossMesh.ts'
@@ -25,6 +26,7 @@ import { JOB_HOT, JOB_SHAPES } from './jobMesh.ts'
 import { LUMP_SHAPES } from './lumpMesh.ts'
 import { NATIVE_FOE_SHAPES } from './nativeFoesMesh.ts'
 import { NEEDLER_SHAPES } from './needlerMesh.ts'
+import { OUTFIT_SHAPES } from './outfitMesh.ts'
 import { type Detail, type Finish, PartBuilder, type PartMeshData } from './partBuilder.ts'
 import { type FoePaints, REGION_FOE_SHAPES } from './regionFoesMesh.ts'
 import { STREET_FOE_SHAPES } from './streetFoesMesh.ts'
@@ -60,13 +62,6 @@ const forged = (colors: PartPalette): Finish => ({
   color: darkIron(colors),
   rough: 0.42,
   edge: IRON_EDGE,
-})
-/** 면마다 밝기가 튀면 종이접기로 보인다. 천은 고르게 두고 주름과 때는 셰이더가 넣는다 */
-const linen = ({ cloth: color }: PartPalette): Finish => ({
-  color,
-  rough: 0.92,
-  smooth: 1,
-  rust: { color, share: 0, clean: [0.96, 1.04] },
 })
 /** 기름과 그을음에 전 두꺼운 가죽 */
 const hide = ({ leather }: PartPalette): Finish => ({
@@ -209,215 +204,6 @@ const SHAPES = {
   },
 
   // ── 담금장이 ───────────────────────────────────
-  smithHips({ part, colors, rng }: Workshop) {
-    // 저고리 자락이 허리띠 밑으로 나왔다
-    part.use(linen(colors)).curtain(rng, {
-      y: 0.05,
-      rx: 0.15,
-      rz: 0.185,
-      from: 0.75 * BACK,
-      to: 1.25 * BACK,
-      teeth: 3,
-      drop: [0.2, 0.27],
-      out: 0.045,
-      gap: 0.6,
-      tone: 0.38,
-    })
-    part.use(hide(colors)).cast(
-      [
-        { y: -0.17, x: -0.01, rx: 0.15, rz: 0.19, tone: 0.7 },
-        { y: 0.06, rx: 0.14, rz: 0.18 },
-      ],
-      rng,
-      { sides: 10, lumps: 0.02, openTop: true },
-    )
-    // 넓은 허리띠. 등 뒤에서 끈을 묶었다
-    part.loft(
-      [
-        { y: 0.035, hx: 0.165, hz: 0.205 },
-        { y: 0.13, hx: 0.165, hz: 0.205 },
-      ],
-      0.8,
-    )
-    slab(part, [-0.18, 0.08, 0.0], [0, 0, 0.1], [0.05, 0.1, 0.12], 2)
-    slab(part, [-0.195, -0.09, 0.045], [0, 0.12, 0.2], [0.03, 0.27, 0.05], 1.7)
-    slab(part, [-0.195, -0.06, -0.05], [0, 0.12, -0.25], [0.03, 0.21, 0.05], 1.5)
-    // 허리에 찬 집게와 주머니
-    part.use(forged(colors))
-    slab(part, [0.02, -0.11, -0.225], [0, 0.25, 0.1], [0.06, 0.36, 0.05], 1.5)
-    part.use(hide(colors))
-    slab(part, [-0.04, -0.03, 0.235], [0, 0, -0.1], [0.15, 0.17, 0.08], 1.5)
-    part.use({ color: colors.brass, rough: 0.42 })
-    slab(part, [0.17, 0.082, 0], [0, 0, 0], [0.04, 0.085, 0.1], 1.1)
-  },
-  smithSpine({ part, colors, rng }: Workshop) {
-    part.use({ ...hide(colors) }).cast(
-      [
-        { y: -0.02, rx: 0.135, rz: 0.17 },
-        { y: 0.09, x: 0.005, rx: 0.145, rz: 0.185 },
-        { y: 0.2, rx: 0.145, rz: 0.19 },
-      ],
-      rng,
-      { sides: 10, lumps: 0.03, openTop: true, openBottom: true, tone: 0.95 },
-    )
-  },
-  smithChest({ part, colors, rng }: Workshop) {
-    // 두꺼운 가죽 조끼
-    part.use(hide(colors)).cast(
-      [
-        { y: -0.03, rx: 0.145, rz: 0.19 },
-        { y: 0.14, x: 0.004, rx: 0.165, rz: 0.225 },
-        { y: 0.3, rx: 0.16, rz: 0.25 },
-      ],
-      rng,
-      { sides: 10, lumps: 0.03, openTop: true, openBottom: true, tone: 0.95 },
-    )
-    // 앞치마의 가슴받이. 테두리를 덧댔다
-    slab(part, [0.165, 0.09, 0], [0, -0.06, 0], [0.07, 0.3, 0.29], 1.25)
-    // 어깨에 두른 두건 자락. 위에서 볼 때 가장 밝고 넓은 면이다
-    part.use(linen(colors)).cast(
-      [
-        { y: 0.2, x: -0.03, rx: 0.2, rz: 0.29, tone: 0.6 },
-        { y: 0.29, x: -0.025, rx: 0.212, rz: 0.31 },
-        { y: 0.345, x: -0.018, rx: 0.185, rz: 0.275 },
-        // 두건 밑의 그늘. 머리와 어깨가 한 덩이로 뭉치지 않게 가른다
-        { y: 0.39, x: -0.012, rx: 0.15, rz: 0.22, tone: 0.16 },
-        { y: 0.46, x: -0.004, rx: 0.1, rz: 0.12 },
-      ],
-      rng,
-      { sides: 18, lumps: 0.028, openTop: true, openBottom: true },
-    )
-    // 등 뒤로 길게 처진 속자락. 그을리고 해졌다
-    part.curtain(rng, {
-      y: 0.25,
-      x: -0.03,
-      rx: 0.18,
-      rz: 0.25,
-      from: 0.62 * BACK,
-      to: 1.4 * BACK,
-      teeth: 5,
-      drop: [0.24, 0.44],
-      out: 0.035,
-      gap: 0.62,
-      tone: 0.42,
-    })
-    // 어깨를 덮은 겉자락. 아랫단이 잘게 뜯겼다
-    part.curtain(rng, {
-      y: 0.32,
-      x: -0.028,
-      rx: 0.195,
-      rz: 0.292,
-      teeth: 10,
-      drop: [0.12, 0.27],
-      out: 0.04,
-      gap: 0.68,
-      tone: 0.84,
-    })
-    // 메를 걸치는 오른어깨에 덧댄 가죽
-    part.use(hide(colors))
-    part.at([-0.02, 0.35, 0.255], [0, 0, 0.55], () => {
-      part.loft(
-        [
-          { y: -0.03, hx: 0.12, hz: 0.1 },
-          { y: 0.035, hx: 0.1, hz: 0.08 },
-        ],
-        1.7,
-      )
-    })
-    // 굳은 쇠가 왼어깨를 덮고 자락 위로 흘렀다
-    part.use(forged(colors))
-    part.at([0, 0.35, -0.24], [0, 0, -0.4], () => {
-      part.loft([
-        { y: -0.11, hx: 0.135, hz: 0.1 },
-        { y: 0.0, hx: 0.145, hz: 0.115 },
-        { y: 0.075, hx: 0.09, hz: 0.07 },
-      ])
-    })
-    part.spike([0.06, 0.27, -0.33], [0.075, 0.1, -0.335], 0.05, 4, 2.2)
-    part.spike([-0.07, 0.27, -0.33], [-0.09, 0.06, -0.33], 0.055, 4, 1.8)
-  },
-  smithHead({ part, colors, rng }: Workshop) {
-    // 깊은 두건. 뒤가 처지고 정수리에 모가 섰다
-    part.use(linen(colors)).cast(
-      [
-        { y: -0.03, x: -0.012, rx: 0.11, rz: 0.115, tone: 0.3 },
-        { y: 0.06, x: -0.016, rx: 0.142, rz: 0.14, tone: 0.62 },
-        { y: 0.14, x: -0.02, rx: 0.15, rz: 0.146, tone: 0.9 },
-        { y: 0.21, x: -0.028, rx: 0.14, rz: 0.126 },
-        { y: 0.265, x: -0.048, rx: 0.106, rz: 0.088 },
-        { y: 0.305, x: -0.08, rx: 0.055, rz: 0.042 },
-      ],
-      rng,
-      { sides: 18, lumps: 0.025 },
-    )
-    // 뒤로 처진 두건의 끝. 얼굴의 반대쪽을 가리킨다
-    part.cast(
-      [
-        { y: 0.0, x: -0.2, rx: 0.035, rz: 0.03, tone: 0.6 },
-        { y: 0.1, x: -0.16, rx: 0.075, rz: 0.075, tone: 0.8 },
-        { y: 0.21, x: -0.09, rx: 0.08, rz: 0.08 },
-      ],
-      rng,
-      { sides: 10, lumps: 0.03, openTop: true },
-    )
-    // 그늘진 얼굴 자리, 그 위로 내민 두건의 챙, 보안대
-    // 카메라가 위에서 보므로 그늘을 정수리 쪽까지 파 올려야 얼굴의 방향이 선다
-    part.use({ color: times(colors.iron, 0.6), rough: 0.8 })
-    slab(part, [0.098, 0.12, 0], [0, -0.3, 0], [0.13, 0.27, 0.215], 0.22)
-    // 그늘을 두른 두건의 도톰한 테
-    part.use(linen(colors))
-    slab(part, [0.055, 0.275, 0], [0, -0.35, 0], [0.07, 0.05, 0.2], 1.05)
-    for (const side of [-1, 1]) {
-      slab(part, [0.09, 0.13, side * 0.118], [0, -0.2, side * 0.12], [0.1, 0.25, 0.034], 0.85)
-    }
-    part.use({ color: colors.brass, rough: 0.4 })
-    slab(part, [0.16, 0.115, 0], [0, -0.2, 0], [0.045, 0.055, 0.17], 1)
-  },
-  ironUpperArm({ part, colors, rng }: Workshop) {
-    part.use(forged(colors)).loft(
-      [
-        { y: -0.31, hx: 0.072, hz: 0.072 },
-        { y: -0.12, hx: 0.094, hz: 0.092 },
-        { y: 0.06, hx: 0.08, hz: 0.08, open: true },
-      ],
-      1,
-      0.006,
-      rng,
-    )
-  },
-  ironLowerArm({ part, colors, rng }: Workshop) {
-    // 굵기 0.17. 층층이 굳은 쇠
-    part.use(forged(colors)).loft(
-      [
-        { y: -0.29, hx: 0.088, hz: 0.086 },
-        { y: -0.13, hx: 0.092, hz: 0.09 },
-        { y: 0.04, hx: 0.08, hz: 0.078, open: true },
-      ],
-      1.04,
-      0.006,
-      rng,
-    )
-    part.use({ color: times(colors.ironArm, 0.8), rough: 0.44, smooth: 0.3 }).curtain(rng, {
-      y: -0.02,
-      rx: 0.08,
-      rz: 0.078,
-      teeth: 5,
-      drop: [0.12, 0.22],
-      out: 0.028,
-    })
-  },
-  ironHand({ part, colors }: Workshop) {
-    part.use(forged(colors)).loft([
-      { y: -0.13, x: 0.008, hx: 0.082, hz: 0.1 },
-      { y: 0.01, hx: 0.074, hz: 0.08 },
-    ])
-    part.at([0.045, -0.13, 0], [0, -0.9, 0], () => {
-      part.loft([
-        { y: -0.1, hx: 0.036, hz: 0.074 },
-        { y: 0.01, hx: 0.048, hz: 0.09 },
-      ])
-    })
-  },
   hammerHandle({ part, colors }: Workshop) {
     // 길이 1.35, 굵기 0.13. 손이 쥐는 자리가 원점이고 메머리는 +y에 있다
     part.use({ color: colors.wood, rough: 0.82 })
@@ -510,61 +296,6 @@ const SHAPES = {
         ])
       })
     })
-  },
-  apron({ part, colors }: Workshop) {
-    // 옆구리까지 감싸고 무릎 아래로 내려오는 두꺼운 가죽. 골반 가운데가 원점이다
-    const rows = [
-      { y: 0.06, rx: 0.165, rz: 0.2, spread: 1.75, fold: 0 },
-      { y: -0.14, rx: 0.215, rz: 0.245, spread: 1.7, fold: 0.008 },
-      { y: -0.36, rx: 0.25, rz: 0.285, spread: 1.6, fold: 0.018 },
-      { y: -0.58, rx: 0.29, rz: 0.32, spread: 1.5, fold: 0.03 },
-    ]
-    const COLUMNS = 8
-    const hem = [0.07, 0.02, 0.0, 0.035, -0.01, 0.025, -0.02, 0.03, 0.09]
-    const at = (row: number, column: number, back: number): [number, number, number] => {
-      const { y, rx, rz, spread, fold } = rows[row]
-      const angle = ((column / COLUMNS) * 2 - 1) * spread
-      const r = 1 + (column % 2 === 0 ? -fold : fold) * 4
-      const drop = row === rows.length - 1 ? hem[column] : 0
-      return [(rx * r - back) * Math.cos(angle), y + drop, (rz * r - back) * Math.sin(angle)]
-    }
-    const THICK = 0.035
-    part.use(hide(colors))
-    for (let row = 0; row + 1 < rows.length; row++) {
-      for (let c = 0; c < COLUMNS; c++) {
-        // 접힌 골은 어둡고 등성이는 닳았다
-        const tone = (c % 2 ? 1.25 : 0.92) * (row === 2 ? 0.86 : 1.05)
-        part.face(
-          [at(row + 1, c, 0), at(row, c, 0), at(row, c + 1, 0), at(row + 1, c + 1, 0)],
-          tone,
-        )
-        part.face(
-          [
-            at(row + 1, c, THICK),
-            at(row + 1, c + 1, THICK),
-            at(row, c + 1, THICK),
-            at(row, c, THICK),
-          ],
-          0.5,
-        )
-      }
-    }
-    // 두꺼운 끝단과 옆단
-    for (let c = 0; c < COLUMNS; c++) {
-      part.face([at(3, c, THICK), at(3, c, 0), at(3, c + 1, 0), at(3, c + 1, THICK)], 2.2)
-    }
-    for (let row = 0; row < 3; row++) {
-      part.face([at(row, 0, THICK), at(row, 0, 0), at(row + 1, 0, 0), at(row + 1, 0, THICK)], 2)
-      part.face(
-        [
-          at(row + 1, COLUMNS, THICK),
-          at(row + 1, COLUMNS, 0),
-          at(row, COLUMNS, 0),
-          at(row, COLUMNS, THICK),
-        ],
-        2,
-      )
-    }
   },
   rattles({ part, colors }: Workshop) {
     // 자루에 매달린 방울 셋. 매단 자리가 원점이다
@@ -1235,6 +966,9 @@ const SHAPES = {
   ...GEAR_SHAPES,
   // ── 풀무잡이, 사슬꾼, 날벼림이 ─────────────────
   ...JOB_SHAPES,
+  // ── 네 직업의 팔다리와 옷 ─────────────────────
+  ...BODY_SHAPES,
+  ...OUTFIT_SHAPES,
   // ── 물목 마을 사람들 ──────────────────────────
   ...FOLK_SHAPES,
 } as const satisfies Record<string, (workshop: Workshop) => void>

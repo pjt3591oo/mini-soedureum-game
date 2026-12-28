@@ -39,8 +39,8 @@ const FRAME: Frame3 = {
   shin: 0.41,
   spineAt: 0.08,
   chestAt: 0.13,
-  neck: [0.01, 0.38],
-  shoulder: [0, 0.3, 0.19],
+  neck: [0.01, 0.4],
+  shoulder: [0, 0.285, 0.178],
   upperArm: 0.27,
   lowerArm: 0.26,
   grip: GRIP,
@@ -50,6 +50,8 @@ const FRAME: Frame3 = {
     writeBlade(bones, BONE_INDEX.handR, BONE_INDEX.tool, p, POSE_AT.tool + 3)
     writeBlade(bones, BONE_INDEX.handL, BONE_INDEX.hang, p, POSE_AT.tool)
   },
+  girdle: 0.07,
+  grips: true,
 }
 
 type Size = readonly [number, number, number]
@@ -73,25 +75,20 @@ export const BLADES: Readonly<Record<HeadId, readonly RigPart[]>> = {
   'head.twin': blades([1.3, 0.8, 1.15], true),
 }
 
-const SLIM = 0.84
 export const EDGER_BODY: readonly RigPart[] = [
   part('edgerHips', 'hips'),
   part('edgerChest', 'chest', 'none', true),
   part('edgerHead', 'head', 'none', true),
-  part('upperArm', 'upperArmR', 'upper', true, { scale: [SLIM, 0.93, SLIM] }),
-  part('lowerArm', 'lowerArmR', 'lower', true, { scale: [0.88, 0.96, 0.88] }),
-  part('edgerWrap', 'lowerArmR', 'none', true),
-  part('hand', 'handR', 'lower', true, { scale: [0.95, 0.95, 0.9] }),
-  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [0.86, 0.93, 0.86] }),
-  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [0.86, 0.96, 0.86] }),
-  part('ironHand', 'handL', 'none', true, { scale: [0.88, 0.95, 0.88] }),
+  part('sleeveUpper', 'upperArmR', 'upper', true, { scale: [0.92, 0.94, 0.88] }),
+  part('edgerForearm', 'lowerArmR', 'upper', true, { scale: [0.93, 0.965, 0.93] }),
+  part('gloveFist', 'handR', 'none', true, { scale: [0.9, 0.93, 0.8] }),
+  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [0.9, 0.94, 0.86] }),
+  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [0.9, 0.965, 0.9] }),
+  part('ironHand', 'handL', 'none', true, { scale: [0.9, 0.93, 0.8] }),
   ...(['R', 'L'] as const).flatMap((side) => [
-    part('thigh', `thigh${side}`, 'lower', false, { scale: [0.84, 0.95, 0.84] }),
-    part('shin', `shin${side}`, 'lower', false, { scale: [0.84, 0.976, 0.84] }),
-    part('edgerWrap', `shin${side}`, 'none', false, {
-      at: [0, -0.09, 0],
-      scale: [0.98, 1.1, 0.98],
-    }),
+    part('trouserThigh', `thigh${side}`, 'lower', false, { scale: [0.9, 1, 0.9] }),
+    part('edgerShin', `shin${side}`, 'lower', false, { scale: [0.92, 1, 0.92] }),
+    part('edgerBoot', `foot${side}`),
   ]),
   part('edgerSash', 'tail', 'none', true),
   part('edgerSash', 'drape', 'none', false, { at: [-0.13, 0.05, -0.05], scale: [0.9, 0.66, 0.9] }),
@@ -122,33 +119,34 @@ function mirror(from: Pose): Pose {
 
 /** 낮게 웅크려 두 날을 몸 옆으로 비껴 들었다 */
 const IDLE = pose(null, {
-  hips: [-0.04, 0.68, 0, 0.42, 0.2, 0],
-  spine: [0, 0.16, 0],
-  chest: [0.06, 0.14, 0],
-  head: [-0.44, -0.42, 0],
-  handR: [0.12, 0.84, 0.36],
-  elbowR: [-0.8, -0.1, 0.8],
-  handL: [0.36, 0.94, -0.16],
-  elbowL: [-0.3, -0.2, -1],
-  footR: [-0.36, ANKLE, 0.18, 0.8],
-  footL: [0.24, ANKLE, -0.15, -0.05],
-  tool: [0.1, -0.2, -0.95, -0.5, -0.25, 0.8],
-  drape: [0.3, 0],
+  hips: [-0.03, 0.77, 0, 0.36, 0.1, 0],
+  spine: [0, 0.1, 0],
+  chest: [0.06, 0.09, 0],
+  head: [-0.38, -0.22, 0],
+  handR: [0.14, 0.88, 0.34],
+  elbowR: [-1, -0.45, 0.4],
+  handL: [0.34, 0.98, -0.2],
+  elbowL: [-0.7, -0.7, -0.6],
+  footR: [-0.25, ANKLE, 0.17, 0.7],
+  footL: [0.2, ANKLE, -0.14, -0.05],
+  // 오른날은 낮게 늘어뜨리고 왼날은 가슴 앞을 막는다
+  tool: [0.78, -0.55, 0.2, 0.72, 0.5, 0.36],
+  drape: [0.16, 0],
 })
-/** 두 팔을 뒤로 뻗고 몸을 눕혀 달린다 */
+/** 몸을 앞으로 싣고, 날을 뒤로 눕힌 두 팔을 엇갈려 젓는다 */
 const RUN = pose(IDLE, {
-  hips: [0, 0.7, 0, 0, 0.42, 0],
-  spine: [0, 0.14, 0],
+  hips: [0, 0.755, 0, 0, 0.3, 0],
+  spine: [0, 0.12, 0],
   chest: [0, 0.1, 0],
-  head: [0, -0.56, 0],
-  handR: [-0.2, 0.86, 0.36],
-  elbowR: [-0.5, 0.4, 0.8],
-  handL: [-0.2, 0.86, -0.36],
-  elbowL: [-0.5, 0.4, -0.8],
+  head: [0, -0.42, 0],
+  handR: [0.04, 0.92, 0.33],
+  elbowR: [-1, -0.1, 0.45],
+  handL: [0.04, 0.92, -0.33],
+  elbowL: [-1, -0.1, -0.45],
   footR: [0, ANKLE, 0.08, 0],
   footL: [0, ANKLE, -0.08, 0],
-  tool: [-0.8, 0.05, -0.55, -0.8, 0.05, 0.55],
-  drape: [1.15, 0],
+  tool: [-0.86, -0.2, 0.3, -0.86, -0.2, -0.3],
+  drape: [1.0, 0],
 })
 
 // ── 엇베기: 오른손, 왼손의 차례 ──
@@ -568,9 +566,10 @@ function flurry(act: Act, out: Pose): void {
 const tick0 = (act: Act) => act.tick < act.hit - act.strike
 
 const KIT: Kit = {
+  hipHalf: FRAME.hipHalf,
   idle: IDLE,
   run: RUN,
-  swing: [0.08, 0.08],
+  swing: [0.24, 0.24],
   lights: LIGHTS,
   charge: CHARGE,
   heavy: HEAVY,

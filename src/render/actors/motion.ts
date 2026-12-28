@@ -54,6 +54,13 @@ export interface Act {
   hoist: number
   inX: number
   inZ: number
+  /** 골반과 발끝이 가는 쪽으로 돌아간 각(라디안). 뒷걸음이면 뒤를 등진 채 돈다 */
+  lead: number
+  /** 뒤로 가고 있다 */
+  isBack: boolean
+  /** 제자리에서 돌 때 발이 아직 남아 있는 각과, 고쳐 딛는 걸음의 진행 0~1(0이면 딛고 있다) */
+  plant: number
+  shuffle: number
 }
 
 export const createAct = (motion = 'idle', tick = 0, ticks = 0): Act => ({
@@ -88,6 +95,10 @@ export const createAct = (motion = 'idle', tick = 0, ticks = 0): Act => ({
   hoist: 0,
   inX: 0,
   inZ: 0,
+  lead: 0,
+  isBack: false,
+  plant: 0,
+  shuffle: 0,
 })
 
 export const TAU = 2 * Math.PI
@@ -117,7 +128,7 @@ export interface Key {
  * 손에 든 것이 판정 틱에 제자리에 오도록 망치를 0으로 두고 나머지를 앞세운다.
  */
 const ORDER: readonly (readonly [fields: readonly PoseField[], lead: number])[] = [
-  [['hips', 'footR', 'footL', 'tumble'], 3.4],
+  [['hips', 'footR', 'footL', 'toe', 'tumble'], 3.4],
   [['spine'], 2.6],
   [['chest'], 1.8],
   [['head'], 1.2],
@@ -136,6 +147,7 @@ const LENGTH: Record<PoseField, number> = {
   elbowL: 3,
   footR: 4,
   footL: 4,
+  toe: 2,
   tool: 6,
   drape: 2,
   hang: 2,
@@ -215,6 +227,8 @@ export function sampleTrack(
   stages: Stages,
   delay: number,
   out: Pose,
+  /** 손이 몸통을 감싸는 호로 간다. 네 직업이 쓴다 */
+  arcs = false,
 ): void {
   for (const { lead, spans } of GROUPS) {
     const time = stageTime(tick + lead * delay, stages)
@@ -225,6 +239,9 @@ export function sampleTrack(
     const k = EASE[ease](t)
     for (const [first, last] of spans) {
       for (let i = first; i < last; i++) out[i] = start[i] + (end[i] - start[i]) * k
+      if (arcs && (first === POSE_AT.handR || first === POSE_AT.handL)) {
+        sweepHand(first, start, end, k, out)
+      }
     }
     if (lead !== GROUPS[0].lead) continue
     // 옮겨 딛는 발은 들었다 놓는다
@@ -233,6 +250,24 @@ export function sampleTrack(
       out[foot + 1] += Math.min(0.35 * away, 0.13) * Math.sin(Math.PI * k)
     }
   }
+}
+
+/** 손을 몸통 둘레의 호로 옮긴다. 곧게 가면 팔이 가슴을 뚫고 접혔다 펴진다 */
+function sweepHand(at: number, start: Pose, end: Pose, k: number, out: Pose): void {
+  const [cx0, cx1] = [start[POSE_AT.hips], end[POSE_AT.hips]]
+  const [x0, z0, x1, z1] = [start[at] - cx0, start[at + 2], end[at] - cx1, end[at + 2]]
+  const [r0, r1] = [Math.hypot(x0, z0), Math.hypot(x1, z1)]
+  const from = Math.atan2(z0, x0)
+  const turn = nearTurn(Math.atan2(z1, x1), from) - from
+  // 몸 곁의 짧은 움직임과, 어느 쪽으로 돌지 모르는 반 바퀴는 곧게 간다
+  const near = clamp01((Math.min(r0, r1) - 0.12) / 0.15)
+  const weight = near * clamp01((2.7 - Math.abs(turn)) / 0.5)
+  if (weight === 0) return
+  const angle = from + turn * k
+  const r = r0 + (r1 - r0) * k
+  const x = cx0 + (cx1 - cx0) * k + r * Math.cos(angle)
+  out[at] += (x - out[at]) * weight
+  out[at + 2] += (r * Math.sin(angle) - out[at + 2]) * weight
 }
 
 export interface Gait {

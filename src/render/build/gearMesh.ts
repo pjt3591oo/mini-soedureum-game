@@ -1,5 +1,6 @@
 // 끼운 장비와 스킬이 세우는 물건의 형상(04의 10.2절). 등급의 쇠붙이는 색을 인스턴스에서 받고 빛나지 않는다. +x가 앞이다.
 import type { RngState } from '../../shared/rng.ts'
+import { cord, girdle, type Loop, rings, tube } from './bodyKit.ts'
 import { cut, scorched, TINTED, times } from './finishes.ts'
 import type { Finish, PartBuilder } from './partBuilder.ts'
 import type { PartPalette } from './partMesh.ts'
@@ -12,6 +13,8 @@ interface Workshop {
 
 /** 등급의 색을 받는 쇠. 모서리가 닳아 밝다 */
 const METAL: Finish = { ...TINTED, rough: 0.42, edge: 1.25, smooth: 0.2 }
+/** 두드려 휜 쇠. 몸의 겉을 따라 돈다 */
+const SHEET: Finish = { ...TINTED, rough: 0.42, smooth: 1 }
 const strap = ({ leather }: PartPalette): Finish => ({ color: times(leather, 0.7), rough: 0.8 })
 
 type Vec = readonly [number, number, number]
@@ -27,48 +30,74 @@ const plate = (part: PartBuilder, at: Vec, turn: Vec, size: Vec, bevel = 0.012) 
 export const GEAR_SHAPES = {
   /** 두건을 두른 쇠테와 정수리를 넘는 등마루. 원점은 머리의 뼈다 */
   gearHood({ part }: Workshop) {
-    part.use(METAL)
-    part.loft([
-      { y: 0.205, x: -0.03, hx: 0.158, hz: 0.15, cut: 0.075, open: true },
-      { y: 0.245, x: -0.036, hx: 0.146, hz: 0.136, cut: 0.07 },
+    part.use(SHEET)
+    const crown = rings([
+      { y: 0.19, x: 0.002, f: 0.12, r: 0.13, s: 0.117 },
+      { y: 0.225, x: 0.004, f: 0.116, r: 0.118, s: 0.107 },
+      { y: 0.26, x: 0.004, f: 0.1, r: 0.09, s: 0.085 },
     ])
-    plate(part, [0.115, 0.275, 0], [0, -0.45, 0], [0.05, 0.12, 0.07])
-    plate(part, [0.0, 0.315, 0], [0, -1.35, 0], [0.034, 0.18, 0.05])
-    plate(part, [-0.13, 0.275, 0], [0, -2.2, 0], [0.034, 0.15, 0.05])
+    girdle(part, crown, 0.196, 0.238, 0.008, 18, (angle) => 0.02 * Math.cos(angle))
+    cord(
+      part,
+      [
+        [0.132, 0.228, 0],
+        [0.13, 0.27, 0],
+        [0.09, 0.291, 0],
+        [0.02, 0.294, 0],
+        [-0.05, 0.28, 0],
+        [-0.105, 0.24, 0],
+        [-0.13, 0.2, 0],
+      ],
+      0.011,
+      { sides: 6, face: [0, 0, 1], flat: 1.1 },
+    )
   },
-  /** 발등 덮개와 발목 테, 정강이 판. 원점은 정강이의 뼈(무릎)다 */
+  /** 앞코와 발등의 쇠, 발목 테. 원점은 발의 뼈(발목)다 */
   gearBoot({ part }: Workshop) {
-    part.use(METAL)
-    part.loft([
-      { y: -0.505, x: 0.12, hx: 0.135, hz: 0.112, cut: 0.055 },
-      { y: -0.44, x: 0.105, hx: 0.125, hz: 0.106, cut: 0.05 },
+    part.use(SHEET)
+    const foot = (x: number, y: number, up: number, side: number, tone = 1): Loop => ({
+      ...{ at: [x, y, 0], a: [0, up, 0], b: [0, 0, side], tone },
+    })
+    tube(
+      part,
+      [
+        foot(0.062, -0.042, 0.066, 0.05, 0.4),
+        foot(0.058, -0.042, 0.074, 0.062, 1.25),
+        foot(0.105, -0.052, 0.06, 0.066),
+        foot(0.11, -0.053, 0.053, 0.063, 0.8),
+        foot(0.16, -0.06, 0.05, 0.068),
+        foot(0.205, -0.066, 0.038, 0.054, 1.1),
+        foot(0.234, -0.07, 0.016, 0.026, 1.25),
+      ],
+      { sides: 12, floor: -0.072, openStart: true },
+    )
+    const ankle = rings([
+      { y: -0.02, f: 0.058, r: 0.06, s: 0.056 },
+      { y: 0.06, f: 0.056, r: 0.06, s: 0.054 },
     ])
-    part.loft([
-      { y: -0.38, x: -0.005, hx: 0.108, hz: 0.092, cut: 0.045 },
-      { y: -0.32, x: -0.01, hx: 0.096, hz: 0.086, cut: 0.042 },
-    ])
-    plate(part, [0.082, -0.2, 0], [0, 0.04, 0], [0.032, 0.2, 0.1])
+    girdle(part, ankle, 0.0, 0.034, 0.01, 12)
   },
   /** 허리띠 위에 덧두른 공구띠. 쇠 버클과 주머니 셋. 원점은 골반이다 */
   gearBelt({ part, colors }: Workshop) {
     part.use(strap(colors))
-    part.loft([
-      { y: 0.02, hx: 0.182, hz: 0.222, cut: 0.09 },
-      { y: 0.075, hx: 0.182, hz: 0.222, cut: 0.09 },
+    const waist = rings([
+      { y: 0, f: 0.156, r: 0.162, s: 0.21 },
+      { y: 0.1, f: 0.156, r: 0.16, s: 0.206 },
     ])
+    girdle(part, waist, 0.02, 0.07, 0.006, 18)
     for (const [x, z] of [
-      [0.1, 0.225],
-      [-0.12, 0.215],
-      [-0.11, -0.215],
+      [0.1, 0.205],
+      [-0.11, 0.2],
+      [-0.11, -0.2],
     ]) {
       plate(part, [x, -0.04, z], [0, 0, 0], [0.1, 0.13, 0.07], 0.02)
     }
     part.use(METAL)
-    plate(part, [0.19, 0.048, 0], [0, 0, 0], [0.04, 0.11, 0.14], 0.03)
+    plate(part, [0.17, 0.046, 0], [0, 0, 0], [0.03, 0.09, 0.12], 0.02)
     for (const [x, z] of [
-      [0.1, 0.262],
-      [-0.12, 0.252],
-      [-0.11, -0.252],
+      [0.1, 0.242],
+      [-0.11, 0.237],
+      [-0.11, -0.237],
     ]) {
       plate(part, [x, -0.012, z], [0, 0, 0], [0.05, 0.05, 0.018])
     }
@@ -82,7 +111,7 @@ export const GEAR_SHAPES = {
     }
     for (const angle of [-0.75, -0.25, 0.25, 0.75]) {
       const [c, s] = [Math.cos(angle), Math.sin(angle)]
-      plate(part, [0.265 * c, -0.27, 0.3 * s], [angle, 0.17, 0], [0.028, 0.13, 0.12], 0.01)
+      plate(part, [0.282 * c, -0.27, 0.318 * s], [angle, 0.17, 0], [0.028, 0.13, 0.12], 0.01)
     }
   },
   /** 장갑의 목과 메의 자루에 두르는 테. 가운데가 원점이다 */

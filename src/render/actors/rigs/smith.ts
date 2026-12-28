@@ -11,13 +11,15 @@ const FRAME: Frame3 = {
   shin: 0.41,
   spineAt: 0.08,
   chestAt: 0.14,
-  neck: [0.0, 0.4],
-  shoulder: [-0.005, 0.32, 0.25],
+  neck: [0.0, 0.42],
+  shoulder: [-0.005, 0.3, 0.225],
   upperArm: 0.29,
   lowerArm: 0.27,
   grip: 0.075,
   hangAt: 0.4,
   toolFree: false,
+  girdle: 0.07,
+  grips: true,
 }
 
 type Size = readonly [number, number, number]
@@ -43,25 +45,26 @@ const PARTS: RigPart[] = [
   part('smithSpine', 'spine', 'none', true),
   part('smithChest', 'chest', 'none', true),
   part('smithHead', 'head', 'none', true),
-  part('upperArm', 'upperArmR', 'upper', true),
+  part('sleeveUpper', 'upperArmR', 'upper', true, { scale: [1.08, 1, 1.06] }),
   // 오른손에는 팔꿈치까지 오는 집게장갑을 꼈다
-  part('lowerArm', 'lowerArmR', 'lower', true, { scale: [1.12, 1, 1.12] }),
-  part('hand', 'handR', 'lower', true, { scale: [1.12, 1, 1.05] }),
-  part('ironUpperArm', 'upperArmL', 'none', true),
-  part('ironLowerArm', 'lowerArmL', 'none', true),
-  part('ironHand', 'handL', 'none', true),
+  part('smithGlove', 'lowerArmR', 'upper', true),
+  part('gloveFist', 'handR', 'none', true, { scale: [1.04, 1, 1.02] }),
+  part('ironUpperArm', 'upperArmL', 'none', true, { scale: [1.08, 1, 1.06] }),
+  part('ironLowerArm', 'lowerArmL', 'none', true, { scale: [1.06, 1, 1.06] }),
+  part('ironHand', 'handL', 'none', true, { scale: [1.06, 1, 1.04] }),
   ...(['R', 'L'] as const).flatMap((side) => [
-    part('thigh', `thigh${side}`, 'lower', false, { scale: [0.95, 0.95, 0.95] }),
-    part('shin', `shin${side}`, 'lower', false, { scale: [0.94, 0.976, 0.94] }),
+    part('trouserThigh', `thigh${side}`, 'lower', false, { scale: [1.02, 1, 1.02] }),
+    part('smithShin', `shin${side}`, 'lower', false, { scale: [1.04, 1, 1.04] }),
+    part('smithBoot', `foot${side}`),
   ]),
   ...HAMMERS['head.pick'],
-  part('apron', 'drape'),
+  part('smithApron', 'drape'),
   part('rattles', 'hang'),
 ]
 
 /** 곧게 서서 종메를 오른어깨에 걸쳤다. 머리가 등 뒤로 넘어간다 */
 const IDLE = pose(null, {
-  hips: [-0.03, 0.855, 0.03, 0.2, 0.03, 0.03],
+  hips: [-0.02, 0.872, 0.03, 0.2, 0.02, 0.03],
   spine: [0, 0.05, -0.02],
   chest: [-0.05, 0.03, 0.05],
   head: [-0.12, 0.04, 0],
@@ -69,8 +72,8 @@ const IDLE = pose(null, {
   elbowR: [-0.1, -1, 0.7],
   handL: [0.12, 0.84, -0.42],
   elbowL: [-1, -0.2, -0.6],
-  footR: [-0.16, ANKLE, 0.2, 0.6],
-  footL: [0.16, ANKLE, -0.17, -0.15],
+  footR: [-0.11, ANKLE, 0.19, 0.55],
+  footL: [0.12, ANKLE, -0.16, -0.15],
   tool: [0, 0, 0, -0.62, -0.92, 0],
   drape: [0.02, 0],
 })
@@ -983,6 +986,8 @@ const DEATH = track([
 ])
 
 const KIT: Kit = {
+  hipHalf: FRAME.hipHalf,
+  twoHands: true,
   idle: IDLE,
   run: RUN,
   swing: [0.3, 0.05],
@@ -1030,9 +1035,9 @@ export const smithWith: Readonly<Record<HeadId, Visual>> = {
 
 /** 굳은 왼팔이 부서져 내린 담금장이(엔딩). 쇠 속의 제 팔이 드러난다 */
 export const FREED_ARM: Readonly<Record<string, RigPart>> = {
-  ironUpperArm: part('upperArm', 'upperArmL', 'upper', true),
-  ironLowerArm: part('lowerArm', 'lowerArmL', 'upper', true),
-  ironHand: part('hand', 'handL', 'upper', true),
+  ironUpperArm: part('sleeveUpper', 'upperArmL', 'upper', true),
+  ironLowerArm: part('plainForearm', 'lowerArmL', 'upper', true),
+  ironHand: part('plainFist', 'handL', 'upper', true),
 }
 const freed = (head: HeadId): Visual => ({
   ...{ ...smith, parts: smithWith[head].parts.map((each) => FREED_ARM[each.shape] ?? each) },
