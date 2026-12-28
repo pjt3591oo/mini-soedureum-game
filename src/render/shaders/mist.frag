@@ -44,11 +44,10 @@ void main() {
   // 달 쪽으로 기운 면이 밝다. 납작한 판이 두께를 가진 덩이로 보인다
   float lean = wisps(vWorld.xz + 0.9 * MOON_DIR.xz) - n;
   vec3 light = softLight(vWorld.xz, vec3(0.8, 0.0, 0.0));
-  vec3 tint = mix(uMist, vec3(0.05, 0.043, 0.036), uLand.x);
-  tint = mix(tint, vec3(0.4, 0.39, 0.37), uLand.y);
+  vec3 tint = mix(uMist, vec3(0.046, 0.044, 0.041), uLand.x);
+  tint = mix(tint, vec3(0.38, 0.39, 0.4), uLand.y);
   // 안뜰에는 쇳가루가 섞인 잿빛 김이 낮게 깔린다
-  tint = mix(tint, 0.72 * vec3(dot(uMist, LUMA)) * vec3(0.94, 1.02, 1.0), uYard);
-  light = mix(light, vec3(dot(light, LUMA)), max(0.5 * uYard, max(0.6 * uLand.x, 0.85 * uLand.y)));
-  vec3 color = capLuminance(tint * light * clamp(1.0 - 3.5 * lean, 0.55, 1.5), 0.06);
+  tint = mix(tint, 0.72 * vec3(dot(uMist, LUMA)), uYard);
+  vec3 color = capLuminance(tint * light * clamp(1.0 - 3.5 * lean, 0.55, 1.5), 0.085);
   outColor = vec4(mix(color, uFogColor, fogAmount(r, f)) * alpha, alpha);
 }

@@ -18,7 +18,7 @@ import { createRng, nextFloat } from '../../shared/rng.ts'
 import type { SimEvent } from '../../shared/types.ts'
 import type { SharedUniforms } from '../frame/uniforms.ts'
 import { colors } from '../materials/marker.ts'
-import { EMISSIVE, FOG_COLOR } from '../materials/palette.ts'
+import { EMISSIVE } from '../materials/palette.ts'
 import { createShaderMaterial, joinChunks } from '../materials/shaderSource.ts'
 import { hexToLinear, luminance, normalizeLuminance, type Rgb } from '../post/toneMap.ts'
 import fragment from '../shaders/ember.frag?raw'
@@ -132,10 +132,10 @@ export function createEchoAir(
       mesh.visible = level + surge > 0
       const { uFog, uFogColor, uAmbient, uMoon } = shared
       const deep = Math.min(level + 0.35 * surge, 1)
-      uFogColor.value.set(...FOG_COLOR)
       if (deep === 0) return
       const share = SHARE.fog * deep
-      const [r, g, b] = FOG_COLOR
+      // 지역의 안개(light/regionAir.ts)에서 옮긴다
+      const { x: r, y: g, z: b } = uFogColor.value
       uFogColor.value.set(
         r + (HOT_FOG[0] - r) * share,
         g + (HOT_FOG[1] - g) * share,

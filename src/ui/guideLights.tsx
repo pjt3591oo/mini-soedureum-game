@@ -5,7 +5,7 @@ import { WEDGE_SOCKETS } from '../data/journey.ts'
 import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
 import type { PoiDef } from '../data/world/worldDef.ts'
 import type { SimView } from '../sim/view.ts'
-import { edgeMark } from './bridge.ts'
+import { edgeMark, overDeck } from './bridge.ts'
 import { eventSpot } from './delve/fieldHud.tsx'
 import { lookOf } from './gear.ts'
 import { say } from './pondStrings.ko.ts'
@@ -143,7 +143,7 @@ export function createGuideLights(on: ReadonlySignal<boolean>): GuideLights {
               // biome-ignore lint/suspicious/noArrayIndexKey: 가까운 순서가 곧 이름이다
               key={i}
               class={shape}
-              style={{ '--x': `${x}%`, '--y': `${y}%`, '--level': level }}
+              style={{ '--x': `${x}%`, '--y': `${overDeck(x, y)}%`, '--level': level }}
             >
               <i />
               <svg
@@ -153,10 +153,10 @@ export function createGuideLights(on: ReadonlySignal<boolean>): GuideLights {
               >
                 <defs>
                   <linearGradient id="guide-metal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#eef4ff" />
-                    <stop offset="0.48" stop-color="#a9bfe8" />
-                    <stop offset="0.52" stop-color="#7590c8" />
-                    <stop offset="1" stop-color="#4c6498" />
+                    <stop offset="0" stop-color="#c3cad0" />
+                    <stop offset="0.48" stop-color="#8796ad" />
+                    <stop offset="0.52" stop-color="#8796ad" />
+                    <stop offset="1" stop-color="#3f4a5e" />
                   </linearGradient>
                 </defs>
                 <path fill-rule="evenodd" d={SHAPES[shape]} />

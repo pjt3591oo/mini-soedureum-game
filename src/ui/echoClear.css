@@ -5,7 +5,7 @@
 }
 
 .screen.echo-clear .opened {
-  color: #ffd98a;
+  color: var(--gilt);
   font-size: 20px;
 }
 

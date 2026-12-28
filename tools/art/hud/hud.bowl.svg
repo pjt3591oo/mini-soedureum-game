@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 132" width="256" height="264"><title>생명 그릇</title><defs>
+<filter id="cast" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="3" seed="7" result="grain"/>
+<feDisplacementMap in="SourceGraphic" in2="grain" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+<feGaussianBlur in="rough" stdDeviation="2.1" result="soft"/>
+<feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0 0 0 0" result="pits"/>
+<feComposite in="soft" in2="pits" operator="arithmetic" k1=".22" k2=".95" result="bump"/>
+<feDiffuseLighting in="bump" surfaceScale="6" diffuseConstant="1.15" lighting-color="#fff2dc" result="lit"><feDistantLight azimuth="238" elevation="46"/></feDiffuseLighting>
+<feSpecularLighting in="bump" surfaceScale="5" specularConstant=".55" specularExponent="16" lighting-color="#ffe9c4" result="shine"><feDistantLight azimuth="235" elevation="42"/></feSpecularLighting>
+<feBlend in="lit" in2="rough" mode="multiply" result="shaded"/>
+<feComposite in="shaded" in2="shine" operator="arithmetic" k2="1" k3=".6" result="metal"/>
+<feComposite in="metal" in2="rough" operator="in"/>
+</filter>
+<linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d737f"/><stop offset=".45" stop-color="#3a3f48"/><stop offset="1" stop-color="#1c2026"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a"/><stop offset="1" stop-color="#7a5622"/></linearGradient>
+<radialGradient id="depth" cx=".42" cy=".4" r=".66"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#050302" stop-opacity=".34"/><stop offset="1" stop-color="#030201" stop-opacity=".8"/></radialGradient>
+</defs>
+<!-- 뒤집은 종: 벌어진 종구가 위로 가고 종뉴가 발이 된다 -->
+<path d="M18 17 C24 27 26 37 26 51 C26 82 42 101 64 101 C86 101 102 82 102 51 C102 37 104 27 110 17 Z" fill="url(#depth)"/>
+<path d="M31 27 C35 40 33 60 38 74" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="7" stroke-linecap="round"/>
+<g filter="url(#cast)">
+<path d="M46 108 C40 126 52 131 64 131 C76 131 88 126 82 108 Z" fill="#5a5f69" stroke="#07080a" stroke-width="2"/>
+<path fill-rule="evenodd" d="M2 10 Q2 3 10 3 H118 Q126 3 126 10 L123 18 C115 26 114 37 114 51 C114 88 93 113 64 113 C35 113 14 88 14 51 C14 37 13 26 5 18 Z M18 17 C24 27 26 37 26 51 C26 82 42 101 64 101 C86 101 102 82 102 51 C102 37 104 27 110 17 Z" fill="url(#iron)" stroke="#07080a" stroke-width="2"/>
+<path d="M7 17 C14 24 17 30 18 36 M121 17 C114 24 111 30 110 36" fill="none" stroke="#c79a4c" stroke-width="2.4"/>
+<path d="M24 82 C31 98 45 107 64 107 C83 107 97 98 104 82" fill="none" stroke="url(#brass)" stroke-width="3.4"/>
+<path d="M9 13.6 H119" stroke="url(#brass)" stroke-width="3"/>
+<path d="M58 101 L64 94 L70 101 L64 113 Z" fill="url(#brass)" stroke="#1a1208" stroke-width="1.2"/>
+</g>
+<path d="M18 17 C24 27 26 37 26 51 C26 82 42 101 64 101 C86 101 102 82 102 51 C102 37 104 27 110 17 Z" fill="none" stroke="#040506" stroke-width="2.6"/>
+<circle cx="20" cy="52" r="2.6" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/><circle cx="108" cy="52" r="2.6" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/><circle cx="23" cy="72" r="2.6" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/><circle cx="105" cy="72" r="2.6" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/>
+</svg>

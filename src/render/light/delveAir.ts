@@ -6,15 +6,15 @@ import type { SharedUniforms } from '../frame/uniforms.ts'
 import { hexToLinear, luminance, normalizeLuminance, type Rgb } from '../post/toneMap.ts'
 
 /** 벽 너머는 검댕이 낀 어둠이다 */
-const FOG: Rgb = [0.0105, 0.0072, 0.0062]
+const FOG: Rgb = [0.0125, 0.0071, 0.0062]
 const FOG_START = 13
 const FOG_MOST = 0.8
 /** 휘도가 1인 색: 쇠에 되비친 어스름과, 천장의 틈으로 새는 쇳물 빛 */
-const GLOOM = normalizeLuminance(hexToLinear('#69707C'))
-const GLARE = normalizeLuminance(hexToLinear('#C08A62'))
+const GLOOM = normalizeLuminance(hexToLinear('#7E6F6B'))
+const GLARE = normalizeLuminance(hexToLinear('#AC8C7A'))
 
 /** 쇳물이 되비치는 빛은 등보다 붉고 세다. 밝기의 상한은 셰이더의 groundExposure가 지킨다 */
-const MELT = normalizeLuminance(hexToLinear('#E0935A')).map((c) => 1.4 * I0 * c)
+const MELT = normalizeLuminance(hexToLinear('#DA9E72')).map((c) => 1.4 * I0 * c)
 
 const ambient = new Float32Array(3)
 const moon = new Float32Array(3)

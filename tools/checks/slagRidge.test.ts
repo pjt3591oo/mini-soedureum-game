@@ -51,8 +51,9 @@ const COURTYARD = { x: 512, z: 595 }
 const FOREST_AS_MADE = {
   // 서쪽 고개, 숯막 비문, 재 덮인 굴을 더했다
   heights: 1010646846,
-  walkable: 3394280681,
-  structures: 1451158541,
+  // 길가에 나무를 세웠다(wayTrees.ts). 땅과 무리는 그대로다
+  walkable: 2170900993,
+  structures: 3190921699,
   spawns: 2787789673,
 }
 

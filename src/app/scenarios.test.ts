@@ -4,6 +4,8 @@ import { ENDING_TICKS } from '../data/bellTongue.ts'
 import { ENEMIES } from '../data/enemies.ts'
 import { createHits } from '../render/frame/hits.ts'
 import { LOOK_STAT_IDS } from '../render/look/lookReport.ts'
+import { CAMERA_PITCH } from '../shared/camera.ts'
+import { toRadians } from '../shared/math.ts'
 import type { Vec2 } from '../shared/types.ts'
 import { distanceToCollider } from '../sim/world/collide.ts'
 import { createScenario, SCENE_CENTER, variantOf } from './scenarios.ts'
@@ -112,14 +114,14 @@ describe('look', () => {
     expect(distance(strike, enemies[1])).toBeCloseTo(ENEMIES['enemy.shambler'].radius, 9)
     expect(distance(strike, player)).toBeLessThan(distance(enemies[1], player))
 
-    // 대표 화면의 카메라: 거리 28 m, 피치 52°, 세로 시야각 30°, 주시점 (0.6, 0.8)
-    const pitch = (52 * Math.PI) / 180
+    // 대표 화면의 카메라: 룩 장면의 거리 28 m, 피치 46°, 세로 시야각 30°, 주시점 (0.6, 0.8)
+    const pitch = toRadians(CAMERA_PITCH)
     const [right, up] = [uv(strike)[0] - 0.6, uv(strike)[1] - 0.8]
     const depth = 28 + up * Math.cos(pitch) - strike.y * Math.sin(pitch)
     const scale = 540 / Math.tan(Math.PI / 12) / depth
     const x = 960 + right * scale
     const y = 540 - (up * Math.sin(pitch) + strike.y * Math.cos(pitch)) * scale
-    expect(Math.hypot(x - 1008, y - 491)).toBeLessThan(3)
+    expect(Math.hypot(x - 1006, y - 486)).toBeLessThan(3)
   })
 
   test('타격점 점광은 게임이 적중 4틱 뒤에 켜는 빛과 같다', () => {

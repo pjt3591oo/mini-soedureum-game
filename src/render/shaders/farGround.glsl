@@ -1,8 +1,8 @@
 // 찌끼벌과 식은 능선의 땅과 돌(02의 4.3절·4.4절, 04의 9.3절). 두 땅 모두 알베도 0.068~0.135를 지킨다.
 // 벌은 굳다 갈라진 찌끼 껍질이라 사선의 금이 지고, 능선은 바람에 깎인 수평의 돌 층이다.
-// 휘도가 1인 색. 벌은 쇳빛에 기름의 갈색이 배었고 능선은 거의 무채색이다
-const vec3 SLAG_TONE = vec3(1.2, 0.97, 0.72);
-const vec3 RIDGE_TONE = vec3(1.02, 1.0, 0.97);
+// 휘도가 1인 색. 벌은 쇳빛에 기름의 갈색이 배었고 능선은 서리가 앉아 조금 차다
+const vec3 SLAG_TONE = vec3(1.17, 0.97, 0.79);
+const vec3 RIDGE_TONE = vec3(0.98, 1.0, 1.04);
 
 // 가장 가까운 두 씨앗까지의 거리의 차와 그 칸의 난수. 금은 차가 0인 곳이다
 vec2 crustCells(vec2 q, uint seed) {
@@ -218,15 +218,4 @@ vec3 farStain(vec3 albedo, vec3 world, vec3 n, float above, float land) {
   float lines = (1.0 - smoothstep(0.6, 0.85, abs(n.y))) * (1.0 - smoothstep(0.08, 0.2, bed));
   vec3 bleached = mix(vec3(y), RIDGE_TONE * y, 0.6) * (1.1 + 0.25 * (blot - 0.5)) * (1.0 - 0.3 * lines);
   return mix(albedo, bleached, 0.9 * much);
-}
-
-// 능선에는 불이 드물다. 하늘빛과 달빛의 푸른 기를 덜어 마른 무채색으로 둔다. 불빛의 색은 조금만 던다
-vec3 ridgeLight(vec3 light, float share) {
-  return ashLight(light, share);
-}
-// 벌의 하늘은 연기로 덮였다. 푸른 기를 조금 덜어 기름의 갈색이 남는다. 빛 밖이 차갑다는 규칙은 지킨다
-vec3 slagLight(vec3 light, float share) {
-  float y = dot(light, LUMA);
-  float cool = smoothstep(0.0, 0.8, (light.b - light.r) / max(y, 1e-5));
-  return mix(light, y * vec3(1.02, 1.0, 0.95), 0.45 * cool * share);
 }

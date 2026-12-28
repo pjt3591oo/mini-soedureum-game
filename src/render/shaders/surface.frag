@@ -88,8 +88,6 @@ void main() {
   light += warm * bellFace + floorBounce(warm, n, above);
   light += pointLightOn(vWorld, bumpy, 0.0);
   light = ashLight(light, dust);
-  light = ridgeLight(light, clamp(land - 2.0, 0.0, 1.0));
-  light = slagLight(light, land < 2.0 ? clamp(land - 1.0, 0.0, 1.0) : 0.0);
   vec3 color = albedo * light;
   if (isTop) color = groundCap(color);
 
@@ -104,7 +102,7 @@ void main() {
       float open_ = 1.0 - smoothstep(0.05, 0.4, film.x);
       float heat = clamp(0.22 + 0.62 * open_ + 0.7 * (valueNoise(q / 1.7, 364u) - 0.5), 0.0, 1.0);
       vec3 melt = mix(vec3(0.1, 0.011, 0.0015), vec3(0.75, 0.2, 0.025), heat * heat);
-      outColor = vec4(mix(melt, uFogColor, max(fogAmount(r, f), sootBank(vWorld.xz))), 1.0);
+      outColor = vec4(veil(melt, fogAmount(r, f), vWorld.xz), 1.0);
 #ifdef LOOK_MASK
       outColor = lookId(3.0, 0.0);
 #endif
@@ -116,7 +114,7 @@ void main() {
     color = color * mix(0.12, 1.0, on) + vColor.rgb * vColor.rgb * GLOW_GAIN * abs(vGlow) * on;
   }
 
-  outColor = vec4(mix(color, uFogColor, max(fogAmount(r, f), sootBank(vWorld.xz))), 1.0);
+  outColor = vec4(veil(color, fogAmount(r, f), vWorld.xz), 1.0);
 #ifdef LOOK_MASK
   outColor = lookId(3.0, 0.0);
 #endif

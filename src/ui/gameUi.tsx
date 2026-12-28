@@ -99,7 +99,7 @@ export function GameUi(props: GameUiProps) {
           <GuideLights />
           {LootTags && <LootTags />}
           {NpcTags && <NpcTags />}
-          <HudLayer hud={hud} labels={keyLabels} growth={pond?.growth}>
+          <HudLayer hud={hud} labels={keyLabels} pond={pond ?? undefined}>
             {pond && <UseLine hud={pond.hud} labels={keyLabels} />}
             {pond && <BlockLine hud={pond.hud} />}
             {pond && <OfferLine hud={pond.hud} labels={keyLabels} />}

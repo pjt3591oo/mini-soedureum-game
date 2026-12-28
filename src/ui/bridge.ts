@@ -2,10 +2,13 @@
 // 원시값만, 화면에 보이는 해상도로 양자화해 쓴다. 같은 값은 다시 그리게 하지 않는다.
 import { batch, signal } from '@preact/signals'
 import { BASE_RULES } from '../data/rules.ts'
+import { CAMERA_DISTANCE, CAMERA_FOV, CAMERA_PITCH } from '../shared/camera.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { HeatBand, SkillId } from '../shared/ids.ts'
+import { toRadians } from '../shared/math.ts'
 import type { SimEvent } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
+import { createFoeTrack } from './foeTrack.ts'
 import { createHints, type HintId } from './hints.ts'
 
 /** 넷째는 첫째 쐐기를 박은 뒤에 열린다 */
@@ -65,7 +68,12 @@ export function createBridge({ hints: withHints }: { hints: boolean | readonly s
     hurtFrom: { x: signal(50), y: signal(50) },
     /** 화면 밖의 가까운 적. `가로%:세로%:각도`를 쉼표로 잇는다 */
     offscreen: signal(''),
+    /** 방금 때린 적. `적|칸`이고 없으면 빈 문자열이다. `readAimed`로 푼다 */
+    aimed: signal(''),
+    /** 그 적의 생명. 1% 단위 */
+    aimedHealth: signal(0),
   }
+  const track = createFoeTrack()
   const hints = withHints ? createHints(withHints === true ? [] : withHints) : null
 
   /** 프레임마다 한 번 부른다. `aspect`는 화면의 가로 ÷ 세로다 */
@@ -109,6 +117,9 @@ export function createBridge({ hints: withHints }: { hints: boolean | readonly s
       })
       hud.heatedReady.value = player.heatedReady
       hud.offscreen.value = offscreenOf(view, aspect, distance)
+      const foe = track(view, events)
+      hud.aimed.value = foe ? `${foe.id}|${foe.index}` : ''
+      if (foe) hud.aimedHealth.value = foe.health01
       hud.wave.value = wave ? wave.number + 1 : 0
       hud.waveOf.value = altar?.stages ?? 0
       hud.waveLeft.value = wave?.left ?? 0
@@ -141,6 +152,12 @@ export function createBridge({ hints: withHints }: { hints: boolean | readonly s
 export type Bridge = ReturnType<typeof createBridge>
 export type Hud = Bridge['hud']
 
+export function readAimed(packed: string): { id: string; index: number } | null {
+  if (packed === '') return null
+  const [id, index] = packed.split('|')
+  return { id, index: Number(index) }
+}
+
 /** 월드의 방향이 화면의 어느 가장자리인가. 카메라는 돌지 않고 북동쪽이 화면 위다 */
 export function screenEdge(facing: number): { x: number; y: number } {
   const right = Math.cos(facing) + Math.sin(facing)
@@ -149,8 +166,12 @@ export function screenEdge(facing: number): { x: number; y: number } {
   return { x: Math.round(50 + right * reach), y: Math.round(50 - up * reach) }
 }
 
-/** 카메라(04의 4.1절): 거리 28 m, 피치 52°, 세로 시야각 30° */
-export const CAMERA = { distance: 28, pitch: (52 * Math.PI) / 180, slope: Math.tan(Math.PI / 12) }
+/** 카메라(04의 4.1절). 숫자는 shared/camera.ts에 있다 */
+export const CAMERA = {
+  distance: CAMERA_DISTANCE as number,
+  pitch: toRadians(CAMERA_PITCH),
+  slope: Math.tan(toRadians(CAMERA_FOV / 2)),
+}
 /** 커서 쪽으로 밀리는 화면과 몸의 두께만큼 넘어가야 밖으로 친다 */
 const OUTSIDE = 1.08
 const MAX_ARROWS = 3
@@ -181,6 +202,11 @@ const WORLD_SIGHT = 20
 /** 도편수의 계기가 위 가운데를 차지하는 동안 화살표가 올라갈 수 있는 끝(세로 %) */
 const UNDER_GAUGE = 17
 
+/** 아래 가운데의 조작부. 이 너비 안에서는 가장자리의 표식이 그 위로 올라선다(%) */
+const DECK = { half: 34, top: 80 }
+export const overDeck = (x: number, y: number): number =>
+  Math.abs(x - 50) < DECK.half ? Math.min(y, DECK.top) : y
+
 function offscreenOf(
   { player, enemies, run, boss }: SimView,
   aspect: number,
@@ -192,7 +218,7 @@ function offscreenOf(
     if (!mark) continue
     const far = Math.hypot(x - player.x, z - player.z)
     if (run && far > WORLD_SIGHT) continue
-    const y = boss ? Math.max(mark.y, UNDER_GAUGE) : mark.y
+    const y = overDeck(mark.x, boss ? Math.max(mark.y, UNDER_GAUGE) : mark.y)
     marks.push({ far, text: `${mark.x}:${y}:${mark.angle}` })
   }
   marks.sort((a, b) => a.far - b.far)

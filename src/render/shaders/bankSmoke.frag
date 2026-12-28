@@ -17,6 +17,6 @@ void main() {
   if (alpha < 0.004) discard;
   // 검은 덩이의 윗자락만 하늘빛을 조금 받는다
   vec3 light = softLight(vWorld.xz, vec3(0.6, 0.0, 0.0));
-  vec3 color = uFogColor * 0.8 + capLuminance(0.05 * light * puff, 0.02);
+  vec3 color = BANK_SOOT * 0.8 + capLuminance(0.05 * light * puff, 0.02);
   outColor = vec4(color * alpha, alpha);
 }

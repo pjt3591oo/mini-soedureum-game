@@ -125,10 +125,6 @@ void main() {
   vec3 even = ashLight(sky + moon + warm * (bell + line) * open_ + steady, ash);
   bell = (bell * relief(g.slope, toBell) + line) * open_;
   light = ashLight(light + warm * bell + steady, ash);
-#ifdef WILD
-  even = foundryLight(slagLight(ridgeLight(even, vLand.y), vLand.x), foundry);
-  light = foundryLight(slagLight(ridgeLight(light, vLand.y), vLand.x), foundry);
-#endif
   vec3 color = g.albedo * light * g.cavity;
   if (g.wet > 0.0) {
     // 젖은 자리는 어둡게 가라앉고 받은 빛을 되비춘다. 스스로 빛나거나 푸르지 않아 물 장판과 갈린다
@@ -161,7 +157,7 @@ void main() {
 #elif defined(DELVE)
   color += delvePit(xz, vWorld.y, px, vDelve.w);
 #endif
-  color = mix(color, uFogColor, max(fogAmount(r, f), sootBank(xz)));
+  color = veil(color, fogAmount(r, f), xz);
   outColor = vec4(color, 1.0);
 #ifdef LOOK_MASK
   outColor = lookId(blocked ? 2.0 : 1.0, 0.0);

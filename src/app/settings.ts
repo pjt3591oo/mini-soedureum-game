@@ -7,10 +7,13 @@ import {
   FIXED_PAUSE,
   isScreenOnly,
 } from '../input/bindings.ts'
+import { CAMERA_DISTANCE, CAMERA_DISTANCES, type CameraDistance } from '../shared/camera.ts'
 import { isQuotaError, type Store, type WriteResult } from './storage.ts'
 
 export const SETTINGS_KEY = 'soedureum.settings'
-const SETTINGS_VERSION = 1
+/** 2부터 카메라의 기본 거리가 28 m가 아니라 20 m다. 1의 28은 고른 값인지 알 수 없어 새 기본으로 옮긴다 */
+const SETTINGS_VERSION = 2
+const OLD_DISTANCE = 28
 
 export interface Settings {
   version: typeof SETTINGS_VERSION
@@ -20,7 +23,7 @@ export interface Settings {
     quality: 'low' | 'medium' | 'high'
     /** 제목 화면의 제안에만 쓴다 */
     fullscreen: boolean
-    cameraDistance: 24 | 28 | 32
+    cameraDistance: CameraDistance
     /** 색각 보정 */
     colorAid: 'off' | 'redGreen' | 'blueYellow'
   }
@@ -70,6 +73,9 @@ export function parseSettings(text: string | null): Settings {
   const choice = <T>(group: string, key: string, base: T, all: readonly T[]) =>
     all.find((each) => each === read(group, key)) ?? base
 
+  const distance = choice('display', 'cameraDistance', CAMERA_DISTANCE, CAMERA_DISTANCES)
+  const isOld = !(typeof root.version === 'number' && root.version >= 2)
+
   return {
     version: SETTINGS_VERSION,
     display: {
@@ -77,7 +83,7 @@ export function parseSettings(text: string | null): Settings {
       readable: flag('display', 'readable', false),
       quality: choice('display', 'quality', 'medium', ['low', 'medium', 'high']),
       fullscreen: flag('display', 'fullscreen', false),
-      cameraDistance: choice('display', 'cameraDistance', 28, [24, 28, 32]),
+      cameraDistance: isOld && distance === OLD_DISTANCE ? CAMERA_DISTANCE : distance,
       colorAid: choice('display', 'colorAid', 'off', ['off', 'redGreen', 'blueYellow']),
     },
     motion: {

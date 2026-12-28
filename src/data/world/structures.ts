@@ -96,6 +96,8 @@ export type StructureKind =
   | 'streetStair'
   | 'questBoard'
   | 'siegeCart'
+  // 걷는 땅에 선 나무(wayTrees.ts). 막는 것은 가는 줄기뿐이고, 그림은 풀과 함께 그린다
+  | 'wayTree'
 
 /** 놓인 구조물 하나의 모양. 막는 자리는 `sim/world/collide.ts`의 `collidersOf`가 여기서 구한다 */
 export interface Structure {
@@ -201,6 +203,7 @@ const SIZES = {
   streetMouth: [6, 4.8, 3],
   streetStair: [5, 4.6, 2.4],
   questBoard: [3, 2.8, 0.7],
+  wayTree: [0.5, 5, 0.5],
 } as const
 
 export function moduleAt(kind: keyof typeof SIZES, at: Readonly<Vec2>, facing: number): Structure {

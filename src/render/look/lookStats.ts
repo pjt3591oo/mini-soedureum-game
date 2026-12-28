@@ -122,7 +122,7 @@ export interface GroundStats {
 /** 예고 둘레 이 거리 안은 빛 없는 지면에서 뺀다(m) */
 const TELEGRAPH_MARGIN = 0.3
 
-/** 이 비율만큼 푸르러야 차갑다고 본다. `warmPct`의 문턱 R ≥ 1.1B의 짝이다 */
+/** 빛 밖의 B/R가 빛 안의 이 배는 되어야 불빛보다 차갑다고 본다. 지역마다 바탕색이 달라 푸른지는 따지지 않는다 */
 const COOL = 1.1
 /** 종메 빛의 세기를 재는 고리(m). 타격점 점광(반경 4 m)이 닿지 않는 쪽이 늘 남는 거리다 */
 const BELL_RING = { near: 3, far: 4 }
@@ -181,8 +181,9 @@ export function measureGround(
   const disc: number[] = []
   const ring: number[] = []
   const edge: { r: number; value: number }[] = []
-  let red = 0
-  let blue = 0
+  // 빛 밖과 빛 안의 빨강과 파랑의 합
+  const outer = { red: 0, blue: 0 }
+  const inner = { red: 0, blue: 0 }
   const lumaAt = (from: Float32Array, at: number) =>
     luminance([from[at], from[at + 1], from[at + 2]])
   for (let at = 0; at < out.length; at += 4) {
@@ -190,7 +191,11 @@ export function measureGround(
     const r = Math.hypot(data[at], data[at + 1])
     const shadow = data[at + 2]
     if (r < radius) disc.push(valueAt(out, at))
-    if (r < 0.5 * radius && shadow < 0.5) lit.push(valueAt(out, at))
+    if (r < 0.5 * radius && shadow < 0.5) {
+      lit.push(valueAt(out, at))
+      inner.red += out[at]
+      inner.blue += out[at + 2]
+    }
     if (r > 13 && r > radius + EDGE.outside) continue
     if (telegraphSd(data[at], data[at + 1]) <= TELEGRAPH_MARGIN) continue
     if (
@@ -209,8 +214,8 @@ export function measureGround(
       // V9는 안개를 섞기 전의 값으로 잰다
       unlit.push(valueAt(readable ? clearOut : out, at))
       unlitClear.push(lumaAt(clearHdr, at))
-      red += out[at]
-      blue += out[at + 2]
+      outer.red += out[at]
+      outer.blue += out[at + 2]
     }
   }
   const middle = percentile(ring, 0.5)
@@ -221,7 +226,10 @@ export function measureGround(
     litGroundP95: percentile(disc, 0.95),
     bellRatio: middle === null || base === null ? null : middle / base,
     edgeSharePct: edgeShare(edge, radius),
-    unlitCoolOk: unlit.length === 0 ? null : blue >= COOL * red,
+    unlitCoolOk:
+      unlit.length === 0 || lit.length === 0
+        ? null
+        : outer.blue * inner.red >= COOL * outer.red * inner.blue,
   }
 }
 

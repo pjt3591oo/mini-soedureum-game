@@ -10,10 +10,10 @@
     radial-gradient(ellipse at 30% 20%, rgb(0 0 0 / 25%), rgb(0 0 0 / 62%)) padding-box,
     url("./art/menu.stone.webp") 0 0 / 256px padding-box;
   box-shadow: 0 10px 24px rgb(0 0 0 / 70%);
-  color: #f0e8d8;
+  color: var(--ink-bright);
   text-shadow:
     0 -1px 1px #000,
-    0 1px 0 rgb(255 240 215 / 16%);
+    0 1px 0 color-mix(in srgb, var(--ink-bright) 16%, transparent);
 }
 
 .inscribed .plate-text p {

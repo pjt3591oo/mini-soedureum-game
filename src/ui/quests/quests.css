@@ -17,13 +17,13 @@
 
 .tidy .quest-head h2 {
   margin: 0;
-  color: #ffe9bd;
+  color: var(--ink-bright);
   font-weight: 400;
   font-size: 30px;
 }
 
 .quest-head > p {
-  color: #d8cbb0;
+  color: var(--ink);
 }
 
 .quest-head .purse {
@@ -34,7 +34,7 @@
 }
 
 .quest-head .purse b {
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .quest-head .purse span {
@@ -75,7 +75,7 @@
 
 .papers.none b {
   display: block;
-  color: #ffe9bd;
+  color: var(--ink-bright);
   font-size: 22px;
 }
 
@@ -90,7 +90,12 @@
   border: 14px solid transparent;
   border-image: var(--frame-panel) var(--cut-panel) / 28px / 0 stretch;
   background:
-    linear-gradient(170deg, rgb(214 178 118 / 26%), rgb(70 44 24 / 34%) 60%, rgb(0 0 0 / 40%))
+    linear-gradient(
+      170deg,
+      color-mix(in srgb, var(--bronze-lit) 26%, transparent),
+      color-mix(in srgb, var(--ember-pit) 34%, transparent) 60%,
+      rgb(0 0 0 / 40%)
+    )
     padding-box,
     var(--ground-iron) 0 0 / 256px padding-box;
   box-shadow: 0 8px 16px rgb(0 0 0 / 60%);
@@ -98,16 +103,26 @@
 
 .paper.taken {
   background:
-    linear-gradient(170deg, rgb(110 58 24 / 48%), rgb(38 20 12 / 60%)) padding-box,
+    linear-gradient(
+      170deg,
+      color-mix(in srgb, var(--ember-dark) 48%, transparent),
+      color-mix(in srgb, var(--ember-pit) 60%, transparent)
+    )
+    padding-box,
     var(--ground-iron) 0 0 / 256px padding-box;
 }
 
 .paper.ready {
   border-image-source: var(--frame-panel);
   background:
-    linear-gradient(170deg, rgb(176 124 38 / 55%), rgb(66 36 12 / 65%)) padding-box,
+    linear-gradient(
+      170deg,
+      color-mix(in srgb, var(--bronze) 55%, transparent),
+      color-mix(in srgb, var(--ember-pit) 65%, transparent)
+    )
+    padding-box,
     var(--ground-iron) 0 0 / 256px padding-box;
-  box-shadow: 0 0 18px rgb(255 190 90 / 45%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--gilt) 45%, transparent);
 }
 
 .paper-face {
@@ -136,23 +151,23 @@
   width: 34px;
   height: 34px;
   border-radius: 3px;
-  box-shadow: 0 0 0 1px #08090c;
+  box-shadow: 0 0 0 1px var(--black);
 }
 
 .tidy .paper .kind {
-  color: #d3b98c;
+  color: var(--bronze-lit);
   font-size: 14px;
 }
 
 .tidy .paper h3 {
-  color: #ffe9bd;
+  color: var(--ink-bright);
   font-size: 20px;
   line-height: 1.25;
 }
 
 .tidy .paper .crime {
   margin-top: 6px;
-  color: #ffb79a;
+  color: var(--danger);
   font-size: 15px;
   line-height: 1.35;
 }
@@ -164,7 +179,7 @@
 }
 
 .tidy .paper .term {
-  color: #ffc9a0;
+  color: var(--ember-ink);
   font-size: 15px;
 }
 
@@ -189,7 +204,7 @@
 .pay-brief em {
   display: flex;
   align-items: center;
-  color: #ffd98a;
+  color: var(--gilt);
   font-style: normal;
 }
 
@@ -208,13 +223,13 @@
 .paper-count i {
   display: block;
   height: 100%;
-  background: linear-gradient(#ffe0a0, #ff8a2a 55%, #a8300f);
+  background: linear-gradient(var(--gilt), var(--ember) 55%, var(--ember-low));
   transform: scaleX(var(--fill));
   transform-origin: left;
 }
 
 .paper-count b {
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .tidy .paper > button,
@@ -227,7 +242,7 @@
   padding: 0 8px 1px;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  background: linear-gradient(var(--iron-lit), var(--iron) 55%, var(--iron-dark)) padding-box;
   box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
   font-size: 15px;
 }
@@ -236,14 +251,14 @@
 .tidy .ticket-shop button.spend:hover,
 .tidy .tidy-foot .redraw:hover,
 .tidy .favor-act button:hover {
-  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+  background: linear-gradient(var(--edge), var(--iron-mid) 55%, var(--iron-dark)) padding-box;
 }
 
 .tidy .paper > button.go,
 .tidy .favor-act button.go {
   border-image-source: var(--frame-chosen);
-  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
-  color: #fff3d8;
+  background: linear-gradient(var(--ember-pit), var(--ember-dark) 62%, var(--ember-low)) padding-box;
+  color: var(--ink-bright);
 }
 
 .paper .let-go small {
@@ -282,7 +297,7 @@
   width: 44px;
   height: 44px;
   border-radius: 3px;
-  box-shadow: 0 0 0 1px #08090c;
+  box-shadow: 0 0 0 1px var(--black);
 }
 
 .favors li > .helped {
@@ -320,27 +335,27 @@
 .steps i {
   width: 8px;
   height: 8px;
-  border: 1px solid #8a6f4a;
+  border: 1px solid var(--bronze-low);
   transform: rotate(45deg);
 }
 
 .steps i.on {
-  background: #ffb45c;
+  background: var(--ember-lit);
 }
 
 .tidy .favors .what {
   overflow: hidden;
-  color: #d8cbb0;
+  color: var(--ink);
   font-size: 14px;
   line-height: 1.3;
 }
 
 .favors :is(.offer, .ready) .what {
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .favors .what b {
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .tidy .ticket-shop h4 .art {
@@ -379,14 +394,17 @@
 
 .tidy .prizes button[aria-pressed="true"],
 .tidy .slots button[aria-pressed="true"] {
-  border-color: #ff9a3c;
-  background: linear-gradient(rgb(122 47 16 / 55%), rgb(40 18 8 / 50%));
+  border-color: var(--ember);
+  background: linear-gradient(
+    color-mix(in srgb, var(--ember-dark) 55%, transparent),
+    color-mix(in srgb, var(--ember-pit) 50%, transparent)
+  );
 }
 
 .prizes small {
   display: flex;
   align-items: center;
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .prizes .art {
@@ -488,25 +506,25 @@
 
 .reward-of small {
   display: block;
-  color: #d3b98c;
+  color: var(--bronze-lit);
 }
 
 .reward-of b {
-  color: #ffe9bd;
+  color: var(--ink-bright);
   font-size: 24px;
 }
 
 .reward-of em {
   padding: 2px 12px;
   border-radius: 3px;
-  background: rgb(120 60 20 / 70%);
-  color: #ffd98a;
+  background: color-mix(in srgb, var(--ember-dark) 70%, transparent);
+  color: var(--gilt);
   font-style: normal;
 }
 
 .tidy .reward > h3 {
   margin: 14px 0 12px;
-  color: #f0dfba;
+  color: var(--ink-bright);
   font-size: 20px;
 }
 
@@ -534,7 +552,12 @@
 
 .tidy .rewards button:is(:hover, :focus-visible) {
   background:
-    linear-gradient(160deg, rgb(160 72 24 / 55%), rgb(40 18 8 / 60%)) padding-box,
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--ember-low) 55%, transparent),
+      color-mix(in srgb, var(--ember-pit) 60%, transparent)
+    )
+    padding-box,
     var(--ground-iron) 0 0 / 256px padding-box;
 }
 
@@ -545,7 +568,7 @@
 
 .rewards b {
   margin-bottom: 4px;
-  color: #ffe9bd;
+  color: var(--ink-bright);
   font-size: 20px;
 }
 
@@ -568,7 +591,7 @@
   display: flex;
   align-items: center;
   margin-top: 14px;
-  color: #ffd98a;
+  color: var(--gilt);
   gap: 8px;
 }
 
@@ -583,7 +606,11 @@
   margin: 6px 0;
   padding: 8px 10px;
   border-radius: 4px;
-  background: linear-gradient(100deg, rgb(120 60 26 / 38%), rgb(0 0 0 / 34%) 70%);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--ember-dark) 38%, transparent),
+    rgb(0 0 0 / 34%) 70%
+  );
   box-shadow: var(--sunk);
   gap: 2px 12px;
 }
@@ -612,7 +639,7 @@
 
 .tidy .favor-act .aim b {
   display: block;
-  color: #ffe9bd;
+  color: var(--ink-bright);
 }
 
 .tidy .favor-act .aim p {
@@ -625,7 +652,7 @@
 }
 
 .tidy .favor-act .pay {
-  color: #ffd98a;
+  color: var(--gilt);
   font-size: 14px;
 }
 
@@ -644,7 +671,7 @@
   display: flex;
   align-items: center;
   margin: 4px 0;
-  color: #a8e0c4;
+  color: var(--verdigris-lit);
   gap: 8px;
 }
 
@@ -655,7 +682,7 @@
 
 .tidy .help-got small {
   display: block;
-  color: #93d8bd;
+  color: var(--verdigris-lit);
 }
 
 /* ── 계기 ── */
@@ -673,7 +700,12 @@
   margin: 0;
   padding: 0 10px 0 3px;
   border-radius: 3px;
-  background: linear-gradient(90deg, rgb(10 9 9 / 72%), rgb(10 9 9 / 36%) 80%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--black) 72%, transparent),
+    color-mix(in srgb, var(--black) 36%, transparent) 80%,
+    transparent
+  );
   font-size: 15px;
   gap: 7px;
   line-height: 26px;
@@ -687,19 +719,24 @@
 }
 
 .quest-hud b {
-  color: #ffd98a;
+  color: var(--gilt);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
 
 .pond-hud .quest-hud .ready {
-  background: linear-gradient(90deg, rgb(122 58 16 / 88%), rgb(80 40 14 / 60%) 80%, transparent);
-  color: #ffe9bd;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ember-dark) 88%, transparent),
+    color-mix(in srgb, var(--ember-pit) 60%, transparent) 80%,
+    transparent
+  );
+  color: var(--ink-bright);
 }
 
 .pond-hud .quest-hud .more {
   padding-left: 8px;
-  color: #cfc4ad;
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -707,14 +744,14 @@
   display: grid;
   margin-top: auto;
   padding-top: 5px;
-  border-top: 1px solid rgb(203 182 143 / 28%);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 .pays li {
   display: flex;
   align-items: center;
   height: 22px;
-  color: #ead9b4;
+  color: var(--ink-bright);
   font-size: 15px;
   gap: 4px;
   white-space: nowrap;
@@ -730,7 +767,7 @@
   display: flex;
   align-items: center;
   margin-left: auto;
-  color: #ffd98a;
+  color: var(--gilt);
   font-style: normal;
 }
 

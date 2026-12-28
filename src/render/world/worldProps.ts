@@ -26,6 +26,8 @@ import type { PropStates } from './propStates.ts'
 import { type Props, scaleColumns, toGeometry } from './props.ts'
 import type { StreamedGround, WorldSource } from './streamedGround.ts'
 
+/** 길섶의 나무는 풀과 함께 그린다(flora.ts) */
+const isDrawn = ({ kind }: Pick<Structure, 'kind'>) => kind !== 'wayTree'
 /** 담는 거리와, 다시 담기까지 움직이는 거리(m) */
 const REACH = 40
 const REFILL_AFTER = 8
@@ -64,7 +66,9 @@ export function createWorldProps(
 ): WorldProps {
   const material = createPropMaterial(shared)
   const layers = new Map<string, Layer>()
-  const capacity = mostWithin(structures, (each) => meshKeyOf(each, statesOf(each)[0]))
+  const capacity = mostWithin(structures.filter(isDrawn), (each) =>
+    meshKeyOf(each, statesOf(each)[0]),
+  )
   const makeLayer = (each: Shaped, state: string | undefined): Layer => {
     const key = meshKeyOf(each, state)
     const found = layers.get(key)
@@ -106,6 +110,7 @@ export function createWorldProps(
   for (const [chunk, list] of structuresByChunk(structures)) {
     list.forEach((index, order) => {
       const each = structures[index]
+      if (!isDrawn(each)) return
       const states = statesOf(each)
       const own = new Map(states.map((state) => [state, makeLayer(each, state)]))
       const layer = makeLayer(each, each.state ?? states[0])

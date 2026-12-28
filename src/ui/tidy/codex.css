@@ -11,7 +11,7 @@
 
 /* 못 찾은 것은 그림자다. 바탕이 어두워 가장자리에 옅은 빛을 둔다 */
 .tidy :is(.uniques-by, .codex-sets) .gives span:not(.has) > .art {
-  filter: brightness(0) drop-shadow(0 0 1px #8b93a1) drop-shadow(0 0 1px #5b626e);
+  filter: brightness(0) drop-shadow(0 0 1px var(--edge-lit)) drop-shadow(0 0 1px var(--edge));
 }
 
 .codex-sets {
@@ -45,20 +45,20 @@
 }
 
 .codex-sets b {
-  color: #c9e096;
+  color: var(--moss-lit);
 }
 
 .codex-sets small {
   display: flex;
   align-items: center;
   margin-left: auto;
-  color: #cfc4a8;
+  color: var(--ink);
   gap: 4px;
 }
 
 .codex-sets em {
   margin-left: auto;
-  color: #e8dcc4;
+  color: var(--ink-bright);
   font-style: normal;
 }
 

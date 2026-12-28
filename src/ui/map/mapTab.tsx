@@ -297,7 +297,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       if (!inside({ x, y })) continue
       taken.push({ x, y, width: 24, height: 24 })
       if (!named) continue
-      label(mark.title, '14px "Gowun Batang", serif', 16, '#ffd98a', (half) => [
+      label(mark.title, '14px "Gowun Batang", serif', 16, '#cdb78a', (half) => [
         { x, y: y + 25 },
         { x, y: y - 25 },
         { x: x + 18 + half, y },
@@ -309,7 +309,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       const isChosen = chosen && Math.hypot(chosen.x - x, chosen.y - y) < CHOSEN / 2
       const away = isChosen ? 31 : poi.kind === 'greatBell' ? 30 : 24
       if (!named) continue
-      label(placeName(poi.id), '14px "Gowun Batang", serif', 16, '#e6e1d6', (half) => [
+      label(placeName(poi.id), '14px "Gowun Batang", serif', 16, '#ebe2cf', (half) => [
         { x, y: y + away },
         { x, y: y - away },
         { x: x + away - 8 + half, y },
@@ -323,7 +323,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       drawGate(ink, gatesOpen, x, y, named ? 21 : 17)
       taken.push({ x, y, width: 24, height: 24 })
       if (now.scale > GATE_NAMES_FROM) continue
-      label(say(gate.id), '14px "Gowun Batang", serif', 16, '#ffc9a0', (half) => [
+      label(say(gate.id), '14px "Gowun Batang", serif', 16, '#dba27a', (half) => [
         { x, y: y + 24 },
         { x, y: y - 24 },
         { x: x + 17 + half, y },
@@ -339,7 +339,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
           placeName('region.sunkenStreet'),
           '14px "Gowun Batang", serif',
           16,
-          '#ffc9a0',
+          '#dba27a',
           (half) => [
             { x, y: y + 25 },
             { x, y: y - 25 },
@@ -391,7 +391,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
         ink.moveTo(x + dx * 6, y + dy * 6)
         ink.lineTo(x + dx * 14, y + dy * 14)
       }
-      ink.strokeStyle = '#dce4f0'
+      ink.strokeStyle = '#c3cad0'
       ink.lineWidth = 1.5
       ink.stroke()
     }
@@ -722,7 +722,7 @@ function drawChosen(ink: CanvasRenderingContext2D, x: number, y: number): void {
   ink.lineJoin = 'miter'
   for (const [width, color] of [
     [5, GROUND_INK],
-    [2, '#dce4f0'],
+    [2, '#c3cad0'],
   ] as const) {
     ink.lineWidth = width
     ink.strokeStyle = color

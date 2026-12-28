@@ -42,24 +42,24 @@
   display: grid;
   overflow: hidden;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #08090c;
+  box-shadow: 0 0 0 1px var(--black);
   aspect-ratio: 1;
 }
 
 .foe-list .met {
   box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #6f5a3e;
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--bronze-low);
 }
 
 .foe-list .met.boss-foe {
   box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #c59a4c;
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--bronze-lit);
 }
 
 .tidy .foe-tip h3 {
-  color: #f0d7a4;
+  color: var(--gilt);
   font-size: 24px;
   line-height: 1.2;
 }

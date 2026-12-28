@@ -11,18 +11,18 @@ import type { MapTabProps } from '../tidyTypes.ts'
 import { facingOnMap, type MapView, toScreen, worldTransform } from './mapSpace.ts'
 import { drawArrow, drawGoal } from './mapSymbols.ts'
 
-const GROUND = '#0f1013'
-const LINE = '#8f7449'
+const GROUND = '#0b0a09'
+const LINE = '#8f7850'
 type RoomState = DelveView['rooms'][number]
 /** 방의 상태마다의 바닥과 테 */
 const LOOKS: Readonly<Record<RoomState, readonly [string, string]>> = {
-  shut: ['#1b1c21', 'rgb(143 116 73 / 45%)'],
-  open: ['#2c3546', '#dce4f0'],
-  fight: ['#5a2412', '#ffb45c'],
-  done: ['#4a3b22', '#c59a4c'],
+  shut: ['#191816', 'rgb(143 120 80 / 45%)'],
+  open: ['#2c2a27', '#c3cad0'],
+  fight: ['#4f2b18', '#d9935a'],
+  done: ['#2a2318', '#b59b6c'],
 }
-const DOOR_OPEN = '#dce4f0'
-const DOOR_SHUT = '#a8432a'
+const DOOR_OPEN = '#c3cad0'
+const DOOR_SHUT = '#8a4a26'
 const SOLIDS: Readonly<Record<string, number>> = {
   ...{ castPillar: 0.7, crucible: 1.2, meltVat: 2.5, moldRow: 1.5, chainHoist: 1.4 },
 }
@@ -67,7 +67,7 @@ export function paintDelve(
   ink.lineCap = 'butt'
   map.passages.forEach(({ x, z, halfX, halfZ }, i) => {
     const isKnown = rooms[i] === 'done'
-    ink.fillStyle = isKnown ? '#3a3021' : '#191a1e'
+    ink.fillStyle = isKnown ? '#2a2318' : '#121110'
     ink.fillRect(x - halfX, z - halfZ, halfX * 2, halfZ * 2)
     ink.strokeStyle = isKnown ? LINE : 'rgb(143 116 73 / 40%)'
     ink.lineWidth = 1.2 * px
@@ -133,7 +133,7 @@ export function paintDelveMarks(
   const last = delve.map.rooms[delve.map.rooms.length - 1]
   if (!delve.won) {
     const { x, y } = toScreen(view, last)
-    diamond(x, y, size * 0.62, '#ff9a3c')
+    diamond(x, y, size * 0.62, '#c8743a')
     diamond(x, y, size * 0.26, GROUND)
   }
   for (const exit of delve.exits) {
@@ -146,12 +146,12 @@ export function paintDelveMarks(
     ink.lineWidth = 2
     ink.fillStyle = GROUND
     ink.fill()
-    ink.strokeStyle = '#b5e6d2'
+    ink.strokeStyle = '#a5c4b6'
     ink.stroke()
   }
   for (const chest of delve.chests) {
     const { x, y } = toScreen(view, chest)
-    ink.fillStyle = chest.open ? '#6f5a3e' : '#ffd98a'
+    ink.fillStyle = chest.open ? '#5f4f35' : '#cdb78a'
     ink.strokeStyle = GROUND
     ink.lineWidth = 2
     ink.beginPath()

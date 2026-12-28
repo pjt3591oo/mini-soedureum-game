@@ -31,9 +31,9 @@
 
 .map-sheet {
   position: relative;
-  border: 9px solid #07080a;
+  border: 9px solid var(--black);
   box-sizing: border-box;
-  background: #0d1017;
+  background: var(--black);
   box-shadow: 0 8px 16px rgb(0 0 0 / 60%);
 }
 
@@ -62,7 +62,7 @@
   padding: 2px 14px 3px;
   border: 6px solid transparent;
   border-image: var(--frame-hud) var(--cut-hud) / 13px / 0 stretch;
-  background: linear-gradient(#2b3038, #14171b) padding-box;
+  background: linear-gradient(var(--iron), var(--iron-deep)) padding-box;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -92,7 +92,7 @@
 .map-tab .map-face:focus-visible::after {
   position: absolute;
   inset: 0;
-  border: 3px solid #ffb45c;
+  border: 3px solid var(--ember-lit);
   content: "";
   pointer-events: none;
 }
@@ -110,7 +110,7 @@
   box-sizing: border-box;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  background: linear-gradient(var(--iron-lit), var(--iron) 55%, var(--iron-dark)) padding-box;
   box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
   color: var(--ink);
   font: inherit;
@@ -125,20 +125,20 @@
 
 .map-tab button:hover {
   border-image-source: var(--frame-button-lit);
-  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+  background: linear-gradient(var(--edge), var(--iron-mid) 55%, var(--iron-dark)) padding-box;
 }
 
 .map-tab button:focus {
-  outline: 2px solid #ffd9a0;
+  outline: 2px solid var(--ember-ink);
   outline-offset: 0;
 }
 
 .map-tab button[aria-disabled="true"] {
   border-image: none;
-  outline: 1px dashed rgb(167 159 144 / 50%);
+  outline: 1px dashed color-mix(in srgb, var(--ink-dim) 50%, transparent);
   outline-offset: -5px;
-  background: rgb(9 11 14 / 70%) padding-box;
-  color: #9a9387;
+  background: color-mix(in srgb, var(--black) 70%, transparent) padding-box;
+  color: var(--ink-dim);
   cursor: default;
 }
 
@@ -234,12 +234,12 @@
   height: 40px;
   padding: 3px;
   border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%) padding-box;
+  background: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%) padding-box;
 }
 
 .map-tab .map-kinds .chosen {
   border-image-source: var(--frame-chosen);
-  box-shadow: 0 0 12px rgb(255 138 42 / 50%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 50%, transparent);
 }
 
 /* 고른 것의 왼쪽 위에 물린 쐐기. 색을 못 가려도 보인다 */
@@ -249,7 +249,7 @@
   left: 0;
   width: 10px;
   height: 10px;
-  background: #ffe9bd;
+  background: var(--ink-bright);
   clip-path: polygon(0 0, 100% 0, 0 100%);
   content: "";
 }
@@ -279,7 +279,7 @@
 .map-legend .map-glyph {
   width: 20px;
   height: 20px;
-  color: #6fb5a8;
+  color: var(--verdigris);
 }
 
 .map-legend .land {
@@ -290,39 +290,39 @@
 
 .land.runner {
   height: 7px;
-  border: solid #a88a5a;
+  border: solid var(--bronze);
   border-width: 1.5px 0;
-  background: #6d6c66;
+  background: var(--edge);
 }
 
 .land.ring {
   height: 7px;
-  border: solid #a88a5a;
+  border: solid var(--bronze);
   border-width: 1.5px 0;
 }
 
 .land.side {
   height: 2px;
-  background: #a88a5a;
+  background: var(--bronze);
 }
 
 .land.bright {
-  background: rgb(217 176 140 / 32%);
+  background: color-mix(in srgb, var(--bronze-lit) 32%, transparent);
 }
 
 .land.bank {
-  background: repeating-linear-gradient(45deg, #8d939c 0 1px, #3a404c 1px 5px);
+  background: repeating-linear-gradient(45deg, var(--edge-lit) 0 1px, var(--iron-mid) 1px 5px);
 }
 
 .land.wind {
-  border: 2px dotted #6fb5a8;
+  border: 2px dotted var(--verdigris);
 }
 
 .land.goal {
   width: 13px;
   height: 13px;
   margin: 0 3px;
-  border: 2px solid #ffe9bd;
+  border: 2px solid var(--ink-bright);
   transform: rotate(45deg) scale(0.8);
 }
 
@@ -341,7 +341,7 @@
   position: relative;
   width: var(--side);
   height: var(--side);
-  background: #0d1017;
+  background: var(--black);
   box-shadow: 0 8px 18px rgb(0 0 0 / 60%);
 }
 
@@ -358,7 +358,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: #0d1017;
+  background: var(--black);
   opacity: 0.92;
 }
 
@@ -397,12 +397,12 @@
 
 /* 마을 사람 */
 .map-legend .folk .map-glyph {
-  color: #ffd58a;
+  color: var(--gilt);
 }
 
 /* biome-ignore lint/style/noDescendingSpecificity: 마을 사람 기호의 크기와 색만 덮는다 */
 .map-folk .map-glyph {
-  color: #ffd58a;
+  color: var(--gilt);
 }
 
 .tidy .map-folk {
@@ -437,16 +437,16 @@
   width: 58px;
   height: 58px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #08090c;
+  box-shadow: 0 0 0 1px var(--black);
 }
 
 .delve-now .cond b {
   display: block;
-  color: #ffbfa2;
+  color: var(--danger);
 }
 
 .delve-now .cond.help b {
-  color: #b5e6d2;
+  color: var(--verdigris-lit);
 }
 
 .delve-now .map-travel {

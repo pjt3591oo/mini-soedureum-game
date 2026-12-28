@@ -338,9 +338,9 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
   },
 }
 
-export const GROUND_INK = '#0d1017'
-const WARM_INK = '#d9b08c'
-const TEXT_INK = '#e6e1d6'
+export const GROUND_INK = '#060605'
+const WARM_INK = '#b59b6c'
+const TEXT_INK = '#ebe2cf'
 
 interface DrawOptions {
   size: number
@@ -410,7 +410,7 @@ export function drawPoi(
   y: number,
   size: number,
 ): void {
-  const color = rung ? WARM_INK : done ? '#5fa396' : '#6fb5a8'
+  const color = rung ? WARM_INK : done ? '#6f9e92' : '#6f9e92'
   const full = kind === 'greatBell' ? size * 1.6 : size
   if (rung) {
     ink.beginPath()
@@ -458,7 +458,7 @@ const GATE: Shape = {
     ],
   ],
 }
-const GATE_INK = '#ff9a5c'
+const GATE_INK = '#c8743a'
 export const drawGate = (
   ink: CanvasRenderingContext2D,
   open: boolean,
@@ -526,7 +526,7 @@ const QUESTS: Readonly<Record<'bounty' | 'quest' | 'favor', Shape>> = {
     ],
   },
 }
-const QUEST_INK = { bounty: '#ff7a5c', quest: '#ffcf70', favor: '#a8e0c4' } as const
+const QUEST_INK = { bounty: '#c8743a', quest: '#cdb78a', favor: '#a5c4b6' } as const
 /** `radius`(px)가 있으면 그 둘레를 점선으로 두른다 */
 export function drawQuest(
   ink: CanvasRenderingContext2D,
@@ -553,7 +553,7 @@ export function drawQuest(
 }
 
 /** 마을 사람. 종과 갈리게 늘 채우고 밝은 황동색이다 */
-const FOLK_INK = '#ffd58a'
+const FOLK_INK = '#cdb78a'
 export const drawFolk = (
   ink: CanvasRenderingContext2D,
   id: NpcId,
@@ -568,8 +568,8 @@ export const drawFolk = (
 /** 지금 할 일. 속이 빈 마름모에 점. 길 위에서도 눈에 띄게 달빛색이다 */
 export function drawGoal(ink: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   const shape: Shape = { outline: around(4, 0.5) }
-  drawShape(ink, shape, x, y, { size, filled: false, ink: '#dce4f0', weight: 2 })
-  drawShape(ink, shape, x, y, { size: size * 0.36, filled: true, ink: '#dce4f0', weight: 1 })
+  drawShape(ink, shape, x, y, { size, filled: false, ink: '#c3cad0', weight: 2 })
+  drawShape(ink, shape, x, y, { size: size * 0.36, filled: true, ink: '#c3cad0', weight: 1 })
 }
 
 /** 나, 또는 화면 밖의 할 일이 있는 쪽. 뾰족한 쪽이 `angle`(0이 위, 시계 방향)이다 */

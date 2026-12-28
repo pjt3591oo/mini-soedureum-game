@@ -40,14 +40,34 @@ export const wallBetween = (
   radius: number = SIGHT.near,
 ): boolean => castWalls(world, from.x, from.z, to.x - from.x, to.z - from.z, radius) < 1
 
-/** 플레이어를 원점으로 한 화면 안쪽 직사각형(01의 4.6절). 카메라를 보지 않는다 */
-export function insideFrame(player: Readonly<Vec2>, at: Readonly<Vec2>): boolean {
+/** 플레이어를 원점으로 한 직사각형(m) */
+interface FrameBox {
+  readonly side: number
+  readonly up: number
+  readonly down: number
+}
+/** 기본 카메라(20 m)로 보이는 자리. 여기서만 공격을 시작한다 */
+const SEEN: FrameBox = { side: 10, up: 11, down: 6.5 }
+/** 카메라를 멀리 두면(28 m) 보이는 자리. 여기서는 적을 치우거나 옮기지 않는다 */
+const WIDE: FrameBox = { side: 13, up: 12, down: 8 }
+
+function insideBox(
+  player: Readonly<Vec2>,
+  at: Readonly<Vec2>,
+  { side, up, down }: FrameBox,
+): boolean {
   const dx = at.x - player.x
   const dz = at.z - player.z
-  const right = (dx + dz) * Math.SQRT1_2
-  const up = (dx - dz) * Math.SQRT1_2
-  return Math.abs(right) <= 13 && up >= -8 && up <= 12
+  const across = (dx + dz) * Math.SQRT1_2
+  const ahead = (dx - dz) * Math.SQRT1_2
+  return Math.abs(across) <= side && ahead >= -down && ahead <= up
 }
+/** 화면 안쪽(01의 4.6절). 카메라를 보지 않는다 */
+export const insideFrame = (player: Readonly<Vec2>, at: Readonly<Vec2>): boolean =>
+  insideBox(player, at, SEEN)
+/** 넓은 화면 안쪽. 무리를 재우고 막힌 적을 옮기는 일과 지점의 발견이 쓴다 */
+export const insideWideFrame = (player: Readonly<Vec2>, at: Readonly<Vec2>): boolean =>
+  insideBox(player, at, WIDE)
 
 const options: AttackDef[] = []
 

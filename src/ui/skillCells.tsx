@@ -36,14 +36,22 @@ const skillOf = (growth: GrowthHud | undefined, slot: number) =>
 
 function Skill({ hud, labels, growth, slot }: Props & { slot: number }) {
   const { id, left, left01 } = hud.skills[slot]
-  if (id.value === null) return null
+  // 아직 없는 칸은 빈 홈이다
+  if (id.value === null) {
+    return (
+      <div class="slot-cell skill vacant">
+        <div class="cut" />
+        <kbd>{labels[`skill${slot}`]}</kbd>
+      </div>
+    )
+  }
   const again = readAgain(growth?.again.value ?? '')
   const turn = again?.skill === id.value ? again : null
   const ready = turn !== null || left.value === 0
   const grown = skillOf(growth, slot)
   return (
     <div
-      class={`skill${ready ? ' ready' : ''}${turn ? ' again' : ''}`}
+      class={`slot-cell skill${ready ? ' ready' : ''}${turn ? ' again' : ''}`}
       style={{ '--fill': turn ? turn.share : left01.value }}
     >
       <div class="cut">

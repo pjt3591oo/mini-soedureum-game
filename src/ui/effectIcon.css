@@ -1,5 +1,5 @@
 .effect {
-  --edge: #c9c2b2;
+  --edge: var(--ink);
   --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   --inner: var(--shape);
 
@@ -11,7 +11,7 @@
   height: 28px;
   background: var(--edge);
   clip-path: var(--shape);
-  color: #e6e1d6;
+  color: var(--ink-bright);
   isolation: isolate;
   place-items: center;
 }
@@ -20,14 +20,14 @@
   position: absolute;
   inset: 1.5px;
   z-index: -2;
-  background: #1b1e24;
+  background: var(--iron-dark);
   clip-path: var(--inner);
   content: "";
 }
 
 /* 해로운 것. 모양과 선의 색이 함께 다르다 */
 .effect.harmful {
-  --edge: #d9b08c;
+  --edge: var(--bronze-lit);
   --shape: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
 
   height: 32px;
@@ -39,8 +39,11 @@
   inset: 1.5px;
   z-index: -1;
   background:
-    linear-gradient(rgb(230 225 214 / 24%), rgb(230 225 214 / 24%)) 0 100% / 100%
-    calc(var(--fill) * 100%) no-repeat;
+    linear-gradient(
+      color-mix(in srgb, var(--ink-bright) 24%, transparent),
+      color-mix(in srgb, var(--ink-bright) 24%, transparent)
+    )
+    0 100% / 100% calc(var(--fill) * 100%) no-repeat;
   clip-path: var(--inner);
   transition: opacity 0.6s linear;
 }
@@ -71,8 +74,11 @@
 .effect .fill:has(+ .art) {
   z-index: 1;
   background:
-    linear-gradient(rgb(8 9 12 / 48%), rgb(8 9 12 / 48%)) 0 0 / 100% calc((1 - var(--fill)) * 100%)
-    no-repeat;
+    linear-gradient(
+      color-mix(in srgb, var(--black) 48%, transparent),
+      color-mix(in srgb, var(--black) 48%, transparent)
+    )
+    0 0 / 100% calc((1 - var(--fill)) * 100%) no-repeat;
 }
 
 .effect.fading .fill:has(+ .art) {
@@ -100,6 +106,6 @@
 .effect u i {
   width: 3px;
   height: 3px;
-  background: #e6e1d6;
-  box-shadow: 0 0 0 1px #0d1017;
+  background: var(--ink-bright);
+  box-shadow: 0 0 0 1px var(--black);
 }

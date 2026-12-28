@@ -18,12 +18,12 @@ import {
 } from './mapSymbols.ts'
 import { questMarks } from './questMarks.ts'
 
-const GROUND = '#0f0d0c'
+const GROUND = '#0b0a09'
 const FLOOR: Readonly<Record<StreetLook, string>> = {
-  ...{ road: '#4a4038', lane: '#3b332d', plaza: '#57493b' },
-  ...{ canal: '#2b3438', court: '#463a30', belfry: '#5e452f' },
+  ...{ road: '#38342f', lane: '#2b2825', plaza: '#4b4337' },
+  ...{ canal: '#273034', court: '#3a332b', belfry: '#574534' },
 }
-const EDGE = '#8f7449'
+const EDGE = '#8f7850'
 
 /** 바닥만 그린다. 뒤이어 `setTransform(ratio…)`로 되돌려 기호를 얹는다 */
 export function paintStreet(
@@ -99,13 +99,13 @@ export function paintStreetMarks(
   ink.lineWidth = 2
   ink.fillStyle = GROUND
   ink.fill()
-  ink.strokeStyle = '#b5e6d2'
+  ink.strokeStyle = '#a5c4b6'
   ink.stroke()
   map.chests.forEach((chest, i) => {
     const isOpen = chests[i]
     if (!isOpen && Math.hypot(chest.x - from.x, chest.z - from.z) > CHEST_SEEN) return
     const { x, y } = toScreen(view, chest)
-    ink.fillStyle = isOpen ? '#6f5a3e' : '#ffd98a'
+    ink.fillStyle = isOpen ? '#5f4f35' : '#cdb78a'
     ink.strokeStyle = GROUND
     ink.lineWidth = 2
     ink.beginPath()
@@ -218,9 +218,9 @@ const glyph = (id: SymbolId) => {
 }
 /** 지도에 찍는 것과 같은 모양 */
 const LEGEND = [
-  ['street.legend.bell', '#d9b08c', glyph('sideBell')],
-  ['street.legend.chest', '#ffd98a', 'M7 11H41V37H7Z'],
-  ['street.legend.plate', '#6fb5a8', glyph('inscription')],
-  ['street.legend.exit', '#b5e6d2', 'M6 44V24A18 18 0 0 1 42 24V44Z'],
-  ['street.legend.yard', '#ff9a5c', glyph('foremanYard')],
+  ['street.legend.bell', '#b59b6c', glyph('sideBell')],
+  ['street.legend.chest', '#cdb78a', 'M7 11H41V37H7Z'],
+  ['street.legend.plate', '#6f9e92', glyph('inscription')],
+  ['street.legend.exit', '#a5c4b6', 'M6 44V24A18 18 0 0 1 42 24V44Z'],
+  ['street.legend.yard', '#c8743a', glyph('foremanYard')],
 ] as const satisfies readonly (readonly [PondKey, string, string])[]

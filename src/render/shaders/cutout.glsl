@@ -5,12 +5,12 @@ uniform vec4 uOutput;
 // 돌이 줄어들기 시작해서 사라질 때까지의 폭
 const float CUT_FADE = 0.07;
 
-// 구멍의 가운데 0, 바깥 1. 80~120 px(1080p 기준)에 걸쳐 닫힌다. `at`은 출력 px다.
+// 구멍의 가운데 0, 바깥 1. 28 m에서 80~120 px(1080p 기준)에 걸쳐 닫히고, 카메라가 다가가면 몸과 함께 커진다. `at`은 출력 px다.
 // 구멍보다 위는 끝까지 함께 비운다. 아래가 사라진 돌이 허공에 남지 않는다
 float holeEdge(vec4 hole, vec2 at) {
   vec2 d = at - hole.xy;
   d.y = min(d.y, 0.0);
-  return smoothstep(80.0, 120.0, length(d) * 1080.0 / uOutput.y);
+  return smoothstep(80.0, 120.0, length(d) * (1080.0 / uOutput.y) * (hole.z / 28.0));
 }
 
 // 벽에 붙은 결 0~1. 돌로 나뉘지 않는 기둥과 종은 이 결을 따라 부서진다

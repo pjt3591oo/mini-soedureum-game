@@ -38,12 +38,12 @@
 }
 
 .where em {
-  color: #ffd9a0;
+  color: var(--ember-ink);
 }
 
 :is(.menu, .goals-pane) .where button[aria-pressed="true"] {
   border-image-source: var(--frame-chosen);
-  background: linear-gradient(#59606c, #2f343d 55%, #1d2126) padding-box;
+  background: linear-gradient(var(--edge), var(--iron) 55%, var(--iron-dark)) padding-box;
 }
 
 .where button[aria-pressed="true"]::before {
@@ -51,15 +51,15 @@
   top: 0;
   left: 0;
   border: 7px solid transparent;
-  border-top-color: #ffd9a0;
-  border-left-color: #ffd9a0;
+  border-top-color: var(--ember-ink);
+  border-left-color: var(--ember-ink);
   content: "";
 }
 
 :is(.menu, .goals-pane) .where button[aria-disabled="true"] {
-  outline: 1px dashed rgb(236 229 214 / 45%);
+  outline: 1px dashed color-mix(in srgb, var(--ink-bright) 45%, transparent);
   outline-offset: -7px;
-  background: #101216 padding-box;
+  background: var(--iron-deep) padding-box;
   color: var(--ink-dim);
   cursor: default;
 }

@@ -55,6 +55,8 @@ export interface WorldLayout extends WorldDef {
   handPacks?: readonly HandPackDef[]
   /** 흩뿌린 소품을 두지 않는 빈터. 싸울 자리다 */
   glades?: readonly (Vec2 & { radius: number })[]
+  /** 걷는 땅에 손으로 세운 나무. 다른 소품을 다 놓은 뒤에 세워 앞의 자리를 밀지 않는다 */
+  trees?: readonly Structure[]
   /** F로 쓰는 것 */
   usables?: readonly UsableDef[]
   /** 되울림 2단계부터 새 보스가 서는 빈터. 이야기의 지도와 셈에 들지 않도록 `pois`와 따로 둔다 */

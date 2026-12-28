@@ -224,14 +224,23 @@ function routeTo(at: Readonly<Vec2>) {
   return route
 }
 
-/** 그 자리로 걷는 쪽. 화면의 각도(15° 단위, 오른쪽이 0이고 시계 방향)와 걸을 거리(5 m 단위)다 */
+/**
+ * 화살표의 눈금을 끊는 비. 길(roads, GOAL_PATHS)을 이 눈금으로 걸어 보며 맞췄다(tools/checks/goalWay.test.ts).
+ * 카메라의 각을 따라 바꾸면 비스듬한 길에서 벽과 물에 걸린다
+ */
+export const WAY_FLAT = 0.788
+const WAY_STEP = Math.PI / 12
+
+/** 그 자리로 걷는 쪽. 화면의 각도(스물네 눈금, 오른쪽이 0이고 시계 방향)와 걸을 거리(5 m 단위)다 */
 export function wayTo(at: Readonly<Vec2>, player: Readonly<Vec2>): string {
   if (Math.hypot(at.x - player.x, at.z - player.z) < GOAL_SEEN) return ''
   const { toward, left } = routeTo(at)(player)
   const [dx, dz] = [toward.x - player.x, toward.z - player.z]
+  const step = Math.round(Math.atan2((dz - dx) * WAY_FLAT, dx + dz) / WAY_STEP) * WAY_STEP
   // 위아래는 내려다보는 각만큼 눌려 보인다
-  const angle = Math.atan2((dz - dx) * Math.sin(CAMERA.pitch), dx + dz)
-  return `${Math.round((angle * 12) / Math.PI) * 15}:${Math.round(left / 5) * 5}`
+  const seen = Math.sin(CAMERA.pitch) / WAY_FLAT
+  const angle = Math.atan2(Math.sin(step) * seen, Math.cos(step))
+  return `${Math.round((angle * 180) / Math.PI)}:${Math.round(left / 5) * 5}`
 }
 
 /** 할 일이 있는 자리. 큰 지도가 찍는다 */

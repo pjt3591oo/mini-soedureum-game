@@ -39,7 +39,7 @@ export function EffectsRow({ hud }: Layer) {
   )
 }
 
-/** 생명 막대 위쪽의 선 */
+/** 생명 그릇의 전에 덧대는 띠 */
 export function Barrier({ hud }: Layer) {
   const share = hud.barrier01.value
   return share > 0 ? <b class="barrier" style={{ '--fill': share }} /> : null
@@ -48,8 +48,8 @@ export function Barrier({ hud }: Layer) {
 export function QuickRow({ hud, labels }: Layer & { labels: KeyLabels }) {
   const packed = hud.quick.value
   const [row, over] = useOverCell('.quick')
-  if (packed === null) return null
-  const slots = readQuick(packed)
+  // 아직 열리지 않았으면 빈 홈만 둔다. 열릴 때 조작부의 너비가 바뀌지 않는다
+  const slots = packed === null ? [null, null, null, null] : readQuick(packed)
   const told = slots[over]
   return (
     <div ref={row} class="quick-row" style={{ '--fill': hud.goodCooldown01.value }}>
@@ -65,28 +65,32 @@ export function QuickRow({ hud, labels }: Layer & { labels: KeyLabels }) {
         </div>
       )}
       {slots.map((slot, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: 칸은 자리가 곧 이름이다
-        <div key={i} class={slot && slot.count > 0 ? 'quick' : 'quick empty'}>
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: 칸은 자리가 곧 이름이다
+          key={i}
+          class={`slot-cell quick${slot ? (slot.count > 0 ? '' : ' empty') : ' vacant'}`}
+        >
           <div class="cut">
             {slot && GOOD_GLYPHS[slot.good]()}
             {slot && <i class="shade" />}
           </div>
-          {slot && <small>{slot.count}</small>}
+          {slot && <b class="count">{slot.count}</b>}
           <kbd>{labels[`quick${i}`]}</kbd>
-          {slot && <em>{say(`${slot.good}.short`)}</em>}
+          {slot && <small>{say(`cell.${slot.good}`)}</small>}
         </div>
       ))}
     </div>
   )
 }
 
-/** `under`가 있으면 그 계기의 아래에 그림만 놓는다. 정예와 도편수의 계기가 이미 이름을 적었다 */
-export function FoeStatus({ hud, under }: Layer & { under: 'elite' | 'boss' | null }) {
+/** 걸린 상태의 그림. 이름은 위의 막대가 적는다. 막대가 다른 적의 것이면 이름도 함께 적는다 */
+export function FoeStatus({ hud, named }: Layer & { named: boolean }) {
   const foe = readFoe(hud.foe.value)
+  if (!foe) return null
   return (
-    <div class={`foe-status${foe ? ' shown' : ''}${under ? ` under-${under}` : ''}`}>
-      {foe && !under && <p>{sayIfAny(foe.enemy)}</p>}
-      {foe?.effects.map(({ id, stacks }) => (
+    <div class="foe-status">
+      {!named && <p>{sayIfAny(foe.enemy)}</p>}
+      {foe.effects.map(({ id, stacks }) => (
         <span key={id} title={say(id as 'mark.cracked')}>
           {FOE_GLYPHS[id]?.()}
           {stacks > 1 && <small>{stacks}</small>}

@@ -22,10 +22,10 @@ function groundValue(over: Partial<FrameTarget>): number {
 
 describe('화면 값', () => {
   test.each([
-    [3, 26, 29],
-    [2, 29, 32],
-    [1, 32, 35],
-    [0, 35, 38],
+    [3, 42, 46],
+    [2, 46, 50],
+    [1, 49, 53],
+    [0, 52, 56],
   ] as const)('그을음 단 %i의 빛 없는 지면은 %i / %i이다(05의 9.1절)', (sootStage, dark, lit) => {
     expect(Math.abs(groundValue({ sootStage }) - dark)).toBeLessThanOrEqual(1)
     expect(Math.abs(groundValue({ sootStage, restored: true }) - lit)).toBeLessThanOrEqual(1)
@@ -82,10 +82,10 @@ describe('화면 값', () => {
     smooth.update(target({}), 0, false)
     smooth.update(target({ sootStage: 2 }), 2, false)
     const middle = smooth.fogStart
-    expect(middle).toBeCloseTo(8, 5)
+    expect(middle).toBeCloseTo(6, 5)
     smooth.update(target({}), 2, false)
     expect(smooth.fogStart).toBeCloseTo(middle, 5)
     smooth.update(target({}), 6, false)
-    expect(smooth.fogStart).toBeCloseTo(7, 5)
+    expect(smooth.fogStart).toBeCloseTo(5, 5)
   })
 })

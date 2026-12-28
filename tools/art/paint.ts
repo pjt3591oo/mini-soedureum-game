@@ -80,6 +80,8 @@ export const HEATS = {
   violet: ['#fff0ff', '#b98ae0', '#4b2f86'],
   straw: ['#fffbe0', '#e8c25a', '#8a5a14'],
   red: ['#ffb27a', '#e8401c', '#6d0c06'],
+  /** 생명. 열의 주황과 갈리게 차고 깊다 */
+  blood: ['#d98a90', '#9c1a2c', '#2b060d'],
   // 벼림빛(icons/goals.ts)
   verdigris: ['#dcfff4', '#4fa58c', '#17564a'],
   moonSilver: ['#ffffff', '#c3ccd8', '#5b6677'],

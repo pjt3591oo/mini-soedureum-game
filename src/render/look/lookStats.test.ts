@@ -71,7 +71,7 @@ test('지면의 통계는 자리와 그림자와 예고로 화소를 고른다',
   })
   const gray = (values: number[]) => values.flatMap((v) => [v, v, v, 1])
   const out = Uint8Array.from(gray([70, 60, 26, 90, 24, 200, 200, 200]))
-  // 빛 없는 지면은 푸르다
+  // 빛 없는 지면은 빛 안보다 차다
   out[4 * 4 + 2] = 40
   const stats = measureGround(
     {
@@ -95,24 +95,26 @@ test('지면의 통계는 자리와 그림자와 예고로 화소를 고른다',
   expect(stats.unlitCoolOk).toBe(true)
 })
 
-test('푸른 기가 10%에 못 미치는 바탕은 차갑지 않다', () => {
-  const cool = (blue: number) =>
+test('빛 밖의 지면이 빛 안보다 10% 넘게 차가워야 한다. 바탕이 무채색이거나 갈색이어도 된다', () => {
+  const cool = (outside: number[], inside: number[]) =>
     measureGround(
       {
-        out: Uint8Array.from([30, 30, blue, 255]),
-        clearOut: Uint8Array.from([30, 30, blue, 255]),
-        hdr: new Float32Array(4),
-        clearHdr: new Float32Array(4),
-        ids: Uint8Array.from([CLASS.walkable, 0, 0, 0]),
-        data: Float32Array.from([8, 0, 0, 1]),
+        out: Uint8Array.from([...outside, 255, ...inside, 255]),
+        clearOut: Uint8Array.from([...outside, 255, ...inside, 255]),
+        hdr: new Float32Array(8),
+        clearHdr: new Float32Array(8),
+        ids: Uint8Array.from([CLASS.walkable, 0, 0, 0, CLASS.walkable, 0, 0, 0]),
+        data: Float32Array.from([8, 0, 0, 1, 1, 0, 0, 1]),
       },
       6,
       () => 5,
       () => false,
       false,
     ).unlitCoolOk
-  expect(cool(32)).toBe(false)
-  expect(cool(33)).toBe(true)
+  expect(cool([30, 30, 30], [110, 100, 100])).toBe(true)
+  expect(cool([30, 30, 30], [109, 100, 100])).toBe(false)
+  expect(cool([60, 50, 40], [100, 80, 60])).toBe(true)
+  expect(cool([60, 50, 40], [60, 50, 40])).toBe(false)
 })
 
 describe('빛의 가장자리', () => {

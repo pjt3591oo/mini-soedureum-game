@@ -5,7 +5,7 @@ body {
   overflow: hidden;
   /* 두 손가락 밀기로 뒤로 가지 않게 한다 */
   overscroll-behavior: none;
-  background: #0d1017;
+  background: var(--black);
 }
 
 #game {
@@ -21,7 +21,7 @@ body {
 #ui {
   position: fixed;
   inset: 0;
-  color: #e6e1d6;
+  color: var(--ink-bright);
   font-family: "Gowun Batang", serif;
   /* 화면을 연 것만 마우스를 받는다. 계기 위의 클릭은 캔버스로 간다 */
   pointer-events: none;
@@ -34,7 +34,7 @@ body {
   padding: 40px;
   box-sizing: border-box;
   place-content: center;
-  background: #0d1017;
+  background: var(--black);
 }
 
 .error h1 {

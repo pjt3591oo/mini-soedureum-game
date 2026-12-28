@@ -39,7 +39,7 @@
 | T-14 | 충돌 | 2.5D. 개체는 원, 정적 장애물은 원·축정렬 박스·방향 박스. 균일 격자 공간 해시(셀 2 m). 높이는 높이맵에서 읽고 판정에는 쓰지 않는다. 물리 엔진 없음 | 고정 쿼터뷰 전투에 충분하다 |
 | T-15 | 길찾기 | 1 m 보행 격자. 추적은 플레이어 중심 흐름장(48×48 m 창, **15틱마다 갱신**) + 분리 조향. 귀환·순찰은 직선+장애물 회피. 내비메시 없음 | 적이 많아도 싸고 결정적이다 |
 | T-16 | 월드 데이터 | 1,024×1,024 m, 64 m 청크 16×16. 손으로 정한 거시 구조(`WorldDef`: 지역 마스크, 도로 그래프, POI 앵커, 관문, 둑, 구역) + 고정 시드 절차 디테일. **월드 시드는 빌드 상수**다. sim용 데이터(높이, 보행 격자, 충돌체, 생성점, POI)는 시작할 때 월드 전체를 한 번에 만든다 `[가설·M2 실측: 1초 안팎]`. render용 메시와 구이만 Web Worker에서 스트리밍한다 | 월드 검증기와 봇이 Worker 없는 Node에서 같은 함수를 쓴다. Worker 도착 시점이 sim 결과를 바꾸지 않는다 |
-| T-17 | 스트리밍(render) | 플레이어 주변 3×3 청크 활성(192×192 m), 진행 방향 선행 생성, 5×5 밖은 해제, 결과는 LRU 캐시(상한 49청크 `[가설·M2]`). 페이드 연출 없음: 새 청크는 64 m 이상 밖에서 생기고 가장 먼 가시 지면 모서리는 20.7 m, 카메라 거리 32 m에서 23.7 m다 `[계산]`. 로딩 화면은 시작과 순간 이동 때만 | 256청크를 모두 캐시하면 메모리가 과하다 |
+| T-17 | 스트리밍(render) | 플레이어 주변 3×3 청크 활성(192×192 m), 진행 방향 선행 생성, 5×5 밖은 해제, 결과는 LRU 캐시(상한 49청크 `[가설·M2]`). 페이드 연출 없음: 새 청크는 64 m 이상 밖에서 생기고 가장 먼 가시 지면 모서리는 16.3 m, 카메라 거리 32 m에서 26.1 m다 `[계산]`. 로딩 화면은 시작과 순간 이동 때만 | 256청크를 모두 캐시하면 메모리가 과하다 |
 | T-18 | 실내 | 지붕 있는 실내, 층 겹침, 점프, 수영, 탈것 없음. 폐허는 지붕이 무너진 것으로 통일하고 "굴"은 지붕 없는 구덩이·협곡으로 만든다. 종의 혀의 전투 공간은 종 앞 안뜰이다 | 실내 컷어웨이와 별도 씬 로딩을 피한다 |
 | T-19 | 저장 | `localStorage` JSON, 스키마 버전 + 마이그레이션 함수. 상세는 12절 | 정적 호스팅이고 서버가 없다 |
 | T-20 | 캐릭터 표현 | 강체 파트 14~18개(그을음나방은 예외로 마리당 3개)를 표준 휴머노이드 뼈대 이름(Hips, Spine, Chest, Head, UpperArm.L …)에 붙이고 CPU 절차 애니메이션(키 포즈+이징+스프링+2본 IK)으로 움직인다. 같은 모양의 파트는 인스턴싱으로 묶는다. 게임 로직은 `idle`, `run`, `attack1` 같은 동작 이름만 참조한다 | 스키닝과 외부 클립 없이 만든다 |
@@ -125,7 +125,7 @@ render·ui·audio가 sim에서 가져올 수 있는 타입은 이름이 `…View
 │  │  ├─ 성장: levels  attributes  passives  affixes  items  gearExtra  uniques  drops  goods  reforge  chimes(방울)
 │  │  ├─ 진행: packs  waves  places  journey  bellNotes  village  trade  echo
 │  │  ├─ 화면과 소리: soundCues  colorAid  strings.ko
-│  │  └─ world/               worldDef  valleyLayout  valleyTerrain  landStrips  structures  arena
+│  │  └─ world/               worldDef  valleyLayout  valleyTerrain  landStrips  structures  wayTrees  arena
 │  │                          pond·forest·slag·ridge·outer·courtyard마다 …Places  …Packs  …Terrain
 │  ├─ sim/
 │  │  ├─ sim.ts  replay.ts  state.ts  pools.ts  entities.ts  context.ts  view.ts  invariants.ts  ending.ts
@@ -839,7 +839,7 @@ type FromWorker =
 - 몸집은 두 묶음으로 나눈다. 반경 0.65 m 이하는 여유 거리 1칸 이상, 그보다 큰 적은 2칸 이상인 칸만 지난다. 큰 묶음의 흐름장은 그런 적이 깨어 있을 때만 만든다.
 - 창 밖(플레이어에게서 24 m 초과)의 추적은 직선 이동과 장애물 회피로 한다. 감지 거리의 최대값이 18 m라 스스로 감지한 적은 항상 창 안에서 추적을 시작한다 `[계산]`. 무리의 다른 구성원은 창 밖에서 시작할 수 있다.
 - 되울림 말뚝에 끌린 적은 흐름장 대신 말뚝을 향한 직선 이동을 쓴다.
-- 귀환과 순찰도 직선 이동에 장애물 회피를 더한다. 90틱 동안 1 m를 못 움직이면 생성점으로 옮긴다. 단, 화면 밖 직사각형 바깥일 때만 옮긴다 `[가설·M2]`.
+- 귀환과 순찰도 직선 이동에 장애물 회피를 더한다. 90틱 동안 1 m를 못 움직이면 생성점으로 옮긴다. 단, 넓은 직사각형([10.5절](#105-사격-조건과-화면-밖)) 바깥일 때만 옮긴다 `[가설·M2]`.
 - 분리 조향: 겹치려는 이웃에게서 밀려나는 힘을 목표 속도에 더한다. 이웃은 가까운 6체까지만 본다.
 
 ### 10.3 행동 상태 기계
@@ -870,11 +870,11 @@ type FromWorker =
 
 ### 10.5 사격 조건과 화면 밖
 
-플레이어에서 적까지의 벡터를 `(dx, dz)`라 할 때 `right = (dx + dz) / √2`, `up = (dx − dz) / √2`다. `|right| ≤ 13`이고 `−8 ≤ up ≤ 12`면 직사각형 안이다. sim은 이 식만 쓰고 카메라를 보지 않는다.
+플레이어에서 적까지의 벡터를 `(dx, dz)`라 할 때 `right = (dx + dz) / √2`, `up = (dx − dz) / √2`다. `|right| ≤ 10`이고 `−6.5 ≤ up ≤ 11`이면 직사각형 안이다(`insideFrame`) `[확정·2026-12-28 사용자 요청]`. sim은 이 식만 쓰고 카메라를 보지 않는다. 옛 크기인 `|right| ≤ 13`, `−8 ≤ up ≤ 12`는 넓은 직사각형(`insideWideFrame`)으로 남겨 무리를 재우기, 막힌 적 옮기기, POI 발견에 쓴다 `[가설]`.
 
 - 직사각형 밖의 적은 사격을 시작하지 않는다. 예고를 시작한 뒤에 밖으로 나가면 그대로 쏜다.
 - 사격 준비가 시작되면 `shotReady`를 낸다. 실제 화면에 보이는지는 UI가 카메라로 판단해 가장자리에 표시한다.
-- POI 발견도 같은 직사각형을 쓴다.
+- 화면 아래쪽 6.5 m에서는 멀리 뻗는 근접 공격 여섯(`lungerDash` `cartCharge` `wheeletDash` `kiteSwoop` `handGrab` `sweepDrop`)이 다 닿기 전에 시작하지 못하고 더 다가온다.
 
 ### 10.6 무리의 깨어남
 
@@ -1144,8 +1144,8 @@ stateDiagram-v2
 ```ts
 // src/app/settings.ts
 interface Settings {
-  version: 1
-  display: { gamma: number; readable: boolean; quality: 'low' | 'medium' | 'high'; fullscreen: boolean; cameraDistance: 24 | 28 | 32
+  version: 2                      // 1에 저장된 거리 28은 새 기본 20으로 옮긴다
+  display: { gamma: number; readable: boolean; quality: 'low' | 'medium' | 'high'; fullscreen: boolean; cameraDistance: 20 | 24 | 28 | 32
              colorAid: 'off' | 'redGreen' | 'blueYellow' }                                    // gamma 0.8~1.4
   motion: { shake: number; cursorLead: boolean; hitFlash: number; slowmoLook: boolean }      // 0~1
   controls: { bindings: Record<ActionId, string>; chargeToggle: boolean; assist: boolean }
@@ -1232,7 +1232,7 @@ UI가 아는 sim은 브리지 셋(`src/ui/bridge.ts` 전투, `pondBridge.ts` 회
 - HUD에는 `pointer-events: none`을 주고 포커스 가능한 요소를 두지 않는다.
 - 화면을 열면 첫 항목에 포커스를 주고 화면 밖으로 새지 않게 가둔다. 이동은 방향키와 WASD, 결정은 Enter와 Space, 닫기는 Esc다. 닫으면 포커스를 캔버스로 돌린다.
 - 가로로 놓인 묶음(`data-row`) 안에서는 좌우로, 묶음 사이는 위아래로 옮긴다. Tab은 모두 거친다.
-- 화면 밖의 적 표식은 브리지가 플레이어에서 잰 거리와 화면비로 계산한다(거리 28 m, 피치 52°, 시야각 30°의 근사). 카메라의 커서 선행은 넣지 않고, 그만큼 8%를 넘어간 적만 화면 밖으로 친다.
+- 화면 밖의 적 표식은 브리지가 플레이어에서 잰 거리와 화면비로 계산한다(거리는 설정의 값, 피치 46°, 시야각 30°의 근사. 상수는 `src/shared/camera.ts`). 카메라의 커서 선행은 넣지 않고, 그만큼 8%를 넘어간 적만 화면 밖으로 친다.
 - 문자열은 `data/strings.ko.ts`와 UI의 `*Strings.ko.ts` 표에서만 가져온다. 컴포넌트에 한국어 문장을 직접 쓰지 않는다. 값이 들어가는 문장은 `{0}` 자리표시자를 쓰고, 키가 없으면 타입 오류가 나게 한다.
 - 제목 서체로 표시하는 문자열은 표에서 `title: true`를 붙인다. 제목 서체 문자 검사(18.2절의 6번)가 이 표시를 본다.
 - Preact 11에서는 `style={{ width: 100 }}`에 px가 붙지 않는다. 단위를 문자열로 적는다. `useRef()`에는 초깃값을 준다 `[출처: Preact 11 업그레이드 안내]`.
@@ -1428,7 +1428,7 @@ interface DebugApi {
 | `soot` | 0~3 | 그을음 단 |
 | `restored` | `0` `1` | 구역 수복 |
 | `foes` | 0~40 | 적의 수. `layout=ring`이면 8까지. `arena`에서는 그 크기의 무리만 되풀이한다 |
-| `cam` | `24` `28` `32` | 카메라 거리(m) |
+| `cam` | `20` `24` `28` `32` | 카메라 거리(m). 기본은 20, `look`은 28 |
 | `moment` | `quench` | 담금 직후의 순간. `look`에서만. 열기 25 이상, 적 2 이상이어야 한다 |
 | `layout` | `ring` `behindWall` | 적과 구조물의 배치. `look`에서만 |
 | `readable` | `1` | 가독성 강화 모드 |

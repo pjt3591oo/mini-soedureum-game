@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'vitest'
+import { CAMERA_DISTANCE } from '../shared/camera.ts'
 import type { SimView } from '../sim/view.ts'
 import { isWarned, lootTagsOf } from './lootTags.tsx'
 import { nextStepIn } from './spreeHud.tsx'
 
-const camera = { focus: { x: 0, z: 0 }, distance: 28, aspect: 16 / 9, height: 900, scale: 1 }
+const camera = {
+  focus: { x: 0, z: 0 },
+  distance: CAMERA_DISTANCE,
+  aspect: 16 / 9,
+  height: 900,
+  scale: 1,
+}
 const drop = (tier: string, x: number, z: number, more = {}) => ({
   ...{ alive: true, gen: 1, id: 'drop', tier, x, z, full: false, ...more },
 })

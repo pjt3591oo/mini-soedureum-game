@@ -1,6 +1,7 @@
 // render가 바깥과 주고받는 타입. 이 파일에는 타입만 둔다.
 
 import type { Structure, StructureKind } from '../data/world/structures.ts'
+import type { CameraDistance } from '../shared/camera.ts'
 import type { DistrictId } from '../shared/ids.ts'
 import type { DeepReadonly, SimEvent, Vec2 } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
@@ -10,7 +11,7 @@ import type { LookReport } from './look/lookReport.ts'
 import type { StreamerStats } from './world/chunkStreamer.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
-export type CameraDistance = 24 | 28 | 32
+export type { CameraDistance }
 
 /** 설정(06의 12.6절)에서 render가 읽는 것과, 검사 도구가 정하는 버퍼 조건 */
 /** 헷갈리는 색을 벌려 준다. redGreen은 적록, blueYellow는 청황이다 */

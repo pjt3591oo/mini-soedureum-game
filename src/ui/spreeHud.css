@@ -50,15 +50,15 @@
 
 .spree strong {
   font-family: "Song Myung", serif;
-  color: #ece5d6;
+  color: var(--ink-bright);
   font-size: 40px;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   line-height: 0.95;
   text-align: right;
   text-shadow:
-    0 -1px 0 rgb(255 250 235 / 45%),
-    0 2px 0 #5b4c38,
+    0 -1px 0 color-mix(in srgb, var(--ink-bright) 45%, transparent),
+    0 2px 0 var(--bronze-low),
     0 3px 5px #000;
   transform-origin: 100% 60%;
   animation: spree-swell 0.3s ease-out;
@@ -80,7 +80,7 @@
 }
 
 .spree[data-step="4"] strong {
-  color: #f0dcae;
+  color: var(--ink-bright);
   font-size: 52px;
 }
 
@@ -104,14 +104,19 @@
 .studs i {
   width: 7px;
   height: 7px;
-  border: 1px solid #08090c;
+  border: 1px solid var(--black);
   border-radius: 50%;
-  background: #23272e;
+  background: var(--iron);
   box-shadow: inset 0 1px 1px rgb(0 0 0 / 80%);
 }
 
 .studs .on {
-  background: radial-gradient(circle at 35% 28%, #fff1cc, #cda45e 45%, #5e431c);
+  background: radial-gradient(
+    circle at 35% 28%,
+    var(--ink-bright),
+    var(--bronze-lit) 45%,
+    var(--bronze-low)
+  );
   box-shadow: none;
 }
 
@@ -126,7 +131,7 @@
 .spree-left i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#f3dfae, #c79d57 45%, #6b4a1f);
+  background: linear-gradient(var(--ink-bright), var(--bronze-lit) 45%, var(--bronze-low));
   transform: scaleX(var(--fill));
   transform-origin: 0 50%;
 }
@@ -147,7 +152,7 @@
 
 .spree.over .best {
   grid-column: 1 / -1;
-  color: #d3b98c;
+  color: var(--bronze-lit);
 }
 
 .spree.over strong {
@@ -162,6 +167,24 @@
 @media (max-height: 999px) {
   #ui:has(.mini-map:not(.large)):has(.spree):not(:has(.boss)) .save-mark {
     top: calc(min(168px, 36cqh) + 34px);
+  }
+}
+
+/* UI 배율을 끝까지 키우면 위쪽에 자리가 없다. 생명 그릇 위로 내려오고 저장 표시가 그 위에 선다.
+   위의 자리 규칙들이 지도와 보스를 가려 특이성이 높으므로 #ui를 겹쳐 이긴다 */
+@container hud (max-width: 1100px) or (max-height: 520px) {
+  #ui#ui .spree {
+    top: auto;
+    right: auto;
+    bottom: calc(var(--deck) + var(--deck-rise) - 40px + 10px);
+    left: 0;
+  }
+
+  #ui#ui:has(.spree) .save-mark {
+    top: auto;
+    right: auto;
+    bottom: calc(var(--deck) + var(--deck-rise) - 40px + 114px);
+    left: 0;
   }
 }
 

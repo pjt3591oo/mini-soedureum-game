@@ -3,8 +3,8 @@
 #ifdef DELVE
 // 휘도가 1인 색
 const vec3 PLATE_TONE = vec3(0.98, 1.0, 1.06);
-const vec3 SAND_TONE = vec3(1.2, 0.97, 0.7);
-const vec3 BRICK_TONE = vec3(1.2, 0.96, 0.8);
+const vec3 SAND_TONE = vec3(1.12, 0.98, 0.82);
+const vec3 BRICK_TONE = vec3(1.14, 0.97, 0.87);
 const vec3 RING_TONE = vec3(1.06, 0.99, 0.94);
 
 // 한 칸의 끝까지의 거리와 가까운 변의 바깥 방향

@@ -1,6 +1,6 @@
 /* 벌의 설명. 이끼빛은 바닥의 기둥(render/materials/tierColors.ts)과 같은 색이다 */
 .tier-set {
-  --tier: #a3bf72;
+  --tier: var(--tier-set);
 }
 
 .set-emblem {
@@ -12,9 +12,13 @@
 .set-card {
   display: grid;
   padding: 5px 8px;
-  border-left: 3px solid #a3bf72;
+  border-left: 3px solid var(--moss);
   border-radius: 3px;
-  background: linear-gradient(90deg, rgb(120 150 70 / 20%), rgb(0 0 0 / 22%));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--moss) 20%, transparent),
+    rgb(0 0 0 / 22%)
+  );
   gap: 4px;
   line-height: 1.35;
 }
@@ -33,12 +37,12 @@
 
 .set-card h4 b {
   flex: 1;
-  color: #c9e096;
+  color: var(--moss-lit);
   font-size: 16px;
 }
 
 .set-card h4 span {
-  color: #e8dcc4;
+  color: var(--ink-bright);
   font-size: 14px;
 }
 
@@ -51,25 +55,25 @@
 
 .set-slots span {
   padding: 0 6px;
-  border: 1px dashed #5d6257;
+  border: 1px dashed var(--iron-lit);
   border-radius: 3px;
-  color: #a3a195;
+  color: var(--ink-dim);
 }
 
 .set-slots .this {
-  border-color: #cfc4a8;
-  color: #e8dcc4;
+  border-color: var(--ink);
+  color: var(--ink-bright);
 }
 
 .set-slots .on {
-  border: 1px solid #a3bf72;
-  background: rgb(120 150 70 / 34%);
-  color: #f0f6dc;
+  border: 1px solid var(--moss);
+  background: color-mix(in srgb, var(--moss) 34%, transparent);
+  color: var(--moss-lit);
 }
 
 .set-card .set-effect {
   display: grid;
-  color: #a3a195;
+  color: var(--ink-dim);
   font-size: 14px;
   gap: 8px;
   grid-template-columns: 22px 1fr;
@@ -80,11 +84,11 @@
 }
 
 .set-card .set-effect.on {
-  color: #e6f0c8;
+  color: var(--moss-lit);
 }
 
 .set-effect.on b {
-  color: #c9e096;
+  color: var(--moss-lit);
 }
 
 .set-card.idle .set-effect {
@@ -102,7 +106,7 @@
 
 /* 지금 낀 것보다 낫다 */
 .better {
-  color: #9fe08a;
+  color: var(--moss-lit);
   font-style: normal;
 }
 

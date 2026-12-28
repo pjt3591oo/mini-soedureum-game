@@ -91,7 +91,7 @@ const RECIPES: Record<Kind, Recipe> = {
     shape: SHAPE.puff,
     tints: [TINT.steam],
     bright: [0.08, 0.1],
-    start: [1.3, 1.6],
+    start: [1.27, 1.49],
     grow: 1.2,
     gravity: 0,
     drag: 9,

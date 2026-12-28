@@ -55,8 +55,8 @@ function drawFoes(
   at: MapView,
   isIn: (spot: { x: number; y: number }) => boolean,
 ): void {
-  ink.fillStyle = '#d9b08c'
-  ink.strokeStyle = '#0d1017'
+  ink.fillStyle = '#b59b6c'
+  ink.strokeStyle = '#060605'
   ink.lineWidth = 1.5
   for (const foe of enemies) {
     // 나를 알아챈 적만 보인다. 아직 모르는 무리의 자리는 지도가 일러 주지 않는다
@@ -71,7 +71,7 @@ function drawFoes(
 }
 
 /** 바닥의 빛기둥(render/materials/tierColors.ts)과 같은 색 */
-const LOOT_INK = { named: '#e0a8c8', set: '#b4d47c', quenchSteel: '#9cc4dc' } as const
+const LOOT_INK = { named: '#bf94ad', set: '#9cb36e', quenchSteel: '#86a5b8' } as const
 
 /** 이름쇠와 벌은 지도 밖이면 가장자리에 붙고, 담금강은 안에 있을 때만 작게 찍힌다. 흔한 것은 없다 */
 function drawLoot(ink: CanvasRenderingContext2D, at: MapView, { drops }: SimView, side: number) {
@@ -90,7 +90,7 @@ function drawLoot(ink: CanvasRenderingContext2D, at: MapView, { drops }: SimView
 function drawAim(ink: CanvasRenderingContext2D, at: MapView, goal: Readonly<Vec2>, side: number) {
   const { x, y } = toScreen(at, goal)
   const out = pullToEdge({ x: x - side / 2, y: y - side / 2 }, side / 2 - 11)
-  if (out) drawArrow(ink, side / 2 + out.x, side / 2 + out.y, 13, out.angle, '#dce4f0')
+  if (out) drawArrow(ink, side / 2 + out.x, side / 2 + out.y, 13, out.angle, '#c3cad0')
   else drawGoal(ink, x, y, 14)
 }
 

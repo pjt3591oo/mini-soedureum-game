@@ -73,6 +73,7 @@ export function generateWorld(
   const structures = [
     ...built,
     ...scatterStructures(layout, region, blocked, heightAt, seed, built),
+    ...(layout.trees ?? []).map((each) => ({ ...each, y: heightAt(each.x, each.z) })),
   ]
   const solids = structures.flatMap(solidsOf)
   trace?.('구조물')

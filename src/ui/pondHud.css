@@ -46,8 +46,8 @@
   inset: 5px auto 5px 5px;
   width: 4px;
   border-radius: 2px;
-  background: linear-gradient(#ffe0a0, #ff8a2a 45%, #a8300f);
-  box-shadow: 0 0 0 1px #08090c;
+  background: linear-gradient(var(--gilt), var(--ember) 45%, var(--ember-low));
+  box-shadow: 0 0 0 1px var(--black);
   content: "";
 }
 
@@ -90,7 +90,7 @@
 .goal-way i {
   width: 18px;
   height: 16px;
-  background: linear-gradient(#e2ebff 50%, #7690c6 50%);
+  background: linear-gradient(var(--cold) 50%, var(--moon) 50%);
   clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%);
   transform: rotate(var(--turn));
 }
@@ -105,20 +105,44 @@
   word-break: keep-all;
 }
 
-/* ── 정예 ── */
-.elite {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 360px;
-  transform: translateX(-50%);
+/* ── 초상 ── */
+.who {
+  display: grid;
+  grid-template-columns: 60px auto;
+  align-items: center;
+  column-gap: 11px;
+  min-width: 190px;
+  padding: 2px 14px 2px 2px;
 }
 
-.elite > .plate {
-  width: fit-content;
-  margin: 0 auto 8px;
-  padding: 0 14px;
-  font-size: 16px;
+.who .portrait {
+  grid-row: 1 / 3;
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  border: 1px solid var(--black);
+  box-shadow: 0 0 0 1px var(--bronze-low);
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
+.who b {
+  align-self: end;
+  font-family: "Song Myung", serif;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.who span {
+  align-self: start;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* ── 정예와 때린 적 ── */
+.elite {
+  width: 370px;
 }
 
 .elite-bar {
@@ -132,66 +156,168 @@
   transform-origin: left;
 }
 
-/* ── 레벨. 못물병 줄 아래의 여백에 놓는다 ── */
-.level-gauge {
-  position: absolute;
-  bottom: -30px;
-  left: calc(var(--lead) - 4px);
+.elite.aimed {
+  width: 300px;
+}
+
+.elite > .plate {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin: 0 auto 3px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+
+.elite.aimed > .plate {
+  font-size: 16px;
+}
+
+.elite.aimed .elite-bar {
+  height: 11px;
+}
+
+.elite.aimed .elite-bar i {
+  transition: transform 0.12s linear;
+}
+
+/* 정예의 막대는 양 끝을 황동 쐐기가 문다 */
+.elite:not(.aimed) .elite-bar::after {
+  inset: -8px -26px;
+  border-width: 8px 26px;
+  border-image: var(--frame-boss) var(--cut-boss) / 9px 36px / 0 stretch;
+}
+
+/* ── 지역의 이름 ── */
+.region-name {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 284px;
-  font-size: 14px;
+  margin-top: 6px;
+  padding: 0 90px 10px;
+  text-align: center;
+  animation: region-name 2.8s linear both;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--black) 62%, transparent),
+    transparent
+  );
   white-space: nowrap;
 }
 
-.level-gauge span {
-  padding: 1px 9px;
-  border-radius: 3px;
-  background: linear-gradient(#363b44, #1b1e24);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 20%),
-    0 0 0 1px #08090c;
+.region-name b {
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 54px;
+  font-weight: 400;
+  line-height: 1.15;
+  text-shadow:
+    0 -1px 0 color-mix(in srgb, var(--ink-bright) 50%, transparent),
+    0 2px 0 var(--bronze-low),
+    0 3px 0 var(--bronze-deep),
+    0 6px 14px rgb(0 0 0 / 85%);
 }
 
-.level-gauge .echo-tier {
+.region-name b::after {
+  display: block;
+  width: 300px;
+  height: 16px;
+  margin: 0 auto;
+  background: var(--divider) center / 100% 100% no-repeat;
+  content: "";
+}
+
+.region-name span {
+  font-size: 17px;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 4px #000;
+}
+
+@keyframes region-name {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  18%,
+  68% {
+    opacity: 1;
+  }
+}
+
+/* ── 오른쪽 아래: 얻은 것, 그 아래로 정비 화면의 바로가기 ── */
+.shortcuts {
+  position: absolute;
+  right: -26px;
+  bottom: -32px;
   display: flex;
-  align-items: center;
-  padding-left: 4px;
-  background: linear-gradient(#7a3414, #35140a);
-  color: #ffe2b4;
   gap: 4px;
 }
 
-.echo-tier .art {
-  width: 18px;
-  height: 18px;
+.shortcut {
+  position: relative;
+  width: 30px;
+  padding-bottom: 14px;
 }
 
-.xp {
-  flex: 1;
-  height: 6px;
-  background: #07080b;
-  box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #4d545f,
-    0 0 0 3px #08090c;
+.shortcut .cut {
+  width: 30px;
+  height: 30px;
+  border-width: 3px;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 60%);
 }
 
-.xp i {
+.shortcut .art {
   display: block;
+  width: 100%;
   height: 100%;
-  background: linear-gradient(#ffedbd, #c59a4c 55%, #6e4f1e);
-  transform: scaleX(var(--fill));
-  transform-origin: left;
-  transition: transform 0.4s linear;
 }
 
-/* ── 얻은 것. 스킬 칸의 왼쪽, 빠른 칸 위로 쌓인다 ── */
+.shortcut kbd {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  min-width: 18px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 15px;
+  transform: translateX(-50%);
+}
+
+/* 나눠 줄 점수가 있는 탭의 쐐기 */
+.shortcut .unchosen {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  z-index: 3;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ember-pit);
+  background: linear-gradient(135deg, var(--ink-bright), var(--ember) 55%, var(--ember-low));
+  transform: rotate(45deg);
+}
+
+.shortcut small {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 15px;
+  text-shadow:
+    0 0 2px #000,
+    0 1px 3px #000;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* 조작부의 윗변보다 높은 데서 위로 쌓인다. 긴 줄이 도가니를 덮지 않는다 */
 .notices {
   position: absolute;
-  right: 92px;
-  bottom: 196px;
+  right: -10px;
+  bottom: calc(var(--deck) + var(--deck-rise) - 40px + 8px);
   max-width: 460px;
   word-break: keep-all;
   display: flex;
@@ -245,24 +371,61 @@
   }
 }
 
+/* 배율을 키운 좁은 창에서는 바로가기가 조작부의 위로 올라선다 */
+@container hud (max-width: 1290px) {
+  .shortcuts {
+    right: 0;
+    bottom: calc(var(--deck) + var(--deck-rise) - 40px + 8px);
+  }
+
+  .notices {
+    right: 0;
+    bottom: calc(var(--deck) + var(--deck-rise) - 40px + 66px);
+  }
+}
+
+/* UI 배율을 끝까지 키우면 오른쪽 줄에 자리가 모자란다. 알림은 새것 셋만 낮은 줄로 보인다 */
+@container hud (max-width: 1100px) or (max-height: 520px) {
+  .notices {
+    gap: 2px;
+  }
+
+  .notices .plate {
+    padding: 0 8px 0 4px;
+    border-width: 4px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .notices .plate:nth-last-child(n + 5) {
+    display: none;
+  }
+
+  .notices :is(.glyph, .art) {
+    width: 26px;
+    height: 26px;
+    margin: -3px 0;
+  }
+}
+
 /* 바닥 장비를 거르는 등급. 늘 쌓인 줄의 맨 아래에 있다 */
 .notices .loot-now {
   padding: 0 2px;
-  color: #b9b2a2;
+  color: var(--ink-soft);
   font-size: 14px;
   text-shadow: 0 1px 2px #000;
 }
 
 .loot-now b {
-  color: #e8dcc4;
+  color: var(--ink-bright);
 }
 
 .loot-now.sifted b {
-  color: #ffcf8a;
+  color: var(--ember-ink);
 }
 
 .notices small {
-  color: #ffd98a;
+  color: var(--gilt);
   font-size: 13px;
 }
 
@@ -286,7 +449,7 @@
 .use-locked :is(.glyph, .art) {
   width: 26px;
   height: 26px;
-  color: #dce4f0;
+  color: var(--cold);
 }
 
 .block-line {
@@ -302,7 +465,7 @@
 .block-line :is(.glyph, .art) {
   width: 26px;
   height: 26px;
-  color: #dce4f0;
+  color: var(--cold);
 }
 
 .plate.level-up {
@@ -319,7 +482,7 @@
   inset: 0;
   display: grid;
   place-content: center;
-  background: #0d1017;
+  background: var(--black);
   font-size: 22px;
   opacity: 0;
   transition: opacity 0.35s linear;
@@ -362,6 +525,6 @@
 /* 말을 걸 사람의 이름 */
 .use-line b {
   margin-right: 8px;
-  color: #ffd98a;
+  color: var(--gilt);
   font-weight: 400;
 }

@@ -34,6 +34,7 @@
 }
 
 .menu .choice:hover {
+  border-image-source: var(--frame-panel);
   background:
     radial-gradient(circle at 50% 64px, rgb(255 255 255 / 20%), transparent 110px) padding-box,
     linear-gradient(160deg, rgb(255 255 255 / 12%), transparent 50%, rgb(0 0 0 / 30%)) padding-box,
@@ -41,14 +42,14 @@
 }
 
 .menu .choice:is(:focus, :focus-visible) {
-  outline: 2px solid #ffd9a0;
+  outline: 2px solid var(--ember-ink);
   outline-offset: 2px;
 }
 
 .choice .glyph {
   width: 84px;
   height: 84px;
-  color: var(--shape, #c9c2b2);
+  color: var(--shape, var(--ink));
 }
 
 .choice .art {
@@ -63,7 +64,7 @@
 }
 
 .choice b {
-  color: #f0dfba;
+  color: var(--ink-bright);
   font-size: 20px;
   font-weight: 400;
 }
@@ -76,14 +77,24 @@
 }
 
 .menu .choice[aria-pressed="true"] {
-  --shape: #fff3d2;
+  --shape: var(--ink-bright);
 
   border-image: var(--frame-chosen) var(--cut-slot) / 17px / 0 stretch;
   background:
-    radial-gradient(circle at 50% 64px, rgb(255 150 60 / 42%), transparent 120px) padding-box,
-    linear-gradient(160deg, rgb(110 46 16 / 55%), rgb(24 12 8 / 65%)) padding-box,
+    radial-gradient(
+      circle at 50% 64px,
+      color-mix(in srgb, var(--ember) 42%, transparent),
+      transparent 120px
+    )
+    padding-box,
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--ember-dark) 55%, transparent),
+      color-mix(in srgb, var(--ember-pit) 65%, transparent)
+    )
+    padding-box,
     var(--ground-iron) 0 0 / 256px padding-box;
-  box-shadow: 0 0 18px rgb(255 138 42 / 40%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--ember) 40%, transparent);
 }
 
 /* 고른 장의 왼쪽 위 쐐기 */
@@ -92,8 +103,8 @@
   top: 0;
   left: 0;
   border: 11px solid transparent;
-  border-top-color: #ffe9bd;
-  border-left-color: #ffe9bd;
+  border-top-color: var(--ink-bright);
+  border-left-color: var(--ink-bright);
   content: "";
 }
 
@@ -142,5 +153,5 @@
 .now .glyph {
   width: 40px;
   height: 40px;
-  color: #c9c2b2;
+  color: var(--ink);
 }

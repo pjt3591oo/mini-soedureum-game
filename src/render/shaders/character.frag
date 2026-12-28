@@ -33,7 +33,7 @@ const float SKY_LIFT = 0.8;
 // 쇠가 비추는 하늘의 세기
 const float SHEEN = 3.6;
 // 종메 빛을 비춘 쇠의 색. 옷과 돌보다 차갑다
-const vec3 STEEL = vec3(0.76, 1.02, 1.46);
+const vec3 STEEL = vec3(0.88, 1.02, 1.17);
 
 #ifdef SHATTER
 const bool folk = false;
@@ -132,23 +132,23 @@ vec3 contourLight(vec3 color, vec3 n, vec3 moon, vec3 sky, vec3 bell, float f, v
   float toFire = smoothstep(max(edge, -0.1), edge + 0.75, dot(outward, bellSide)) * near;
   // 종메를 등진 쪽은 제 그림자를 마주한다. 거기서도 하늘빛이 선다
   float toShade = smoothstep(max(edge, 0.0), edge + 0.8, -dot(outward, bellSide)) * near;
-  float base = min(0.055 + 0.16 * dot(sky + moon + 0.7 * bell, LUMA), 0.075);
+  float base = min(0.055 + 0.16 * dot(sky + moon + 0.7 * bell, LUMA), 0.09);
   // 밝은 줄은 톤매핑에서 희게 바랜다. 휘도는 두고 색만 벌려 두 빛이 갈리게 한다
-  vec3 moonHue = uMoon * vec3(0.86, 1.0, 1.14);
+  vec3 moonHue = uMoon * vec3(0.93, 1.0, 1.08);
   vec3 fireHue = bell * vec3(1.2, 0.9, 0.45);
   moonHue /= max(dot(moonHue, LUMA), 1e-5);
   fireHue /= max(dot(fireHue, LUMA), 1e-5);
-  // 달을 등진 쪽은 하늘빛만 받아 훨씬 어둡게 이어진다
-  float grazing = mix(0.36, 0.46, smoothstep(-0.8, -0.2, dot(outward, MOON_DIR))) * (1.0 - 0.8 * c.thin);
+  // 달을 등진 쪽은 하늘빛만 받아 조금 어둡게 이어진다. 새벽의 지면(명도 50)보다는 밝아야 몸이 갈린다
+  float grazing = mix(0.6, 0.75, smoothstep(-0.8, -0.2, dot(outward, MOON_DIR))) * (1.0 - 0.8 * c.thin);
   // 밝은 바닥 앞에서는 어중간한 줄이 검은 몸을 흐린다. 빛 안에서는 비우고 검은 띠에 맡긴다
   grazing *= 1.0 - smoothstep(0.15, 0.5, f);
   // 따뜻한 빛은 발광으로 읽히기 쉬워 허리 위의 트인 윤곽에만 선다
   float warm = toFire * smoothstep(0.35, 0.75, vAbove) * c.free;
   float cold = max(max(toMoon, toShade), grazing) * (1.0 - 0.8 * warm);
-  // 줄의 안쪽은 바로 검게 꺾인다. 종메 빛 안에서는 이 검은 띠가 밝은 바닥에서 몸을 떼어 놓는다
+  // 줄의 안쪽은 바로 검게 꺾인다. 이 검은 띠가 종메 빛 안에서도, 새벽빛을 받은 바깥에서도 바닥에서 몸을 떼어 놓는다
   // 빛 밖에서는 달을 마주한 쪽이 안으로 넓게 풀려, 선이 아니라 둥근 몸에 닿은 빛으로 읽힌다
   float wrap = (1.0 - lit) * toMoon * high * smoothstep(-0.1, 0.8, dot(n, outward));
-  color *= 1.0 - mix(0.6 * (1.0 - wrap), 0.95, lit) * c.band;
+  color *= 1.0 - mix(0.9 * (1.0 - wrap), 0.95, lit) * c.band;
   color += moonHue * base * 0.9 * wrap * c.band * mix(1.0, 0.55, scab);
   // 둘러싸인 틈에서는 달을 마주한 쪽만 선다. 양쪽에 서면 틈이 고리나 눈으로 읽힌다
   float line = c.line * turned * high * mix(moonward, 1.0, c.free);

@@ -35,11 +35,11 @@
 }
 
 .field-event .name b {
-  color: #ffc98a;
+  color: var(--ember-ink);
 }
 
 .field-event .soon {
-  color: #ff9a72;
+  color: var(--danger);
 }
 
 :is(.field-event, .delve-panel) .do {
@@ -60,7 +60,7 @@
 
 .field-event .count small {
   margin-left: auto;
-  color: #cfc4ae;
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -74,7 +74,7 @@
 .field-event .cart i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#ffe6b0, #c58a3c 55%, #6e4316);
+  background: linear-gradient(var(--gilt), var(--bronze-lit) 55%, var(--bronze-low));
   transform: scaleX(var(--fill));
   transform-origin: left;
   transition: transform 0.25s linear;
@@ -89,31 +89,31 @@
 .field-event .marks i {
   width: 11px;
   height: 11px;
-  background: #0b0d11;
+  background: var(--pit);
   box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #6f7785;
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--edge);
   transform: rotate(45deg);
 }
 
 .field-event .marks .on {
-  background: linear-gradient(135deg, #fff0c0, #ff9a3c 60%, #a8300f);
+  background: linear-gradient(135deg, var(--ink-bright), var(--ember) 60%, var(--ember-low));
 }
 
 /* 남은 시간. 달군 쇠가 줄어든다 */
 :is(.field-event .time, .par-bar) {
   height: 5px;
   margin-top: 5px;
-  background: #07080b;
+  background: var(--black);
   box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #4d545f;
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--iron-lit);
 }
 
 :is(.field-event .time, .par-bar) i {
   display: block;
   height: 100%;
-  background: linear-gradient(#ffe2a6, #ff8a2a 55%, #a8390f);
+  background: linear-gradient(var(--gilt), var(--ember) 55%, var(--ember-low));
   transform: scaleX(var(--fill));
   transform-origin: left;
 }
@@ -140,33 +140,33 @@
   box-sizing: border-box;
   flex: 1;
   height: 13px;
-  border: 1px solid #08090c;
-  background: #101318;
-  box-shadow: 0 0 0 1px #4d545f;
+  border: 1px solid var(--black);
+  background: var(--iron-deep);
+  box-shadow: 0 0 0 1px var(--iron-lit);
 }
 
 .pips .done {
-  background: linear-gradient(#ffedbd, #c59a4c 55%, #6e4f1e);
+  background: linear-gradient(var(--ink-bright), var(--bronze-lit) 55%, var(--bronze-low));
 }
 
 .pips .fight {
-  background: linear-gradient(#ffd2a0, #ff7a26 50%, #8e2a0a);
-  box-shadow: 0 0 0 2px #ffd9a0;
+  background: linear-gradient(var(--ember-ink), var(--ember) 50%, var(--ember-low));
+  box-shadow: 0 0 0 2px var(--ember-ink);
 }
 
 .pips .open {
-  box-shadow: 0 0 0 2px #dce4f0;
+  box-shadow: 0 0 0 2px var(--cold);
 }
 
 /* 끝 방은 뾰족한 집이다 */
 .pips .last {
   flex: 1.4;
   clip-path: polygon(0 0, 84% 0, 100% 50%, 84% 100%, 0 100%);
-  background-color: #4d2a20;
+  background-color: var(--ember-pit);
 }
 
 .delve-panel .end {
-  color: #ffc98a;
+  color: var(--ember-ink);
 }
 
 .delve-panel .par {
@@ -209,9 +209,9 @@
 }
 
 .delve-panel .conds .hard {
-  color: #ffbfa2;
+  color: var(--danger);
 }
 
 .delve-panel .conds .help {
-  color: #b5e6d2;
+  color: var(--verdigris-lit);
 }

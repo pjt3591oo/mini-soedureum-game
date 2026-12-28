@@ -1,0 +1,319 @@
+/* 생명 그릇과 열기 도가니. 그릇의 쇠는 art/hud.bowl.webp와 hud.crucible.webp(원본은 tools/art/hud의 SVG, 512 × 528로 굽는다), 액은 vessels.tsx가 그린다 */
+/* 잃은 몫을 따라가는 비율 */
+@property --lost {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.vessel {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 138px;
+  height: var(--deck);
+}
+
+.vessel :is(.fluid, .marks, .shell) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vessel .shell {
+  background: center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 7px rgb(0 0 0 / 65%));
+}
+
+.life .shell {
+  background-image: url("./art/hud.bowl.webp");
+}
+
+.heat .shell {
+  background-image: url("./art/hud.crucible.webp");
+}
+
+/* 안쪽은 17에서 101까지다 */
+.void {
+  transform: translateY(calc(17px + (1 - var(--fill)) * 84px));
+}
+
+.void.late {
+  transform: translateY(calc(17px + (1 - max(var(--fill), var(--lost))) * 84px));
+}
+
+.ripple {
+  animation: ripple 5.5s linear infinite;
+}
+
+@keyframes ripple {
+  to {
+    transform: translateX(64px);
+  }
+}
+
+.fluid .empty {
+  fill: var(--black);
+}
+
+.fluid .surface {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+/* ── 생명 ── */
+/* 섬광 규칙: 크게 채우거나 잃을 때 한 틱에 통째로 바뀌지 않는다. 잃은 몫은 0.3초 남았다가 줄어든다 */
+.vessel.life {
+  transition:
+    --fill 0.12s linear,
+    --lost 0.2s 0.3s;
+}
+
+.life-1 {
+  stop-color: var(--blood);
+}
+
+.life-2 {
+  stop-color: var(--blood-mid);
+}
+
+.life-3 {
+  stop-color: var(--blood-low);
+}
+
+.life .surface {
+  stroke: var(--blood-lit);
+}
+
+/* 거듭 맞으면 오래 남으므로, 남은 생명으로 잘못 읽히지 않게 붉은 기를 뺀 식은 재색이다 */
+.fluid .lost {
+  fill: var(--blood-lost);
+}
+
+.fluid .warn {
+  fill: none;
+}
+
+/* 낮아지면 색 말고도 알린다. 안쪽에 끊긴 뼈색 줄이 둘리고 느리게 숨 쉰다. 아래의 쇠패도 두 겹 테를 두른다 */
+.life.low .warn {
+  stroke: var(--ink-bright);
+  stroke-dasharray: 13 7;
+  stroke-width: 9;
+  animation: low-life 2.4s ease-in-out infinite;
+}
+
+@keyframes low-life {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* 바닥에 남은 몫이 묻히지 않게 깊은 데까지 같은 빨강이다 */
+.life.low :is(.life-2, .life-3) {
+  stop-color: var(--blood);
+}
+
+.life.low .amount {
+  box-shadow:
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--ink-bright),
+    0 0 0 4px var(--blood),
+    0 0 0 5px var(--black);
+}
+
+/* 종구의 전에 덧댄 강철 띠. 빗금이 있어 색을 못 가려도 생명과 갈린다 */
+.life .barrier {
+  position: absolute;
+  top: 1px;
+  left: 9px;
+  width: calc(var(--fill) * 116px);
+  height: 9px;
+  border-radius: 2px;
+  background:
+    linear-gradient(rgb(255 255 255 / 40%), transparent 45%, rgb(0 0 0 / 45%)),
+    repeating-linear-gradient(120deg, var(--cold) 0 5px, var(--moon) 5px 8px);
+  box-shadow: 0 0 0 1.5px var(--black);
+  transition: --fill 0.2s linear;
+}
+
+/* ── 열기 ── */
+/* 섬광 규칙: 때린 틱에 그릇까지 한꺼번에 밝아지지 않게, 새로 찬 만큼을 0.2초에 걸쳐 채운다 */
+.vessel.heat {
+  --hot: #a5301a;
+
+  transition:
+    --fill 0.2s linear,
+    --hot 0.2s linear;
+}
+
+.vessel.heat.red {
+  --hot: #ff8a4a;
+  --glow: 0.3;
+}
+
+.vessel.heat.yellow {
+  --hot: #ffd98a;
+  --glow: 0.4;
+}
+
+.vessel.heat.white {
+  --hot: #fff3d2;
+  --glow: 0.45;
+}
+
+/* 달아오른 만큼 도가니 둘레가 은은하다 */
+.vessel.heat::before {
+  position: absolute;
+  inset: -14px -16px 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, #ff8a2a, transparent);
+  opacity: var(--glow, 0);
+  transition: opacity 0.4s linear;
+  content: "";
+}
+
+.heat .surface {
+  stroke: var(--hot);
+}
+
+.fluid .crust {
+  opacity: 0.55;
+}
+
+.marks .mark {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);
+}
+
+.marks .mark.reached {
+  stroke: #2a0f06;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 0 rgb(255 240 200 / 80%));
+}
+
+/* 달군 형을 쓰면 떨어질 자리. 오른쪽 벽에서 나온 바늘이다 */
+.marks .drop {
+  fill: none;
+  stroke: #1b0a04;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.marks .hand {
+  fill: var(--ink-bright);
+  stroke-dasharray: none;
+  stroke-width: 1.5;
+}
+
+.fluid .denied {
+  fill: none;
+  stroke: var(--cold);
+  stroke-width: 8;
+  opacity: 0;
+  animation: denied 0.25s;
+}
+
+@keyframes denied {
+  from,
+  80% {
+    opacity: 1;
+  }
+}
+
+/*
+ * 달아오른 철사. 가운데만 백열이고 위아래는 적열이라, 끓음을 연 타격의 빛에 큰 넓이를 보태지 않는다
+ */
+.boil {
+  position: absolute;
+  top: -7px;
+  left: 8px;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 118px;
+  height: 9px;
+  padding: 2px 1px;
+  background: var(--black);
+  box-shadow:
+    0 0 0 1px var(--bronze-low),
+    0 0 0 2px var(--black);
+}
+
+.boil i {
+  display: block;
+  width: calc(var(--fill) * 100%);
+  height: 100%;
+  background: linear-gradient(#e2571e 25%, #fff3d2 25% 75%, #e2571e 75%);
+  animation: ignite 0.3s linear;
+}
+
+/* 끓음이 열리면 왼쪽부터 불이 붙어 간다 */
+@keyframes ignite {
+  from {
+    --fill: 0;
+  }
+}
+
+/* 창이 멈추면 끊긴 선이 된다 */
+.boil.held i {
+  mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 13px);
+}
+
+/* ── 그릇의 발에 건 쇠패 ── */
+.vessel .amount {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 74px;
+  height: 25px;
+  padding: 0 8px 0 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--iron-mid), var(--iron-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--bronze-low),
+    0 0 0 3px var(--black);
+  color: var(--ink-bright);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  gap: 3px;
+  line-height: 1;
+  text-shadow: 0 1px 2px #000;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.vessel .amount :is(.art, .glyph) {
+  width: 20px;
+  height: 20px;
+}
+
+.vessel .amount small {
+  display: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+:root[data-hud-detail="on"] .vessel .amount small {
+  display: inline;
+}
+
+:root[data-color-aid="redGreen"] .vessel,
+:root[data-color-aid="blueYellow"] .vessel {
+  filter: url("#color-aid");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple,
+  .life.low .warn {
+    animation: none;
+  }
+}

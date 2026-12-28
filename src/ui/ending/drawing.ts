@@ -199,7 +199,7 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
         ink.fillStyle = `rgb(${PLATE} / 55%)`
         ink.fill()
         ink.setLineDash([mark / 4, mark / 5])
-        ink.strokeStyle = '#e6e1d6'
+        ink.strokeStyle = '#ebe2cf'
         ink.lineWidth = Math.max(mark / 14, 1.2)
         ink.stroke()
         ink.setLineDash([])

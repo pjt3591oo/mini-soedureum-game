@@ -160,6 +160,8 @@ export const POND_MODELS = {
   waterReed: entry(reeds, [0.8, 1.2, 0.8], 'none', 100, ['wet', 'char']),
   // 숯막 숲 소품
   deadTree: entry(deadTree, [0.6, 6, 0.6], 'circle', 200),
+  // 골짜기에서는 풀을 그리는 쪽이 잎까지 그린다(world/flora.ts). 여기의 것은 풀이 없는 곳의 대신이다
+  wayTree: entry(deadTree, [0.5, 5, 0.5], 'circle', 200, ['leaf', 'bare']),
   charKiln: entry(charKiln, [4, 3.2, 4], 'circle', 960, ['cold', 'lit']),
   logPile: entry(logPile, [2.4, 1.2, 1.2], 'box', 800),
   // 찌끼벌과 식은 능선 소품

@@ -1,17 +1,13 @@
 /* 도편수의 계기. 넓은 면을 켜지 않고, 값은 이어서 바뀐다. 배율과 여백은 ui.css의 .hud를 따른다 */
 .boss {
-  position: absolute;
-  top: 0;
-  left: 50%;
   display: flex;
   flex-direction: column;
   gap: 11px;
   width: 500px;
   animation: pond-appear 0.6s linear;
-  transform: translateX(-50%);
 }
 
-.pond-hud .boss-name {
+.boss .boss-name {
   display: flex;
   align-items: baseline;
   align-self: center;
@@ -23,7 +19,7 @@
 .boss-name b {
   font-family: "Song Myung", serif;
   font-weight: 400;
-  color: #f3e6c8;
+  color: var(--ink-bright);
   font-size: 24px;
 }
 
@@ -56,8 +52,8 @@
   inset: -7px auto -7px calc(50% - 4px);
   z-index: 2;
   width: 8px;
-  background: linear-gradient(90deg, #fff0c0, #b98a35 50%, #4a3010);
-  box-shadow: 0 0 0 1px #08090c;
+  background: linear-gradient(90deg, var(--ink-bright), var(--bronze-lit) 50%, var(--bronze-deep));
+  box-shadow: 0 0 0 1px var(--black);
   clip-path: polygon(
     0 0,
     100% 0,
@@ -84,23 +80,33 @@
   box-sizing: border-box;
   flex: 1;
   height: 16px;
-  border: 1px solid #0a0807;
+  border: 1px solid var(--ember-pit);
   border-radius: 2px;
   background:
-    radial-gradient(circle at 7px 6px, #ffe9c8 0 1px, #5a3018 2px, transparent 3.5px),
-    radial-gradient(circle at calc(100% - 7px) 6px, #ffe9c8 0 1px, #5a3018 2px, transparent 3.5px),
-    linear-gradient(#ffd3a8, #c98a5c 30%, #8a4c2c 72%, #4a2010);
+    radial-gradient(
+      circle at 7px 6px,
+      var(--ink-bright) 0 1px,
+      var(--ember-dark) 2px,
+      transparent 3.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) 6px,
+      var(--ink-bright) 0 1px,
+      var(--ember-dark) 2px,
+      transparent 3.5px
+    ),
+    linear-gradient(var(--ember-ink), var(--copper) 30%, var(--ember-dark) 72%, var(--ember-pit));
   box-shadow: 0 3px 6px rgb(0 0 0 / 55%);
 }
 
 .boss-plates .broken {
-  border: 1px dashed #d9b08c;
-  background: rgb(8 9 12 / 70%);
+  border: 1px dashed var(--bronze-lit);
+  background: color-mix(in srgb, var(--black) 70%, transparent);
   box-shadow: inset 0 2px 4px #000;
 }
 
 .boss-plates .firm {
-  border: 2px solid #f3ecdd;
+  border: 2px solid var(--ink-bright);
 }
 
 .boss-timer {
@@ -123,17 +129,17 @@
   position: relative;
   flex: 1;
   height: 8px;
-  background: #07080b;
+  background: var(--black);
   box-shadow:
-    0 0 0 1px #08090c,
-    0 0 0 2px #59606b,
-    0 0 0 3px #08090c;
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--iron-lit),
+    0 0 0 3px var(--black);
 }
 
 .boss-timer i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#dbe6ff, #8fa8d8 40%, #42598c);
+  background: linear-gradient(var(--cold), var(--moon) 40%, var(--moon-deep));
   transform: scaleX(var(--fill));
   transform-origin: left;
 }
@@ -145,7 +151,7 @@
 
 .boss-timer.groggy i,
 .boss-timer.still i {
-  background: linear-gradient(#fffaf0, #d3c6a8 40%, #7b6c4e);
+  background: linear-gradient(var(--ink-bright), var(--ink) 40%, var(--bronze-low));
 }
 
 /* ── 종의 혀 2막의 열기 ── */
@@ -168,9 +174,6 @@
 
 /* ── 고비를 넘긴 줄 ── */
 .passage {
-  position: absolute;
-  top: 0;
-  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -178,7 +181,6 @@
   padding: 6px 28px 8px;
   animation: pond-appear 0.8s linear;
   white-space: nowrap;
-  transform: translateX(-50%);
 }
 
 .passage b {
@@ -194,11 +196,11 @@
 /* 옛 종지기. 종을 치는 법을 싸우는 내내 막대 아래에 적는다 */
 .boss .ringer-note {
   margin: 6px 0 0;
-  color: #cfc4ad;
+  color: var(--ink);
   font-size: 15px;
   text-align: center;
 }
 
 .boss .ringer-note.ready {
-  color: #ffd98a;
+  color: var(--gilt);
 }

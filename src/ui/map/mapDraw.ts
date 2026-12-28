@@ -10,17 +10,17 @@ const { size, cornerCut, regions, roads, banks, windZones, districts, courtyard,
   VALLEY_LAYOUT
 export const WORLD_SIZE = size
 
-const GROUND = '#0f1013'
+const GROUND = '#0b0a09'
 /** 황동 실로 박은 경계 */
-const LINE = '#8f7449'
+const LINE = '#8f7850'
 /** 지역마다 흐린 면의 색. 짙기만 조금씩 달라 이름 없이도 경계가 보인다 */
 const REGION_FILL: Readonly<Record<RegionId, string>> = {
-  'region.pondVillage': '#22343d',
-  'region.charWood': '#2f2b20',
-  'region.slagFlat': '#3b2a20',
-  'region.coldRidge': '#2c3546',
-  'region.greatFoundry': '#302c33',
-  'region.sunkenStreet': '#33261f',
+  'region.pondVillage': '#233036',
+  'region.charWood': '#2a281f',
+  'region.slagFlat': '#362a22',
+  'region.coldRidge': '#2b313c',
+  'region.greatFoundry': '#2b292d',
+  'region.sunkenStreet': '#2f2621',
 }
 
 const polygonOf = (points: readonly Readonly<Vec2>[], closed = true): Path2D => {
@@ -255,11 +255,11 @@ export function createLandPainter(): LandPainter {
     const wide = Math.max(4 * px, 5)
     for (const kind of order) {
       const those = paths.roads.filter((road) => road.kind === kind)
-      ink.strokeStyle = '#a88a5a'
+      ink.strokeStyle = '#8f7850'
       ink.lineWidth = kind === 'sidePath' ? Math.max(1.6 * px, 2) : wide + 2 * px
       for (const { path } of those) ink.stroke(path)
       if (kind === 'sidePath') continue
-      ink.strokeStyle = kind === 'runner' ? '#6d6c66' : GROUND
+      ink.strokeStyle = kind === 'runner' ? '#57534d' : GROUND
       ink.lineWidth = wide - 0.6 * px
       for (const { path } of those) ink.stroke(path)
     }
@@ -268,7 +268,7 @@ export function createLandPainter(): LandPainter {
     ink.setLineDash([2 * px, 5 * px])
     ink.lineCap = 'round'
     ink.lineWidth = 2 * px
-    ink.strokeStyle = '#6fb5a8'
+    ink.strokeStyle = '#6f9e92'
     for (const path of paths.winds) ink.stroke(path)
     ink.restore()
 
@@ -278,13 +278,13 @@ export function createLandPainter(): LandPainter {
       ink.fill(path)
       ink.save()
       ink.clip(path)
-      ink.strokeStyle = '#8d939c'
+      ink.strokeStyle = '#8a857b'
       ink.lineWidth = px
       ink.stroke(paths.hatches[0])
       if (clearsAt < 2) ink.stroke(paths.hatches[1])
       ink.restore()
       if (clearsAt === 0) {
-        ink.strokeStyle = '#8d939c'
+        ink.strokeStyle = '#8a857b'
         ink.lineWidth = 2 * px
         ink.stroke(path)
       }

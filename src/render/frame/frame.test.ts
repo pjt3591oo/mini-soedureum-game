@@ -7,6 +7,7 @@ import { MAX_TELEGRAPHS } from '../light/shapes.ts'
 import type { RenderView, RenderWorld } from '../types.ts'
 import { createMarkers } from '../vfx/markers.ts'
 import { createFrame, isTeleport } from './frame.ts'
+import { createTread } from './tread.ts'
 import { createUniforms } from './uniforms.ts'
 
 const player = { x: 100, y: 0, z: 100, facing: 0, px: 100, py: 0, pz: 100, pfacing: 0 }
@@ -16,7 +17,8 @@ function setup(height = 0, colliders: object[] = []) {
   const scene = new Scene()
   const bellShadow = createBellShadow()
   const contour = createContourPass(false)
-  const uniforms = createUniforms(bellShadow.data, contour.texture)
+  const tread = createTread()
+  const uniforms = createUniforms(bellShadow.data, contour.texture, tread.data)
   const points = { update: vi.fn() }
   const markers = createMarkers(scene, uniforms)
   const nothing = () => {}
@@ -40,6 +42,7 @@ function setup(height = 0, colliders: object[] = []) {
     } as never,
     actors: createActors(scene, uniforms, false, contour),
     contacts: quiet as never,
+    tread,
     markers,
     points: points as never,
     fields: quiet as never,

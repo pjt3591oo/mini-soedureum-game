@@ -20,12 +20,12 @@ import {
 import type { Quality, RenderWorld } from '../types.ts'
 
 /** 환경 입자의 수. 화면의 입자 상한에서 떼어 둔다(particles.ts) */
-export const AIR_COUNT: Record<Quality, number> = { low: 30, medium: 75, high: 150 }
+export const AIR_COUNT: Record<Quality, number> = { low: 50, medium: 120, high: 220 }
 /** 안개 판: 높이(m), 가장 짙은 불투명도, 무늬의 자리. 재 더미(0.5 m 아래)를 가르지 않게 그 위에 둔다 */
 const LAYERS = [
-  [0.55, 0.2, 0.1],
-  [0.8, 0.17, 0.43],
-  [1.1, 0.13, 0.77],
+  [0.55, 0.34, 0.1],
+  [0.8, 0.28, 0.43],
+  [1.1, 0.2, 0.77],
 ] as const
 const HALF = 22
 /** 안개 판의 칸(2 m)이 한 변에 놓인 수. 땅의 높낮이를 따라 휜다 */

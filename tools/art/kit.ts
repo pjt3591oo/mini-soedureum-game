@@ -12,6 +12,8 @@ interface Piece {
   hollow?: readonly [number, number, number, number]
   /** png의 어두운 쇠를 밝힌다 */
   tune?: string
+  /** 마지막에 거는 색 손질. 비우면 WORN */
+  wash?: string
   /** 덮을 자리. [x, y, 너비, 높이, 옮겨 올 x] */
   mend?: readonly [number, number, number, number, number]
   /** 원본의 몇 배로 굽나 */
@@ -20,11 +22,11 @@ interface Piece {
   grain?: number
 }
 
-const EMBER = '#ffb45c'
+const EMBER = '#d9935a'
 /** 달군 안쪽 줄. 바깥의 황동 테와 겹쳐 색을 못 가려도 두 겹으로 보인다 */
 const heated = (at: number, wide: number, high: number): readonly [RegExp, string] => [
   /<\/(g|svg)>/,
-  `<rect x="${at}" y="${at}" width="${wide - at * 2}" height="${high - at * 2}" rx="2" fill="none" stroke="#ff7a26" stroke-opacity=".45" stroke-width="6"/><rect x="${at}" y="${at}" width="${wide - at * 2}" height="${high - at * 2}" rx="2" fill="none" stroke="${EMBER}" stroke-width="2.4"/></$1>`,
+  `<rect x="${at}" y="${at}" width="${wide - at * 2}" height="${high - at * 2}" rx="2" fill="none" stroke="#8a4a26" stroke-opacity=".5" stroke-width="6"/><rect x="${at}" y="${at}" width="${wide - at * 2}" height="${high - at * 2}" rx="2" fill="none" stroke="${EMBER}" stroke-width="2.4"/></$1>`,
 ]
 
 /** 식은 황동. 빈 칸과 여느 단추의 줄이 그림과 고른 것보다 앞서지 않게 한다 */
@@ -62,9 +64,17 @@ const tier = (metal: Metal, ring: string, from: string, more: string): Piece => 
     },
   ],
   hollow: [12, 12, 12, 12],
+  wash: FADED,
 })
 const everyCorner = (body: string) =>
   [0, 90, 180, 270].map((turn) => `<g transform="rotate(${turn} 64 64)">${body}</g>`).join('')
+
+/** 밝은 금은 닳은 청동으로, 푸른 쇠는 검은 쇠로 가라앉힌다(04의 6.5절). 다 그린 뒤 한꺼번에 건다 */
+const WORN = 'sepia(.38) hue-rotate(-12deg) saturate(.5) brightness(.74)'
+/** 고른 것은 잉걸의 붉은 기를 남긴다 */
+const SMOLDER = 'saturate(.72) brightness(.82)'
+/** 등급은 색을 가려야 해서 덜 바랜다 */
+const FADED = 'saturate(.72) brightness(.86)'
 
 /** png는 돌가루처럼 어둡다. 쇠의 빛이 svg와 맞게 올린다 */
 const LIT = 'brightness(1.75) saturate(.82) contrast(1.06)'
@@ -91,6 +101,7 @@ const PIECES: Record<string, Piece> = {
   'frame.chosen': {
     from: [{ file: 'slot_selected.svg', swap: [heated(11, 128, 128)] }],
     hollow: [14, 14, 14, 14],
+    wash: SMOLDER,
   },
   'tier.redCopper': tier(
     RED_COPPER,
@@ -145,12 +156,13 @@ const PIECES: Record<string, Piece> = {
         swap: [
           [
             '</g>',
-            `<rect x="9" y="9" width="238" height="54" rx="2" fill="none" stroke="#ff7a26" stroke-opacity=".45" stroke-width="6"/><rect x="9" y="9" width="238" height="54" rx="2" fill="none" stroke="${EMBER}" stroke-width="2.4"/></g>`,
+            `<rect x="9" y="9" width="238" height="54" rx="2" fill="none" stroke="#8a4a26" stroke-opacity=".5" stroke-width="6"/><rect x="9" y="9" width="238" height="54" rx="2" fill="none" stroke="${EMBER}" stroke-width="2.4"/></g>`,
           ],
         ],
       },
     ],
     hollow: [12, 12, 12, 12],
+    wash: SMOLDER,
   },
   'frame.tab': {
     from: [{ file: 'tab_inactive.png' }],
@@ -162,6 +174,7 @@ const PIECES: Record<string, Piece> = {
     from: [{ file: 'tab_active.png' }],
     hollow: [10, 10, 10, 10],
     tune: 'brightness(2.2) saturate(1.05)',
+    wash: SMOLDER,
     grain: 0,
   },
   // ── 계기와 설정 ──
@@ -214,7 +227,7 @@ try {
   for (const [name, piece] of Object.entries(PIECES)) {
     if (wanted.length > 0 && !wanted.some((each) => name.startsWith(each))) continue
     const url = await page.evaluate(
-      async ({ layers, grainUrl, hollow, tune, mend, scale, grain }) => {
+      async ({ layers, grainUrl, hollow, tune, wash, mend, scale, grain }) => {
         const load = async (src: string) => {
           const image = new Image()
           image.src = src
@@ -256,17 +269,22 @@ try {
           draw.globalAlpha = 1
           draw.globalCompositeOperation = 'source-over'
         }
+        const { canvas: washed, draw: last } = sheetOf()
+        last.filter = wash
+        last.drawImage(canvas, 0, 0)
+        last.filter = 'none'
         if (hollow) {
           const [left, top, right, bottom] = hollow.map((each) => each * scale)
-          draw.clearRect(left, top, wide - left - right, high - top - bottom)
+          last.clearRect(left, top, wide - left - right, high - top - bottom)
         }
-        return canvas.toDataURL('image/webp', 0.92)
+        return washed.toDataURL('image/webp', 0.92)
       },
       {
         layers: piece.from.map(urlOf),
         grainUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(GRAIN)}`,
         hollow: piece.hollow,
         tune: piece.tune,
+        wash: piece.wash ?? WORN,
         mend: piece.mend,
         scale: piece.scale ?? 2,
         grain: piece.grain ?? 0.45,

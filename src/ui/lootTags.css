@@ -38,9 +38,9 @@
   border-bottom: 2px solid var(--tier);
   background: linear-gradient(
     90deg,
-    rgb(8 9 12 / 62%),
-    rgb(8 9 12 / 82%) 20% 80%,
-    rgb(8 9 12 / 62%)
+    color-mix(in srgb, var(--black) 62%, transparent),
+    color-mix(in srgb, var(--black) 82%, transparent) 20% 80%,
+    color-mix(in srgb, var(--black) 62%, transparent)
   );
   color: var(--tier);
   font-size: calc(15px * var(--tag-scale, 1));

@@ -1,5 +1,6 @@
 // 설정 화면이 읽고 바꾸는 값. 모양은 app/settings.ts의 `Settings`와 같고 저장은 app이 한다.
 import type { ReadonlySignal } from '@preact/signals'
+import type { CameraDistance } from '../../shared/camera.ts'
 import type { SoundLevel, SoundLevels } from '../soundControl.tsx'
 
 export interface SettingsValues {
@@ -8,7 +9,7 @@ export interface SettingsValues {
     readable: boolean
     quality: 'low' | 'medium' | 'high'
     fullscreen: boolean
-    cameraDistance: 24 | 28 | 32
+    cameraDistance: CameraDistance
     colorAid: 'off' | 'redGreen' | 'blueYellow'
   }
   motion: { shake: number; cursorLead: boolean; hitFlash: number; slowmoLook: boolean }

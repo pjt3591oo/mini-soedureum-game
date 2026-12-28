@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest'
+import { CAMERA_PITCH } from '../../shared/camera.ts'
 import type { ParticleBurst } from '../types.ts'
 import { type Grain, grainsOf, jetsOf, secondVeilOf } from './particles.ts'
+
+const PITCH = (CAMERA_PITCH * Math.PI) / 180
 
 const burst = (over: Partial<ParticleBurst> = {}): ParticleBurst => ({
   id: 3,
@@ -38,8 +41,8 @@ function thickest(ring: readonly Grain[], tick: number, jets: readonly Grain[] =
     for (let x = -6; x <= 6; x += 0.25) {
       let clear = 1
       for (const puff of puffs) {
-        // 화면을 보는 판은 지면을 시선 방향으로 1 / sin 52°만큼 길게 덮는다
-        const d = Math.hypot(x - puff.x, (z - puff.z) * 0.788) / puff.half
+        // 화면을 보는 판은 지면을 시선 방향으로 1 / sin 46°만큼 길게 덮는다
+        const d = Math.hypot(x - puff.x, (z - puff.z) * Math.sin(PITCH)) / puff.half
         clear *= 1 - puff.alpha * (1 - step(0.35, 1, d)) * (1 - step(0.75, 1, d))
       }
       most = Math.max(most, 1 - clear)
@@ -74,8 +77,8 @@ describe('입자 묶음', () => {
     for (const { vx, vy, vz, end } of grainsOf(burst())) {
       const gone = (1 - Math.exp(-drag * seconds)) / drag
       far = Math.max(far, Math.hypot(vx, vz) * gone + end / 2)
-      // 판은 화면을 보고 눕는다. 세로로는 지름 × cos 52°를 차지하고 아래쪽이 지면에 닿게 띄운다
-      const half = (end / 2) * Math.cos((52 * Math.PI) / 180)
+      // 판은 화면을 보고 눕는다. 세로로는 지름 × cos 46°를 차지하고 아래쪽이 지면에 닿게 띄운다
+      const half = (end / 2) * Math.cos(PITCH)
       expect(Math.max(vy / drag, half) + half).toBeLessThanOrEqual(1.25)
     }
     expect(far).toBeGreaterThan(5.4)
@@ -106,7 +109,7 @@ describe('입자 묶음', () => {
       const second = [...secondVeilOf(10, 0, 20, 6, 600)]
       expect(second.length).toBeGreaterThan(0)
       for (const { y, vy, end } of [...jets, ...second]) {
-        expect(y + vy / 6 + (end / 2) * Math.cos((52 * Math.PI) / 180)).toBeLessThanOrEqual(1.2)
+        expect(y + vy / 6 + (end / 2) * Math.cos(PITCH)).toBeLessThanOrEqual(1.2)
       }
     },
   )

@@ -21,6 +21,7 @@ import { MAX_POINTS } from '../light/pointPool.ts'
 import { MAX_TELEGRAPHS } from '../light/shapes.ts'
 import { FOG_COLOR } from '../materials/palette.ts'
 import { LAMP_COLOR } from './smooth.ts'
+import { TREAD_SIZE } from './tread.ts'
 
 /** 월드 한 변의 청크 수. 점등 텍스처의 텍셀 하나가 청크 하나다 */
 export const LAMP_TEXTURE_SIZE = 16
@@ -51,6 +52,17 @@ function floatTexture(
   return texture
 }
 
+/** 발에 눌린 풀. 월드를 접어 쓰므로 되풀이한다 */
+function treadTexture(data: Uint8Array<ArrayBuffer>): DataTexture {
+  const texture = new DataTexture(data, TREAD_SIZE, TREAD_SIZE, RedFormat)
+  texture.magFilter = LinearFilter
+  texture.minFilter = LinearFilter
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.needsUpdate = true
+  return texture
+}
+
 /** 돌의 잔결. 멀리서 깜박이지 않게 밉을 쓴다 */
 function grainTexture(): DataTexture {
   const texture = new DataTexture(buildGrain(), GRAIN_SIZE, GRAIN_SIZE, RGBAFormat)
@@ -65,7 +77,11 @@ function grainTexture(): DataTexture {
 }
 
 /** `contour`는 인물의 번호와 거리를 담은 밑그림이다(actors/contourPass.ts) */
-export function createUniforms(bellShadow: Float32Array<ArrayBuffer>, contour: Texture) {
+export function createUniforms(
+  bellShadow: Float32Array<ArrayBuffer>,
+  contour: Texture,
+  tread: Uint8Array<ArrayBuffer>,
+) {
   const lamp = new Float32Array(LAMP_TEXTURE_SIZE ** 2 * 4)
   const height = new Float32Array(HEIGHT_TEXTURE_SIZE ** 2)
   return {
@@ -79,8 +95,8 @@ export function createUniforms(bellShadow: Float32Array<ArrayBuffer>, contour: T
     uAmbient: new Uniform(new Float32Array(3)),
     uMoon: new Uniform(new Float32Array(3)),
     uLampColor: new Uniform(new Vector3(...LAMP_COLOR)),
-    /** 시작, 최대량, 끝(20 m), 종메 빛 안의 감소 0.7 */
-    uFog: new Uniform(new Vector4(7, 0.85, 20, 0.7)),
+    /** 시작, 최대량, 끝(17 m), 종메 빛 안의 감소 0.7 */
+    uFog: new Uniform(new Vector4(5, 0.8, 17, 0.7)),
     uFogColor: new Uniform(new Vector3(...FOG_COLOR)),
     /** 그을음 둑의 중심 xz, 남은 반경, 짙기 0~1(vfx/forest.ts) */
     uBank: new Uniform(Array.from({ length: BANKS }, () => new Vector4())),
@@ -110,6 +126,8 @@ export function createUniforms(bellShadow: Float32Array<ArrayBuffer>, contour: T
     /** 컷아웃: 출력 px의 중심, 카메라에서의 깊이, 지면 높이. 0은 플레이어, 나머지는 예고다 */
     uCutout: new Uniform(Array.from({ length: CUTOUTS }, () => new Vector4(...NO_CUTOUT))),
     tBellShadow: new Uniform(floatTexture(bellShadow, BINS, ROW_COUNT)),
+    /** 적의 발밑에서 풀이 누운 정도(frame/tread.ts) */
+    tTread: new Uniform(treadTexture(tread)),
     tLamp: new Uniform(floatTexture(lamp, LAMP_TEXTURE_SIZE, LAMP_TEXTURE_SIZE)),
     tHeight: new Uniform(floatTexture(height, HEIGHT_TEXTURE_SIZE, HEIGHT_TEXTURE_SIZE, RedFormat)),
     /** 돌 표면의 기울기, 높이, 얼룩(build/grain.ts) */

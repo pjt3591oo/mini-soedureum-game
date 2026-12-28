@@ -8,6 +8,7 @@ import {
 } from '../data/world/arena.ts'
 import { createRenderer } from '../render/index.ts'
 import type { Renderer, RenderSettings, RenderView, RenderWorld } from '../render/types.ts'
+import { CAMERA_DISTANCE } from '../shared/camera.ts'
 import type { HeadId, RattleId } from '../shared/ids.ts'
 import type { Command, SimEvent, Vec2 } from '../shared/types.ts'
 import { type ArenaOptions, createArenaWorld } from '../sim/arena/world.ts'
@@ -96,7 +97,7 @@ export function createPlayStage(
       quality,
       gamma: 1,
       readable: false,
-      cameraDistance: 28,
+      cameraDistance: CAMERA_DISTANCE,
       shake: 1,
       cursorLead: true,
       hitFlash: 1,

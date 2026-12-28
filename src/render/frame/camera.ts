@@ -1,14 +1,17 @@
 // 카메라의 숫자(05의 4.3절, 04의 4.1절). 엔진을 쓰지 않는다.
+import { CAMERA_FOV, CAMERA_PITCH } from '../../shared/camera.ts'
+import { toRadians } from '../../shared/math.ts'
 
-export const FOV_DEGREES = 30
+export const FOV_DEGREES = CAMERA_FOV
 export const NEAR = 5
 export const FAR = 60
 
-/** 주시점에서 카메라로 가는 단위 벡터. 피치 52°, 남서쪽 하늘 */
+const PITCH = toRadians(CAMERA_PITCH)
+/** 주시점에서 카메라로 가는 단위 벡터. 남서쪽 하늘 */
 export const TO_CAMERA = [
-  -Math.cos((52 * Math.PI) / 180) * Math.SQRT1_2,
-  Math.sin((52 * Math.PI) / 180),
-  Math.cos((52 * Math.PI) / 180) * Math.SQRT1_2,
+  -Math.cos(PITCH) * Math.SQRT1_2,
+  Math.sin(PITCH),
+  Math.cos(PITCH) * Math.SQRT1_2,
 ] as const
 
 /** 화면 오른쪽(남동)과, 화면 위쪽(카메라 좌표의 위) */

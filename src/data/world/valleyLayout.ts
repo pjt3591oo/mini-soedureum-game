@@ -44,6 +44,7 @@ import { SLAG_PACK_DEFS, SLAG_PACK_ROWS, SLAG_PACKS } from './slagPacks.ts'
 import { KEEPER_YARD_GATE, SLAG_POIS, SLAG_TEMPLATES, SLAG_USABLES } from './slagPlaces.ts'
 import { KEEPER_YARD } from './slagTerrain.ts'
 import { FOUNDRY_CENTER, WALL_RADIUS } from './valleyTerrain.ts'
+import { WAY_TREES } from './wayTrees.ts'
 import { type PackDef, type RegionDef, WORLD_DEF, type WorldLayout } from './worldDef.ts'
 
 const line = (...points: readonly (readonly [x: number, z: number])[]): Vec2[] =>
@@ -681,6 +682,7 @@ export const VALLEY_LAYOUT: WorldLayout = {
     ...[KEEPER_YARD, BELLOWS_YARD].map((yard) => ({ ...yard, radius: 30 })),
   ],
   deepYards: DEEP_YARDS,
+  trees: WAY_TREES,
   usables: [
     ...POND_USABLES,
     ...FOREST_USABLES,

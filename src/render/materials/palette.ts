@@ -1,12 +1,12 @@
 // 색 상수. hex의 정본은 04의 6절, 장면 선형 입력은 05의 5.1절이다.
 import type { GlowId } from '../../shared/goals.ts'
-import { hexToLinear, type Rgb } from '../post/toneMap.ts'
+import { hexToLinear, normalizeLuminance, type Rgb } from '../post/toneMap.ts'
 
 /** 알베도(선형) */
 export const ALBEDO = {
   stone: hexToLinear('#605C57'),
   /** 마당 밖의 비보행 땅. 출력 명도 8~20(04의 5.2절)이 되도록 돌의 절반쯤으로 둔다 */
-  soil: [0.046, 0.05, 0.057],
+  soil: [0.049, 0.05, 0.049],
   iron: hexToLinear('#2A2D33'),
   shellUpper: hexToLinear('#8C8D84'),
   playerCloth: hexToLinear('#CDBBA4'),
@@ -76,7 +76,7 @@ export const FOE_PAINTS = {
 
 /** 적의 허리 아래(04의 11.2절). 매질마다 몸색과 거칠기가 다르다 */
 export const MEDIUM_BODY = {
-  water: { color: hexToLinear('#22344F'), rough: 0.4 },
+  water: { color: hexToLinear('#2B3A42'), rough: 0.4 },
   oil: { color: hexToLinear('#2B2016'), rough: 0.35 },
   ash: { color: hexToLinear('#9A9894'), rough: 0.95 },
 } as const
@@ -181,16 +181,44 @@ export const POINT_LIGHT = {
   white: hexToLinear('#FFF3D2'),
 } as const satisfies Record<string, Rgb>
 
-/** 안개색 `#0E131C`의 장면 선형 */
-export const FOG_COLOR: Rgb = [0.0141, 0.0187, 0.0284]
+/** 지역의 하늘빛과 달빛은 색만 쓰고(휘도 1), 안개는 장면 선형이다 */
+export interface RegionAirColor {
+  readonly sky: Rgb
+  readonly moon: Rgb
+  readonly fog: Rgb
+}
+const air = (sky: string, moon: string, fog: Rgb): RegionAirColor => ({
+  ...{
+    sky: normalizeLuminance(hexToLinear(sky)),
+    moon: normalizeLuminance(hexToLinear(moon)),
+    fog,
+  },
+})
+/** 지역마다의 공기(04의 9.3절). 안개 옆의 hex는 화면에 나오는 색이다. 그을음 둑의 검은 색은 shaders/bank.glsl에 있다 */
+export const REGION_AIR = {
+  // 젖은 새벽 못가. 물이끼가 도는 회록색, 안개 #3C4542
+  'region.pondVillage': air('#838F88', '#ABB8B0', [0.0609, 0.0747, 0.0699]),
+  // 못골 안의 안식처. 화덕과 짚의 빛이 섞여 조금 따뜻하다, 안개 #44463F
+  village: air('#8C8A7C', '#B8B29E', [0.0726, 0.0758, 0.0648]),
+  // 타고 남은 숲. 흰 재와 검은 숯의 무채색, 안개 #4C4B49
+  'region.charWood': air('#8B8A88', '#B6B4B0', [0.0843, 0.0826, 0.0792]),
+  // 기름과 녹. 그을린 연기로 덮인 탁한 황갈색, 안개 #443C31
+  'region.slagFlat': air('#93866F', '#B3A182', [0.0747, 0.0621, 0.0464]),
+  // 서리와 바람. 가장 밝고 찬 강철빛, 안개 #5A636B
+  'region.coldRidge': air('#8A97A2', '#BAC7D2', [0.1034, 0.1215, 0.1391]),
+  // 식은 주조소. 검은 쇳빛에 먼 잉걸이 밴 어둠과 바랜 청동의 달빛, 안개 #302725
+  'region.greatFoundry': air('#867A73', '#ADA288', [0.0496, 0.0376, 0.0351]),
+} as const satisfies Record<string, RegionAirColor>
 
-export const MOON_LIGHT = hexToLinear('#8FA8D8')
-export const LAMP_LIGHT = hexToLinear('#D9B08C')
+/** 지역을 모르는 화면(룩 장면)과 첫 프레임의 안개. 못골의 것이다 */
+export const FOG_COLOR: Rgb = REGION_AIR['region.pondVillage'].fog
+export const MOON_LIGHT = hexToLinear('#ABB8B0')
+export const LAMP_LIGHT = hexToLinear('#D9B791')
 
 /** 종메 빛색. 열기 0 · 37 · 62 · 100에 놓는다(05의 6.1절) */
 export const BELL_LIGHT = [
-  { heat: 0, color: hexToLinear('#F0A070') },
-  { heat: 37, color: hexToLinear('#FF9A58') },
-  { heat: 62, color: hexToLinear('#FFC27A') },
-  { heat: 100, color: hexToLinear('#FFD8A0') },
+  { heat: 0, color: hexToLinear('#D9B896') },
+  { heat: 37, color: hexToLinear('#E8C196') },
+  { heat: 62, color: hexToLinear('#F4D6AE') },
+  { heat: 100, color: hexToLinear('#FFE9C8') },
 ] as const

@@ -80,8 +80,12 @@ export function createGrowthBridge() {
     again: signal(''),
     /** `적|상태:겹,상태:겹`. 없으면 빈 문자열이다 */
     foe: signal(''),
+    /** 그 적의 `enemies` 칸. 없으면 -1이다 */
+    foeAt: signal(-1),
     /** 쓸 점수의 합 */
     points: signal(0),
+    /** 쓸 점수나 고를 것이 있는 탭. 쉼표로 잇는다 */
+    pointTabs: signal(''),
     line: signal<GrowthLine | null>(null),
   }
   const known = new Set<EffectId>()
@@ -133,7 +137,11 @@ export function createGrowthBridge() {
           ? `${again.skill}:${Math.ceil((again.left / again.total) * STEPS) / STEPS}:${again.turn}`
           : ''
         hud.foe.value = foeOf(view)
+        hud.foeAt.value = hud.foe.value === '' ? -1 : (growth.foe?.target.index ?? -1)
         hud.points.value = tabsOf(run).reduce((sum, tab) => sum + pointsOn(tab, run), 0)
+        hud.pointTabs.value = tabsOf(run)
+          .filter((tab) => pointsOn(tab, run) > 0)
+          .join(',')
         for (const event of events) {
           if (event.type === 'effectStarted' && event.id.startsWith('ailment.')) {
             if (!known.has(event.id)) tell({ kind: 'ailment', id: event.id as AilmentId })

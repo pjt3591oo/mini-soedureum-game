@@ -19,10 +19,10 @@ float bellFalloff(float r) {
   return (1.0 - 0.72 * r / uBell.x + 0.26 * exp(-r * r / 1.7)) * bellEdge(r);
 }
 
-// 종메 빛의 색. 메머리에서 멀수록 식은 불빛처럼 붉어진다. 휘도는 그대로라 밝기의 비율이 바뀌지 않는다
+// 종메 빛의 색. 메머리 곁은 희고 멀수록 식은 잉걸처럼 조금 짙어진다. 넓은 면이 물들지 않게 옅게 둔다. 휘도는 그대로라 밝기의 비율이 바뀌지 않는다
 vec3 bellColor(float r) {
   float away = min(r / uBell.x, 1.0);
-  vec3 c = uBellColor * mix(vec3(1.05, 1.04, 0.74), vec3(1.18, 0.93, 0.46), smoothstep(0.1, 0.95, away));
+  vec3 c = uBellColor * mix(vec3(1.0, 1.0, 0.98), vec3(1.04, 0.995, 0.83), smoothstep(0.1, 0.95, away));
   return c * dot(uBellColor, LUMA) / max(dot(c, LUMA), 1e-6);
 }
 // 빛을 받은 돌바닥이 되비추는 빛. 바닥에 가깝고 아래를 볼수록 많이 받는다

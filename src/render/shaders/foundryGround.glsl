@@ -1,7 +1,7 @@
 // 대주조당 안뜰의 땅과 돌(02의 4.5절, 04의 9.3절). 큰 판석이 먼동종을 가운데로 둥글게 깔려 줄눈이 모두 종으로 모이고,
 // 그 위로 굳은 쇳물 줄기가 흐른다. 알베도 0.068~0.135를 지킨다.
 // 휘도가 1인 색: 쇳빛이 밴 돌, 식은 쇠, 세계 녹청
-const vec3 FOUNDRY_TONE = vec3(0.99, 1.0, 1.03);
+const vec3 FOUNDRY_TONE = vec3(1.02, 1.0, 0.95);
 const vec3 IRON_TONE = vec3(1.04, 0.99, 0.98);
 const vec3 PATINA_TONE = vec3(0.29, 1.21, 0.98);
 
@@ -156,13 +156,6 @@ float vaultLight(vec2 p, float share) {
   return 1.0 - 0.85 * bars * left * smoothstep(16.0, 30.0, r) * share;
 }
 #endif
-
-// 안뜰의 하늘빛은 남색보다 쇳빛에 가깝다. 빛 밖이 차갑다는 규칙은 지키고 불빛은 그대로 둔다
-vec3 foundryLight(vec3 light, float share) {
-  float y = dot(light, LUMA);
-  float cool = smoothstep(0.0, 0.8, (light.b - light.r) / max(y, 1e-5));
-  return mix(light, y * vec3(0.87, 1.02, 1.18), 0.6 * cool * share);
-}
 
 // 안뜰의 돌에 밴 때. 발치에 쇳물이 튀어 굳었고 위는 그을었다
 vec3 foundryStain(vec3 albedo, vec3 world, float above, float much) {

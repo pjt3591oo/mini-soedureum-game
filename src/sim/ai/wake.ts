@@ -11,7 +11,7 @@ import { type BankSpot, type Land, type LandState, landHere, probeBank } from '.
 import { chunkAt, chunksAround, type PackSpawn, type SpawnMember } from '../world/packs.ts'
 import { isPit } from '../world/pits.ts'
 import { levelsAt } from '../world/progress.ts'
-import { insideFrame } from './attacks.ts'
+import { insideWideFrame } from './attacks.ts'
 import { isReadyEnemy, removeEnemy, spawnEnemy } from './spawn.ts'
 
 // ── 구성 ──
@@ -133,7 +133,7 @@ export function sleepFar(ctx: SimContext, land: Land, now: LandState): void {
 function canSleep({ enemies, player }: SimState, { owners }: LandState, pack: number): boolean {
   for (let i = 0; i < owners.length; i++) {
     if (owners[i].pack !== pack) continue
-    if (enemies.items[i].aware || insideFrame(player, enemies.items[i])) return false
+    if (enemies.items[i].aware || insideWideFrame(player, enemies.items[i])) return false
   }
   return true
 }

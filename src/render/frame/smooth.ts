@@ -7,14 +7,14 @@ export const E0 = 0.025
 /** 알베도를 곱하기 전의 빛 단위 */
 export const I0 = E0 / 0.11
 
-/** 환경광과 달빛에 곱하는 배율, 안개, 환경광 색. 값은 [미수복, 수복]이다(05의 9.1절) */
+/** 환경광과 달빛에 곱하는 배율, 안개, 환경광 색. 색은 지역의 하늘빛(light/regionAir.ts) 위에 곱하는 색조라 걷힐수록 푸른 기가 빠진다. 값은 [미수복, 수복]이다(05의 9.1절) */
 const SOOT = [
-  { scale: [1.36, 1.496], fogStart: [16, 18], fogMax: [0.3, 0.2], ambient: hexToLinear('#7C8294') },
-  { scale: [1.24, 1.364], fogStart: [12, 14], fogMax: [0.5, 0.4], ambient: hexToLinear('#687690') },
-  { scale: [1.12, 1.232], fogStart: [9, 11], fogMax: [0.7, 0.6], ambient: hexToLinear('#5A6C8C') },
-  { scale: [1, 1.1], fogStart: [7, 9], fogMax: [0.85, 0.75], ambient: hexToLinear('#4F5F80') },
+  { scale: [2.1, 2.3], fogStart: [10, 12], fogMax: [0.5, 0.4], ambient: hexToLinear('#8A8A8A') },
+  { scale: [1.95, 2.15], fogStart: [8.5, 10], fogMax: [0.6, 0.5], ambient: hexToLinear('#858789') },
+  { scale: [1.8, 1.98], fogStart: [7, 8.5], fogMax: [0.7, 0.6], ambient: hexToLinear('#80858A') },
+  { scale: [1.65, 1.82], fogStart: [5, 6.5], fogMax: [0.8, 0.7], ambient: hexToLinear('#7B828A') },
 ] as const
-const READABLE_SCALE = 1.6
+const READABLE_SCALE = 2.6
 
 const FOLLOW_SECONDS = 0.12
 const STAGE_SECONDS = 4

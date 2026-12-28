@@ -19,22 +19,22 @@
   padding: 0;
   border: 5px solid transparent;
   border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, #353b46, #0d0f13 82%) padding-box;
-  color: #e6d9bd;
+  background: radial-gradient(circle at 50% 35%, var(--iron-mid), var(--pit) 82%) padding-box;
+  color: var(--ink-bright);
 }
 
 .tidy .tiers-grid button:hover {
-  background: radial-gradient(circle at 50% 35%, #4a5261, #15181e 82%) padding-box;
+  background: radial-gradient(circle at 50% 35%, var(--iron-lit), var(--iron-deep) 82%) padding-box;
 }
 
 .tidy .tiers-grid button[aria-pressed="true"] {
   border-image-source: var(--frame-chosen);
-  box-shadow: 0 0 14px rgb(255 138 42 / 45%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 45%, transparent);
 }
 
 .tidy .tiers-grid .here {
-  background: radial-gradient(circle at 50% 35%, #a3481a, #2a1009 82%) padding-box;
-  color: #fff0d0;
+  background: radial-gradient(circle at 50% 35%, var(--ember-low), var(--ember-pit) 82%) padding-box;
+  color: var(--ink-bright);
 }
 
 .tidy .tiers-grid b {
@@ -49,7 +49,7 @@
 }
 
 .tidy .tiers-grid .shut {
-  color: #7d776c;
+  color: var(--ink-dim);
 }
 
 .tiers-grid .shut .glyph {
@@ -84,7 +84,11 @@
   grid-column: 1 / -1;
   padding: 5px 8px 6px;
   border-radius: 4px;
-  background: linear-gradient(100deg, rgb(120 60 26 / 34%), rgb(0 0 0 / 30%) 60%);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--ember-dark) 34%, transparent),
+    rgb(0 0 0 / 30%) 60%
+  );
   box-shadow: var(--sunk);
 }
 
@@ -139,13 +143,13 @@
 .gives > span {
   display: grid;
   border-radius: 4px;
-  background: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%);
-  box-shadow: 0 0 0 1px #08090c;
+  background: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%);
+  box-shadow: 0 0 0 1px var(--black);
   place-items: center;
 }
 
 .gives > .has {
-  box-shadow: 0 0 0 1px #b98a35;
+  box-shadow: 0 0 0 1px var(--bronze-lit);
 }
 
 .tidy .gives .glyph {
@@ -184,7 +188,7 @@
 }
 
 .tidy .echo-deal dt {
-  color: #cbb68f;
+  color: var(--ink);
 }
 
 .tidy .mastery-pane .point-row {
@@ -197,7 +201,7 @@
 }
 
 .mastery-pane h3 .raised {
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 /* 탭이 일곱이면 조금씩 좁힌다 */

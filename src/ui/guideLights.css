@@ -32,7 +32,11 @@
   left: calc(var(--x) - var(--reach));
   width: calc(2 * var(--reach));
   height: calc(2 * var(--reach));
-  background: radial-gradient(closest-side, rgb(143 168 216 / 50%), rgb(143 168 216 / 0%));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--moon) 50%, transparent),
+    color-mix(in srgb, var(--moon) 0%, transparent)
+  );
 }
 
 /* 모양은 끝에서 6 px 안쪽에 온전히 남는다. 40 px 안쪽부터는 다른 계기의 자리다 */
@@ -47,17 +51,21 @@
   height: var(--size);
   margin: calc(-1 * var(--half)) 0 0 calc(-1 * var(--half));
   fill: url("#guide-metal");
-  stroke: #0d1017;
+  stroke: var(--black);
   stroke-width: 2.4px;
   paint-order: stroke;
 }
 
 .guide-lights .event i {
-  background: radial-gradient(closest-side, rgb(255 138 42 / 55%), rgb(255 138 42 / 0%));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ember) 55%, transparent),
+    color-mix(in srgb, var(--ember) 0%, transparent)
+  );
 }
 
 .guide-lights .event svg {
-  fill: #ffb45c;
+  fill: var(--ember-lit);
 }
 
 /* 멀리 떨어진 장비. 바닥의 기둥과 같은 색이고 이름을 곁에 적는다 */
@@ -72,23 +80,31 @@
 }
 
 .guide-lights .named svg {
-  fill: #e6b8d2;
+  fill: var(--tier-named);
 }
 
 .guide-lights .set svg {
-  fill: #b9d884;
+  fill: var(--moss-lit);
 }
 
 .guide-lights .quenchSteel svg {
-  fill: #a9cbe0;
+  fill: var(--moon);
 }
 
 .guide-lights .named i {
-  background: radial-gradient(closest-side, rgb(201 160 184 / 55%), rgb(201 160 184 / 0%));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tier-named) 55%, transparent),
+    color-mix(in srgb, var(--tier-named) 0%, transparent)
+  );
 }
 
 .guide-lights .set i {
-  background: radial-gradient(closest-side, rgb(163 191 114 / 55%), rgb(163 191 114 / 0%));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--moss) 55%, transparent),
+    color-mix(in srgb, var(--moss) 0%, transparent)
+  );
 }
 
 .guide-lights small {

@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { STRINGS_KO, type StringKey } from '../../data/strings.ko.ts'
+import { CAMERA_DISTANCES } from '../../shared/camera.ts'
 import { HoldButton } from '../holdButton.tsx'
 import type { SoundLevel } from '../soundControl.tsx'
 import { KeyedText, type KeyLabels } from '../text.tsx'
@@ -131,7 +132,7 @@ function DisplayRows({ options }: { options: OptionsUi }) {
       <Choice
         id="display.cameraDistance"
         value={display.cameraDistance}
-        all={[24, 28, 32]}
+        all={CAMERA_DISTANCES}
         name={(each) => `${each} m`}
         onChange={(cameraDistance) => options.set('display', { cameraDistance })}
       />

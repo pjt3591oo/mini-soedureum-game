@@ -21,6 +21,7 @@ function airAt(tier: number, readable = false) {
   const air = createEchoAir(scene, shared as unknown as SharedUniforms, edge, 'medium')
   const draw = (tick: number) => {
     // frame.ts가 프레임마다 새로 쓴다
+    shared.uFogColor.value.set(...FOG_COLOR)
     shared.uFog.value = { x: FOG.near, y: FOG.most }
     shared.uAmbient.value = [...SKY] as never
     shared.uMoon.value = [...SKY] as never
@@ -41,6 +42,7 @@ test('단계마다 짙어지고, 이야기에서는 아무것도 바뀌지 않�
   const { draw, mesh } = airAt(0)
   const { uFog, uFogColor, uAmbient } = draw(10)
   expect(uFog.value).toEqual({ x: FOG.near, y: FOG.most })
+  // 지역의 안개를 그대로 둔다
   expect(uFogColor.value.toArray()).toEqual([...FOG_COLOR])
   expect(uAmbient.value).toEqual(SKY)
   expect(mesh.visible).toBe(false)

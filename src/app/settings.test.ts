@@ -9,7 +9,7 @@ const storeOf = (text: string) => createMemoryStore({ [SETTINGS_KEY]: text })
 
 test('기본값은 01의 17.5절과 같다', () => {
   expect(DEFAULTS).toMatchObject({
-    display: { gamma: 1, quality: 'medium', cameraDistance: 28, readable: false },
+    display: { gamma: 1, quality: 'medium', cameraDistance: 20, readable: false },
     motion: { shake: 1, cursorLead: true, hitFlash: 1, slowmoLook: true },
     controls: { bindings: DEFAULT_BINDINGS, chargeToggle: false, assist: false },
     view: { uiScale: 1, cursorContrast: false, hudDetail: false, guideLights: true },
@@ -19,7 +19,7 @@ test('기본값은 01의 17.5절과 같다', () => {
 
 test('바꾼 설정이 모두 왕복한다', () => {
   const changed: typeof DEFAULTS = {
-    version: 1,
+    version: 2,
     display: {
       gamma: 1.3,
       readable: true,
@@ -44,6 +44,20 @@ test('바꾼 설정이 모두 왕복한다', () => {
   const store = createMemoryStore()
   expect(saveSettings(store, changed)).toEqual({ status: 'saved', repairs: [] })
   expect(loadSettings(store)).toStrictEqual(changed)
+})
+
+test('옛 기본 거리 28 m는 새 기본으로 옮기고, 그 뒤에 고른 28 m와 옛 판에서 고른 다른 거리는 지킨다', () => {
+  const read = (version: number | undefined, cameraDistance: number) =>
+    parseSettings(JSON.stringify({ version, display: { cameraDistance } })).display.cameraDistance
+  expect(read(1, 28)).toBe(20)
+  expect(read(undefined, 28)).toBe(20)
+  expect(read(1, 24)).toBe(24)
+  expect(read(1, 32)).toBe(32)
+  const store = storeOf(JSON.stringify({ version: 1, display: { cameraDistance: 28 } }))
+  const settings = loadSettings(store)
+  settings.display.cameraDistance = 28
+  saveSettings(store, settings)
+  expect(loadSettings(store).display.cameraDistance).toBe(28)
 })
 
 test('sound만 적힌 옛 기록을 그대로 읽고, 없거나 틀린 칸은 기본값이다', () => {
@@ -130,7 +144,7 @@ test('탭을 넘기는 키는 싸움의 키와 같아도 되고, 화면 안에�
 })
 
 test('새 판의 설정은 덮어쓰지 않고, 막힌 저장소는 알린다', () => {
-  const text = '{"version":2,"sound":{"master":0.2}}'
+  const text = '{"version":3,"sound":{"master":0.2}}'
   const store = storeOf(text)
   expect(loadSettings(store).sound.master).toBe(0.2)
   expect(saveSettings(store, DEFAULTS)).toEqual({ status: 'newer' })

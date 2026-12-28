@@ -2,6 +2,7 @@
 import type { EliteId, EnemyId } from '../shared/ids.ts'
 import { Art } from './art.tsx'
 import { BossGauge, PassageLine } from './bossHud.tsx'
+import { type Hud, readAimed } from './bridge.ts'
 import { itemName, lookOf } from './gear.ts'
 import { RATTLE_GLYPHS, SKILL_GLYPHS } from './icons.tsx'
 import type { ShownNotice } from './notices.ts'
@@ -11,7 +12,8 @@ import { DelvePanel, EventPanel } from './delve/fieldHud.tsx'
 import type { GrowthHud } from './growthBridge.ts'
 import { FoeStatus, PointsLeft } from './growthHud.tsx'
 import { GOOD_GLYPHS } from './growthIcons.tsx'
-import { JobEmblem } from './jobs.tsx'
+import { JobEmblem, jobNow } from './jobs.tsx'
+import { placeName } from './map/mapStrings.ko.ts'
 import type { StreetNow } from './pondBridge.ts'
 import { GearGlyph, LockGlyph, ScrapGlyph } from './pondIcons.tsx'
 import { say, sayIfAny } from './pondStrings.ko.ts'
@@ -32,13 +34,9 @@ export function PondHudLayer({ hud, labels, growth }: KeyedProps & { growth: Gro
   return (
     <div class="hud pond-hud">
       <Lead hud={hud} labels={labels} />
-      <Elite hud={hud} />
-      <BossGauge hud={hud} />
-      <Foe hud={hud} growth={growth} />
-      <PassageLine hud={hud} />
       <SaveMark hud={hud} />
-      <LevelGauge hud={hud} growth={growth} />
       <Notices hud={hud} labels={labels} />
+      <Shortcuts growth={growth} labels={labels} />
     </div>
   )
 }
@@ -49,6 +47,7 @@ function Lead({ hud, labels }: KeyedProps) {
   const [event, over] = [hud.event.value, hud.eventOver.value]
   return (
     <div class="lead">
+      <Who hud={hud} />
       {delve ? (
         <DelvePanel now={delve} way={hud.delveWay.value} pickKey={labels.quests} />
       ) : street ? (
@@ -62,6 +61,21 @@ function Lead({ hud, labels }: KeyedProps) {
         labels={labels}
         brief={event !== null || over !== null || delve !== null}
       />
+    </div>
+  )
+}
+
+/** 누구인가. 초상, 직업, 레벨 */
+function Who({ hud }: LayerProps) {
+  const job = jobNow.value
+  return (
+    <div class="who plate">
+      <Art id={`portrait.${job}`} class="portrait" />
+      <b>{say(job)}</b>
+      <span>
+        {say('hud.level', hud.level.value)}
+        {hud.mastery.value !== null && ` · ${say('hud.mastery', hud.mastery.value)}`}
+      </span>
     </div>
   )
 }
@@ -131,29 +145,98 @@ function Way({ packed }: { packed: string }) {
   )
 }
 
+/**
+ * 위 가운데. 도편수, 가까운 정예, 방금 때린 적의 차례로 하나만 띄운다. 걸린 상태, 고비의 두 줄,
+ * 지역의 이름은 그 아래로 쌓이므로 겹치지 않는다
+ */
+export function PondTop({ foe, hud, growth }: LayerProps & { foe: Hud; growth: GrowthHud }) {
+  const [boss, elite, aimed] = [hud.boss.value, hud.elite.value, readAimed(foe.aimed.value)]
+  const statusOf = growth.foeAt.value
+  return (
+    <>
+      {boss !== null ? (
+        <BossGauge hud={hud} />
+      ) : elite !== '' ? (
+        <Elite hud={hud} />
+      ) : (
+        <AimedFoe foe={foe} />
+      )}
+      <FoeStatus hud={growth} named={boss !== null || elite !== '' || aimed?.index === statusOf} />
+      <PassageLine hud={hud} />
+      <RegionName hud={hud} />
+    </>
+  )
+}
+
+/** 방금 때린 적의 이름과 남은 생명 */
+export function AimedFoe({ foe }: { foe: Hud }) {
+  const aimed = readAimed(foe.aimed.value)
+  if (!aimed) return null
+  return (
+    <div class="elite aimed">
+      <p class="plate">{sayIfAny(aimed.id)}</p>
+      <div key={aimed.index} class="elite-bar">
+        <i style={{ '--fill': foe.aimedHealth.value }} />
+      </div>
+    </div>
+  )
+}
+
 function Elite({ hud }: LayerProps) {
-  const packed = hud.elite.value
-  if (packed === '') return null
-  const [mod, enemy, mod2] = packed.split('|') as [EliteId, EnemyId, EliteId?]
+  const [mod, enemy, mod2] = hud.elite.value.split('|') as [EliteId, EnemyId, EliteId?]
   return (
     <div class="elite">
       <p class="plate">
         {say(mod)} {mod2 && `${say(mod2)} `}
         {say(enemy)}
       </p>
-      <div class="elite-bar cut">
+      <div class="elite-bar">
         <i style={{ '--fill': hud.eliteHealth.value }} />
       </div>
     </div>
   )
 }
 
-const Foe = ({ hud, growth }: LayerProps & { growth: GrowthHud }) => (
-  <FoeStatus
-    hud={growth}
-    under={hud.boss.value !== null ? 'boss' : hud.elite.value !== '' ? 'elite' : null}
-  />
-)
+/** 지역에 처음 들어설 때 큰 이름과 한 줄. 판이 없고 저절로 사라진다 */
+function RegionName({ hud }: LayerProps) {
+  const region = hud.entered.value
+  if (region === null) return null
+  return (
+    <div key={region} class="region-name">
+      <b>{placeName(region)}</b>
+      <span>{say(`enter.${region}`)}</span>
+    </div>
+  )
+}
+
+const SHORTCUTS = [
+  { tab: 'gear', key: 'tabGear', art: 'goal.gear' },
+  { tab: 'attributes', key: 'tabAttributes', art: 'attribute.might' },
+  { tab: 'skills', key: 'tabSkills', art: 'goal.fight' },
+  { tab: 'engravings', key: 'tabEngravings', art: 'engraving.afterglow' },
+  { tab: 'map', key: 'map', art: 'goal.land' },
+  { tab: 'records', key: 'tabRecords', art: 'goal.record' },
+  { tab: 'feats', key: 'tabFeats', art: 'goal.title' },
+] as const
+
+/** 정비 화면의 탭을 여는 키. 계기는 포인터를 받지 않아 보이기만 한다. 쓸 점수가 있는 탭에는 쐐기가 박힌다 */
+function Shortcuts({ growth, labels }: { growth: GrowthHud; labels: KeyLabels }) {
+  const waiting = growth.pointTabs.value.split(',')
+  return (
+    <div class="shortcuts">
+      {SHORTCUTS.map(({ tab, key, art }) => (
+        <div key={tab} class="shortcut">
+          <div class="cut">
+            <Art id={art} />
+          </div>
+          {waiting.includes(tab) && <u class="unchosen" />}
+          <kbd>{labels[key]}</kbd>
+          <small>{say(`short.${tab}`)}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 const SAVE_LINES = {
   saved: 'hud.saved',
@@ -171,7 +254,8 @@ function SaveMark({ hud }: LayerProps) {
   )
 }
 
-function LevelGauge({ hud, growth }: LayerProps & { growth: GrowthHud }) {
+/** 조작부의 아랫줄. 레벨이 다 올랐으면 같은 막대가 숙련의 다음 단을 보인다 */
+export function LevelGauge({ hud, growth }: LayerProps & { growth: GrowthHud }) {
   return (
     <div class="level-gauge">
       <span>

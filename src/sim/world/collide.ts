@@ -16,7 +16,7 @@ const OPEN: ReadonlySet<Kind> = new Set([
 ])
 const ROUND: ReadonlySet<Kind> = new Set([
   ...(['clusteredPillar', 'fallenBell', 'lamp', 'quenchVat', 'brazier'] as const),
-  ...(['spireTip', 'chimney', 'deadTree', 'charKiln'] as const),
+  ...(['spireTip', 'chimney', 'deadTree', 'wayTree', 'charKiln'] as const),
   ...(['slagHeap', 'castLadle'] as const),
   ...(['greatBell', 'firepit', 'cauldronRig'] as const),
   ...(['castPillar', 'crucible', 'meltVat'] as const),

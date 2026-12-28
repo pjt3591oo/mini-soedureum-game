@@ -1,0 +1,250 @@
+/* 아래 가운데의 조작부. 두 그릇이 쇠 작업대의 양 끝을 문다. 배율은 ui.css의 .hud를 따른다 */
+.deck {
+  position: absolute;
+  bottom: calc(var(--deck-rise) - 40px);
+  left: 50%;
+  display: flex;
+  align-items: flex-end;
+  height: var(--deck);
+  transform: translateX(-50%);
+}
+
+.bench {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 114px;
+  margin: 0 -26px;
+  padding: 3px 24px 1px;
+  border: 9px solid transparent;
+  border-width: 9px 12px 7px;
+  border-image: var(--frame-hud) var(--cut-hud) / 14px / 0 stretch;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 70%), transparent 12%, transparent 88%, rgb(0 0 0 / 70%))
+    padding-box,
+    color-mix(in srgb, var(--black) 78%, transparent) padding-box;
+  box-shadow: 0 5px 12px rgb(0 0 0 / 45%);
+}
+
+/* 작업대의 어깨 위, 두 그릇의 전 사이. 걸린 효과가 놓인다 */
+.held {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 26px;
+}
+
+.cells-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* 묶음을 가르는 황동 줄 */
+.seam {
+  align-self: stretch;
+  width: 2px;
+  margin: 0 2px 4px;
+  background: linear-gradient(transparent, var(--bronze) 25%, var(--bronze-low) 75%, transparent);
+  box-shadow: 1px 0 0 rgb(0 0 0 / 70%);
+}
+
+/* ── 칸 하나 ── */
+.slot-cell {
+  position: relative;
+  width: 54px;
+  height: 71px;
+}
+
+.slot-cell .cut {
+  display: grid;
+  width: 100%;
+  height: 54px;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 60%);
+  color: var(--ink-bright);
+  place-items: center;
+}
+
+.slot-cell > small {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  color: var(--ink-bright);
+  font-size: 14px;
+  line-height: 16px;
+  text-shadow:
+    0 0 2px #000,
+    0 1px 3px #000;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* 키는 왼쪽 위 모서리에 걸린 작은 패다 */
+.slot-cell > kbd {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 3;
+  min-width: 18px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.slot-cell .count {
+  position: absolute;
+  top: 33px;
+  right: 6px;
+  z-index: 2;
+  color: var(--ink-bright);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000,
+    0 1px 3px #000;
+}
+
+/* 아직 없는 것의 빈 홈 */
+.slot-cell.vacant .cut {
+  border-image-source: var(--frame-vacant);
+  background: linear-gradient(var(--black), var(--iron-deep)) padding-box;
+  box-shadow: none;
+}
+
+.slot-cell.vacant > kbd {
+  opacity: 0.6;
+}
+
+.slot-cell.empty :is(.count, small) {
+  color: var(--ink-dim);
+}
+
+/* ── 못물병과 구르기 ── */
+.tool .flask {
+  width: 40px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.tool .flask .glass {
+  fill: none;
+  stroke: var(--ink-bright);
+  stroke-width: 2;
+}
+
+.tool .flask .water {
+  fill: var(--ink);
+}
+
+.tool .roll {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  grid-area: 1 / 1;
+}
+
+.roll > span {
+  position: absolute;
+  inset: 0;
+}
+
+.roll .unfilled {
+  opacity: 0.32;
+}
+
+/* 차오르는 만큼 아래에서부터 진하다 */
+.roll .filling {
+  clip-path: inset(calc((1 - var(--fill)) * 100%) 0 0 0);
+}
+
+/* ── 경험치와 레벨 ── */
+.level-gauge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.level-gauge .xp {
+  position: absolute;
+  inset: 5px 2px;
+  background: linear-gradient(var(--black), var(--iron-deep));
+  box-shadow:
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--bronze-low),
+    0 0 0 3px var(--black);
+}
+
+/* 열로 나눈 금 */
+.level-gauge .xp::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1px),
+    rgb(0 0 0 / 65%) 0 10%
+  );
+  content: "";
+}
+
+.xp i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(var(--ink-bright), var(--bronze-lit) 55%, var(--bronze-low));
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 0.4s linear;
+}
+
+.level-gauge > span {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 10px;
+  border-radius: 3px;
+  background: linear-gradient(var(--iron-mid), var(--iron-dark));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 0 0 1px var(--black),
+    0 0 0 2px var(--bronze-low),
+    0 0 0 3px var(--black);
+  color: var(--ink-bright);
+  text-shadow: 0 1px 2px #000;
+}
+
+.level-gauge .points-left {
+  position: absolute;
+  right: 4px;
+  color: var(--gilt);
+  gap: 4px;
+}
+
+.level-gauge .points-left .glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.level-gauge .echo-tier {
+  position: absolute;
+  left: 4px;
+  padding-left: 5px;
+  background: linear-gradient(var(--ember-dark), var(--ember-pit));
+  color: var(--ink-bright);
+  gap: 4px;
+}
+
+.echo-tier .art {
+  width: 18px;
+  height: 18px;
+}

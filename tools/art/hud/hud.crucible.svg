@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 132" width="256" height="264"><title>열기 도가니</title><defs>
+<filter id="cast" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="3" seed="23" result="grain"/>
+<feDisplacementMap in="SourceGraphic" in2="grain" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+<feGaussianBlur in="rough" stdDeviation="2.1" result="soft"/>
+<feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0 0 0 0" result="pits"/>
+<feComposite in="soft" in2="pits" operator="arithmetic" k1=".22" k2=".95" result="bump"/>
+<feDiffuseLighting in="bump" surfaceScale="6" diffuseConstant="1.15" lighting-color="#fff2dc" result="lit"><feDistantLight azimuth="238" elevation="46"/></feDiffuseLighting>
+<feSpecularLighting in="bump" surfaceScale="5" specularConstant=".55" specularExponent="16" lighting-color="#ffe9c4" result="shine"><feDistantLight azimuth="235" elevation="42"/></feSpecularLighting>
+<feBlend in="lit" in2="rough" mode="multiply" result="shaded"/>
+<feComposite in="shaded" in2="shine" operator="arithmetic" k2="1" k3=".6" result="metal"/>
+<feComposite in="metal" in2="rough" operator="in"/>
+</filter>
+<linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d737f"/><stop offset=".45" stop-color="#3a3f48"/><stop offset="1" stop-color="#1c2026"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a"/><stop offset="1" stop-color="#7a5622"/></linearGradient>
+<radialGradient id="depth" cx=".42" cy=".4" r=".66"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#050302" stop-opacity=".34"/><stop offset="1" stop-color="#030201" stop-opacity=".8"/></radialGradient>
+</defs>
+<!-- 도가니: 오른쪽에 쇳물을 붓는 귀때가 있고, 집게가 무는 귀와 테가 붙는다 -->
+<path d="M19 17 H109 L98 92 Q96 101 87 101 H41 Q32 101 30 92 Z" fill="url(#depth)"/>
+<path d="M29 26 L38 84" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="7" stroke-linecap="round"/>
+<g filter="url(#cast)">
+<path d="M30 108 L24 130 H42 L48 110 Z M98 108 L104 130 H86 L80 110 Z" fill="#4a4e57" stroke="#07080a" stroke-width="2"/>
+<path d="M4 46 H18 V66 H8 Q2 66 2 58 Z M124 46 H110 V66 H120 Q126 66 126 58 Z" fill="#6a6f7a" stroke="#07080a" stroke-width="2"/>
+<path fill-rule="evenodd" d="M1 12 L9 3 H116 L127 6 Q121 13 120 22 L110 97 Q107 113 91 113 H37 Q21 113 18 97 L8 22 Q7 16 1 12 Z M19 17 H109 L98 92 Q96 101 87 101 H41 Q32 101 30 92 Z" fill="url(#iron)" stroke="#07080a" stroke-width="2"/>
+<path d="M13 13.6 H115" stroke="url(#brass)" stroke-width="3"/>
+<path d="M23 95 Q26 107.5 38 107.5 H90 Q102 107.5 105 95" fill="none" stroke="url(#brass)" stroke-width="3.4"/>
+</g>
+<path d="M19 17 H109 L98 92 Q96 101 87 101 H41 Q32 101 30 92 Z" fill="none" stroke="#040506" stroke-width="2.6"/>
+<circle cx="40" cy="107" r="2.2" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/><circle cx="64" cy="107.4" r="2.2" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/><circle cx="88" cy="107" r="2.2" fill="url(#brass)" stroke="#120d06" stroke-width=".9"/>
+</svg>

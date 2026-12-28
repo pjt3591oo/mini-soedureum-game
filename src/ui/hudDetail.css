@@ -1,19 +1,4 @@
 /* 'HUD 상세 표시'와 계기의 색각 보정 */
-.row .amount {
-  display: none;
-  margin-left: 4px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  text-shadow:
-    0 0 3px #0d1017,
-    0 0 3px #0d1017;
-}
-
-:root[data-hud-detail="on"] .row .amount {
-  display: block;
-  color: #e6e1d6;
-}
-
 .hit-numbers {
   position: absolute;
   inset: 0;
@@ -23,7 +8,7 @@
 
 .hit-numbers b {
   position: absolute;
-  color: #f6eedd;
+  color: var(--ink-bright);
   font-size: calc(19px * var(--ui-scale, 1));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -37,7 +22,7 @@
 
 /* 치명은 색만이 아니라 밑줄로도 알린다 */
 .hit-numbers .critical {
-  border-bottom: 2px solid #e6e1d6;
+  border-bottom: 2px solid var(--ink-bright);
 }
 
 @keyframes hit-number {
@@ -60,9 +45,4 @@
   position: absolute;
   width: 0;
   height: 0;
-}
-
-:root[data-color-aid="redGreen"] .vitals,
-:root[data-color-aid="blueYellow"] .vitals {
-  filter: url("#color-aid");
 }

@@ -21,7 +21,7 @@ import type { RenderView, RenderWorld } from '../types.ts'
 const CLEARING = { seconds: 4, retreat: 17 }
 /** 숲에 드나들 때 내리는 재가 바뀌는 시간 상수(초) */
 const WOOD_SECONDS = 1.6
-/** 둑의 가장자리가 이보다 멀면 연기를 그리지 않는다(m). 안개가 20 m에서 다 찬다 */
+/** 둑의 가장자리가 이보다 멀면 연기를 그리지 않는다(m). 안개가 17 m에서 다 찬다 */
 const SMOKE_REACH = 24
 /** 연기의 판: 바닥에서의 높이(m), 짙기, 무늬의 자리 */
 const LAYERS = [

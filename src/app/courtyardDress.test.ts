@@ -4,6 +4,8 @@ import { CASTING_RUNS, GREAT_BELL } from '../data/world/courtyardTerrain.ts'
 import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
 import { FOUNDRY_CENTER, VALLEY_TERRAINS, WALL_RADIUS } from '../data/world/valleyTerrain.ts'
 import { RUN_LEAST, RUN_REACH, runShare, yardShare } from '../render/build/foundryFloor.ts'
+import { CAMERA_PITCH } from '../shared/camera.ts'
+import { toRadians } from '../shared/math.ts'
 import { generateWorld } from '../sim/world/generate.ts'
 import { cathedralRuins, foundryFloor } from './courtyardDress.ts'
 
@@ -67,14 +69,14 @@ describe('담장 위에 남은 성당', () => {
     }
   })
 
-  /** 카메라는 남서쪽에서 52도로 내려다본다. 서 있는 것은 북동쪽으로 높이 ÷ tan 52°만큼을 가린다 */
+  /** 카메라는 남서쪽에서 46도로 내려다본다. 서 있는 것은 북동쪽으로 높이 ÷ tan 46°만큼을 가린다 */
   const covers = (each: { x: number; z: number; width: number; depth: number; height: number }) => {
     const half = Math.max(each.width, each.depth) / 2
     return ({ x, z }: { x: number; z: number }) => {
       const [dx, dz] = [x - each.x, z - each.z]
       const behind = (dx - dz) * Math.SQRT1_2
       const aside = Math.abs((dx + dz) * Math.SQRT1_2)
-      return behind > 0 && behind < each.height / 1.28 && aside < half
+      return behind > 0 && behind < each.height / Math.tan(toRadians(CAMERA_PITCH)) && aside < half
     }
   }
 

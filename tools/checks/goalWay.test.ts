@@ -1,11 +1,12 @@
 // 할 일의 화살표만 따라 여덟 방향으로 걸어, 물과 담장에 막히지 않고 닿는지 본다.
 import { beforeAll, expect, test } from 'vitest'
 import { JOURNEY } from '../../src/data/journey.ts'
+import { CAMERA_PITCH } from '../../src/shared/camera.ts'
 import type { MoveDir } from '../../src/shared/types.ts'
 import { createNewSave } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { type GoalId, goalWay } from '../../src/ui/goals.ts'
+import { type GoalId, goalWay, WAY_FLAT } from '../../src/ui/goals.ts'
 import { createPondWorld } from './pondWorld.ts'
 
 let world: GeneratedWorld
@@ -91,7 +92,10 @@ function follow(goal: GoalId, [, x, z]: Spot): number | null {
     const way = goalWay(goal, sim.view)
     if (way === '') return tick
     // 화면의 오른쪽(0°)이 D(3)이고 시계 방향으로 돈다
-    const turn = Math.round(Number.parseInt(way, 10) / 45)
+    // 화살표는 화면의 각도다. 눈금을 끊은 비로 되돌려 가장 가까운 걸음을 고른다
+    const angle = (Number.parseInt(way, 10) * Math.PI) / 180
+    const seen = Math.sin((CAMERA_PITCH * Math.PI) / 180) / WAY_FLAT
+    const turn = Math.round(Math.atan2(Math.sin(angle) / seen, Math.cos(angle)) / (Math.PI / 4))
     const dir = (((turn + 2 + 8) % 8) + 1) as MoveDir
     sim.step([
       { type: 'debug', op: 'kill' },

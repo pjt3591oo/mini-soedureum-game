@@ -115,7 +115,7 @@ test('할 일로 걷는 쪽을 화면의 각도로 가리키고, 가까우면 �
   const at = (x: number, z: number, wedgesDriven = 0) =>
     ({ player: { x, z }, run: { wedgesDriven } }) as unknown as SimView
   // 화면의 오른쪽은 (+x, +z), 위는 (+x, -z)다. 북쪽으로 난 길은 왼쪽 위로 보인다
-  expect(goalWay('gateBell', at(512, 700))).toBe('-135:90')
+  expect(goalWay('gateBell', at(512, 700))).toBe('-138:90')
   expect(goalWay('gateBell', at(bell.x + 4, bell.z + 4))).toBe('')
   expect(goalWay(null, at(0, 0))).toBe('')
   const rack = VALLEY_LAYOUT.usables?.find(({ kind }) => kind === 'rack') ?? { x: 0, z: 0 }

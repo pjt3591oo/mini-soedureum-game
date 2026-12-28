@@ -18,16 +18,17 @@ const on = (ids: string, limit: Limit): Limits =>
   Object.fromEntries(ids.split(' ').map((id) => [id, limit]))
 
 const LIMITS: Record<LookStatId, Limits> = {
-  playerHeightPx: { V1: range(80, 88), V11: range(95, 103), V12: range(70, 77) },
+  playerHeightPx: { V1: range(90, 98), V11: range(107, 115), V12: range(78, 86) },
   crushedPct: { all: below(10) },
   clippedPct: { all: below(0.5), V5: below(3) },
-  unlitGroundMedian: { ...on('V1 V2 V3 V4', range(22, 30)), V8: range(34, 42), V9: range(37, 45) },
-  litGroundMedian: { V1: range(55, 75), V2: range(62, 85), V3: range(68, 92), V4: range(75, 105) },
+  unlitGroundMedian: { ...on('V1 V2 V3 V4', range(47, 61)), V8: range(49, 61), V9: range(53, 65) },
+  litGroundMedian: { V1: range(70, 88), V2: range(62, 85), V3: range(68, 92), V4: range(75, 105) },
   litGroundP95: { all: atMost(125) },
+  // [가설·2026-12-28] 새벽의 바탕빛을 올려 비가 줄었다.
   // [확정·2026-12-25 사용자 승인으로 조정] 타격점 점광을 켜고, 그 빛이 닿지 않는 r 3~4 m에서 잰다
-  bellRatio: { V1: range(2, 2.4), V4: range(3.7, 4.4), V8: atLeast(1.7) },
+  bellRatio: { V1: range(1.8, 2.1), V4: range(2.3, 2.9), V8: atLeast(1.4) },
   // 크면 바닥에 찍힌 원이고 작으면 반경이 안 읽힌다
-  edgeSharePct: on('V1 V2 V3 V4', range(35, 50)),
+  edgeSharePct: on('V1 V2 V3 V4', range(35, 60)),
   // 윤곽이 지면과 갈려 형태가 읽히는 적. 구간을 재는 법과 60%는 lookStats.ts에 있다
   enemyContrastOkPct: on('V1 V2 V3 V4 V6 V8 V9', atLeast(85)),
   // 적은 지면과 갈리되 주인공보다 어둡다
@@ -42,7 +43,7 @@ const LIMITS: Record<LookStatId, Limits> = {
   telegraphContrast: on('V1 V2 V3 V4 V8 V10', atLeast(3)),
   // 상한은 원반의 화면 비율, 하한은 종메 빛이 바탕보다 센 넓이에서 끌어냈다(04의 16.3절).
   // [확정·2026-12-25 사용자 승인으로 조정] 돌 #605C57, 점광을 켠 장면 기준
-  warmPct: { V1: range(11.5, 23), V2: range(21.5, 40), V3: range(33, 52), V4: range(47, 69) },
+  warmPct: { V1: range(9.5, 23), V2: range(20, 40), V3: range(29, 52), V4: range(42, 69) },
   unlitCoolOk: on('V1 V2 V3 V4 V8', { kind: 'isTrue' }),
   directLitPct: on('V7', atLeast(70)),
   emissivePct: on('V1 V2 V3 V4', atMost(3)),

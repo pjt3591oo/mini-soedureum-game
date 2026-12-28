@@ -10,7 +10,7 @@ import type { SkillSlotIndex } from '../../shared/growth.ts'
 import type { PoiId, RattleId, SkillId } from '../../shared/ids.ts'
 import { distance } from '../../shared/math.ts'
 import type { EntityRef, RejectReason, Vec2 } from '../../shared/types.ts'
-import { insideFrame } from '../ai/attacks.ts'
+import { insideWideFrame } from '../ai/attacks.ts'
 import { isThreatened } from '../ai/threat.ts'
 import { addSorted } from '../ai/wake.ts'
 import { hasQuenchTarget } from '../combat/quench.ts'
@@ -319,7 +319,7 @@ export function tickPlaces(ctx: SimContext, run: RunState): void {
     requestSave(ctx, run, 'bell')
   }
   for (const { id, at } of land.layout.pois) {
-    if (run.found.includes(id) || !insideFrame(player, at)) continue
+    if (run.found.includes(id) || !insideWideFrame(player, at)) continue
     addSorted(run.found, id)
     ctx.emit({ type: 'poiFound', poi: id, ...at })
   }

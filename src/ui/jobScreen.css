@@ -79,7 +79,7 @@
 
 .job-about li b {
   display: block;
-  color: #f0dfba;
+  color: var(--ink-bright);
   font-size: 17px;
   font-weight: 400;
 }
@@ -91,6 +91,6 @@
 }
 
 .screen .job-erase {
-  color: #ff9c7a;
+  color: var(--danger);
   font-size: 16px;
 }

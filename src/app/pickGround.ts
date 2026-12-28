@@ -1,10 +1,11 @@
 // 화면의 점을 땅으로 옮긴다(06의 14.2절). 흔들기 전 카메라로 구해 화면이 흔들려도 조준은 떨리지 않는다.
-// 각도는 render/frame/camera.ts와 같아야 한다. pickGround.test.ts가 두 식이 서로 역인지 본다.
+// 각도는 render/frame/camera.ts와 함께 shared/camera.ts에서 읽는다. pickGround.test.ts가 두 식이 서로 역인지 본다.
+import { CAMERA_FOV, CAMERA_PITCH } from '../shared/camera.ts'
 import { toRadians } from '../shared/math.ts'
 import type { Vec2 } from '../shared/types.ts'
 
-const HALF_FOV_TAN = Math.tan(toRadians(30 / 2))
-const PITCH = toRadians(52)
+const HALF_FOV_TAN = Math.tan(toRadians(CAMERA_FOV / 2))
+const PITCH = toRadians(CAMERA_PITCH)
 const SIN = Math.sin(PITCH)
 const COS = Math.cos(PITCH)
 

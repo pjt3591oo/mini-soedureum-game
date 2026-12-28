@@ -1,5 +1,5 @@
 /* 화면의 틀. 두께와 빛이 있는 주철 테에 황동 줄을 두른다(04의 14.1절). 테는 CC0 묶음(tools/art/kit)을 tools/art/kit.ts로,
-   바닥은 tools/art/icons/grounds.ts를 tools/art/bake.ts로 굽는다. 색과 재질을 화면마다 따로 정하지 말고 여기의 변수와 클래스를 쓴다 */
+   바닥은 tools/art/icons/grounds.ts를 tools/art/bake.ts로 굽는다. UI의 색은 모두 여기의 변수다(04의 6.5절). 색과 재질을 화면마다 따로 정하지 말고 여기의 변수와 클래스를 쓴다 */
 :root {
   --ground-iron: url("./art/ground.iron.webp");
   --ground-leather: url("./art/ground.leather.webp");
@@ -47,9 +47,63 @@
     image-set(url("./art/cursor.point.webp") 1x, url("./art/cursor.point2x.webp") 2x) 4 3, auto;
   --cursor-use:
     image-set(url("./art/cursor.use.webp") 1x, url("./art/cursor.use2x.webp") 2x) 12 4, pointer;
-  --ink: #ece5d6;
-  --ink-dim: #a79f90;
-  --ember: #ffb45c;
+  /* 바탕과 판. 푸르지도 따뜻하지도 않은 검은 쇠. 어두운 데서 밝은 데로 */
+  --black: #060605;
+  --pit: #0b0a09;
+  --iron-deep: #121110;
+  --iron-dark: #191816;
+  --iron: #22201e;
+  --iron-mid: #2c2a27;
+  --iron-lit: #3a3733;
+  --edge: #57534d;
+  --edge-lit: #8a857b;
+  /* 글. 바랜 뼈색 */
+  --ink-bright: #ebe2cf;
+  --ink: #d6ccb8;
+  --ink-soft: #b8ae9b;
+  --ink-dim: #a0978a;
+  --gilt: #cdb78a;
+  /* 닳은 청동과 구리 */
+  --bronze-lit: #b59b6c;
+  --bronze: #8f7850;
+  --bronze-low: #5f4f35;
+  --bronze-deep: #2a2318;
+  --copper: #a9785a;
+  /* 고른 것과 달군 것. 가라앉은 잉걸 */
+  --ember-ink: #dba27a;
+  --ember-lit: #d9935a;
+  --ember: #c8743a;
+  --ember-low: #8a4a26;
+  --ember-dark: #4f2b18;
+  --ember-pit: #26150d;
+  /* 잠김과 길잡이의 찬 빛 */
+  --cold: #c3cad0;
+  --moon: #8796ad;
+  --moon-deep: #3f4a5e;
+  /* 새로 얻은 것, 나아진 것 */
+  --verdigris-lit: #a5c4b6;
+  --verdigris: #6f9e92;
+  --verdigris-deep: #2a4d42;
+  --moss-lit: #b9c898;
+  --moss: #93a56c;
+  /* 핏빛. 플레이어의 생명은 차고 깊게, 적의 생명은 마른 피처럼 탁하게 */
+  --blood-lit: #c25560;
+  --blood: #a31a26;
+  --blood-mid: #7a1420;
+  --blood-low: #3a080f;
+  --blood-lost: #75685f;
+  --foe-blood-lit: #9c4033;
+  --foe-blood: #8a352a;
+  --danger: #d47560;
+  /* 큰 금빛 그림이 판보다 앞서지 않게 바랜다 */
+  --worn: saturate(0.68) brightness(0.86);
+  /* 장비 등급과 벌 */
+  --tier-blackIron: #93908a;
+  --tier-redCopper: #b9805f;
+  --tier-brass: #c4a65e;
+  --tier-quenchSteel: #86a5b8;
+  --tier-set: #9cb36e;
+  --tier-named: #bf94ad;
   /* 판 위에 뜬 것과 판에 파인 것 */
   --lift:
     0 2px 0 rgb(255 255 255 / 8%) inset, 0 -3px 6px rgb(0 0 0 / 45%) inset,
@@ -80,19 +134,19 @@
   box-sizing: border-box;
   border: 5px solid transparent;
   border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%) padding-box;
+  background: radial-gradient(circle at 50% 35%, var(--iron-mid), var(--pit) 80%) padding-box;
   box-shadow: 0 3px 6px rgb(0 0 0 / 55%);
 }
 
 .fr-slot.chosen {
   border-image-source: var(--frame-chosen);
-  box-shadow: 0 0 14px rgb(255 138 42 / 45%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 35%, transparent);
 }
 
 .fr-button {
   border: 6px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 10px / 0 stretch;
-  background: linear-gradient(#474d57, #23272e 55%, #16191e) padding-box;
+  background: linear-gradient(var(--iron-lit), var(--iron) 55%, var(--iron-dark)) padding-box;
   color: var(--ink);
   text-shadow: 0 1px 2px #000;
 }
@@ -100,7 +154,7 @@
 .fr-gauge {
   border: 5px solid transparent;
   border-image: var(--frame-groove) var(--cut-groove) / 8px / 0 stretch;
-  background: linear-gradient(#050608, #14171c) padding-box;
+  background: linear-gradient(var(--black), var(--iron-deep)) padding-box;
   box-shadow: var(--sunk);
 }
 

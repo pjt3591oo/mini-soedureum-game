@@ -11,9 +11,14 @@
 }
 
 .tidy {
-  --seam: linear-gradient(90deg, #8a6f4a, rgb(138 111 74 / 20%) 70%, transparent);
+  --seam: linear-gradient(
+    90deg,
+    var(--bronze-low),
+    color-mix(in srgb, var(--bronze-low) 20%, transparent) 70%,
+    transparent
+  );
   --groove: 0 1px 0 rgb(255 255 255 / 7%), 0 -1px 0 rgb(0 0 0 / 60%) inset;
-  --cold: #dce4f0;
+  --cold: var(--cold);
 
   position: relative;
   display: grid;
@@ -59,7 +64,7 @@
   display: flex;
   align-items: center;
   margin: 10px 0 6px;
-  color: #cbb68f;
+  color: var(--ink);
   font-size: 14px;
   gap: 10px;
 }
@@ -90,16 +95,16 @@
 
 .tidy.tidy button[aria-disabled="true"] {
   border-image-source: none;
-  outline: 1px dashed rgb(167 159 144 / 50%);
+  outline: 1px dashed color-mix(in srgb, var(--ink-dim) 50%, transparent);
   outline-offset: -5px;
-  background: rgb(9 11 14 / 70%) padding-box;
+  background: color-mix(in srgb, var(--black) 70%, transparent) padding-box;
   box-shadow: none;
-  color: #9a9387;
+  color: var(--ink-dim);
   cursor: default;
 }
 
 .tidy button:focus-visible {
-  outline: 2px solid #ffd9a0;
+  outline: 2px solid var(--ember-ink);
   outline-offset: 1px;
 }
 
@@ -139,39 +144,39 @@
   padding: 0 4px 1px;
   border: 5px solid transparent;
   border-image: var(--frame-tab) var(--cut-tab) / 8px 9px 4px / 0 stretch;
-  background: linear-gradient(#4a505b, #2a2f37 50%, #1a1d22) padding-box;
+  background: linear-gradient(var(--iron-lit), var(--iron) 50%, var(--iron-dark)) padding-box;
   box-shadow:
     0 1px 0 rgb(255 255 255 / 20%) inset,
     0 3px 5px rgb(0 0 0 / 65%);
-  color: #cfc7b7;
+  color: var(--ink);
   white-space: nowrap;
 }
 
 .tidy-tabs button small {
   margin-left: 5px;
-  color: #b8ae9c;
+  color: var(--ink-soft);
 }
 
 .tidy .tidy-tabs button:where(:hover) {
-  background: linear-gradient(#5b626e, #353b45 50%, #20242a) padding-box;
+  background: linear-gradient(var(--edge), var(--iron-mid) 50%, var(--iron-dark)) padding-box;
 }
 
 .tidy .tidy-tabs button[aria-current="page"] {
   border-image-source: var(--frame-tab-hot);
-  background: linear-gradient(#3a1d10, #7a2f10 62%, #b34a14) padding-box;
+  background: linear-gradient(var(--ember-pit), var(--ember-dark) 62%, var(--ember-low)) padding-box;
   box-shadow:
-    0 -8px 12px rgb(255 150 60 / 30%) inset,
-    0 0 14px rgb(255 122 38 / 45%);
-  color: #fff3d8;
+    0 -8px 12px color-mix(in srgb, var(--ember) 30%, transparent) inset,
+    0 0 14px color-mix(in srgb, var(--ember) 45%, transparent);
+  color: var(--ink-bright);
 }
 
 .tidy-tabs button:where([aria-current="page"]) small {
-  color: #ffdcae;
+  color: var(--ink-bright);
 }
 
 .tidy-tabs em {
   margin-left: 6px;
-  color: #ffd98a;
+  color: var(--gilt);
   font-size: 14px;
   font-style: normal;
 }
@@ -238,13 +243,13 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: #f0dfba;
+  color: var(--ink-bright);
 }
 
 /* ── 칸. 주철에 판 홈이고, 등급은 테의 쇠와 바닥빛과 고리의 수로 드러난다 ── */
 .cell {
   --cell: 56px;
-  --floor: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%);
+  --floor: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%);
 
   position: relative;
   display: grid;
@@ -266,14 +271,14 @@
 }
 
 .tidy .cell {
-  color: #c9c2b2;
+  color: var(--ink);
 }
 
 .cell[class*="tier-"] {
   --floor: radial-gradient(
     circle at 50% 42%,
-    color-mix(in srgb, var(--tier) 62%, #14171d),
-    color-mix(in srgb, var(--tier) 16%, #090a0d) 78%
+    color-mix(in srgb, var(--tier) 62%, var(--iron-deep)),
+    color-mix(in srgb, var(--tier) 16%, var(--black)) 78%
   );
 }
 
@@ -314,7 +319,7 @@
 
 .cell.vacant {
   border-image-source: var(--frame-vacant);
-  --floor: linear-gradient(160deg, #07080a, #14161b);
+  --floor: linear-gradient(160deg, var(--black), var(--iron-deep));
 
   box-shadow: 0 1px 0 rgb(255 255 255 / 10%);
 }
@@ -341,7 +346,7 @@
 .cell.learnable:where(:has(> .art))::after {
   position: absolute;
   inset: 1px;
-  border: 1px dashed rgb(255 233 189 / 62%);
+  border: 1px dashed color-mix(in srgb, var(--ink-bright) 62%, transparent);
   content: "";
   pointer-events: none;
 }
@@ -355,7 +360,7 @@
   position: absolute;
   top: -1px;
   right: 2px;
-  color: #fff6e4;
+  color: var(--ink-bright);
   line-height: 1.2;
   text-shadow:
     0 0 3px #000,
@@ -374,7 +379,7 @@
   left: 1px;
   padding: 2px 3px;
   border-radius: 2px;
-  background: rgb(6 7 9 / 78%);
+  background: color-mix(in srgb, var(--black) 78%, transparent);
 }
 
 .cell > .glyph:where(:last-child:not(:first-child)) {
@@ -391,14 +396,14 @@
   position: absolute;
   top: 1px;
   right: 0;
-  color: #ffd98a;
+  color: var(--gilt);
   filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
 }
 
 /* 고른 칸은 달군 테를 두르고 왼쪽 위에 쐐기를 문다 */
 .cell[aria-pressed="true"] {
   border-image: var(--frame-chosen) var(--cut-slot) / 7px / 0 stretch;
-  box-shadow: 0 0 14px rgb(255 138 42 / 55%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 55%, transparent);
 }
 
 .cell[aria-pressed="true"]::before {
@@ -407,18 +412,18 @@
   top: 0;
   left: 0;
   border: 5px solid transparent;
-  border-top-color: #ffe9bd;
-  border-left-color: #ffe9bd;
+  border-top-color: var(--ink-bright);
+  border-left-color: var(--ink-bright);
   content: "";
 }
 
 .cell.can-drop {
-  outline: 2px dashed #cbb68f;
+  outline: 2px dashed var(--ink);
   outline-offset: -3px;
 }
 
 .cell.can-drop.over {
-  outline: 2px solid #ffe9bd;
+  outline: 2px solid var(--ink-bright);
   filter: brightness(1.3);
 }
 
@@ -442,7 +447,11 @@
 .cell.doomed::after {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(-45deg, rgb(220 228 240 / 55%) 0 1px, transparent 1px 8px);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--cold) 55%, transparent) 0 1px,
+    transparent 1px 8px
+  );
   content: "";
   pointer-events: none;
 }
@@ -466,7 +475,7 @@
   padding: 0 10px 1px;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(#4b515c, #262b32 55%, #181b20) padding-box;
+  background: linear-gradient(var(--iron-lit), var(--iron) 55%, var(--iron-dark)) padding-box;
   box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
   font-size: 16px;
 }
@@ -475,14 +484,14 @@
 .tidy .acts button:hover,
 .tidy .wide:hover {
   border-image-source: var(--frame-button-lit);
-  background: linear-gradient(#5e6572, #343a44 55%, #21252b) padding-box;
+  background: linear-gradient(var(--edge), var(--iron-mid) 55%, var(--iron-dark)) padding-box;
 }
 
 .tidy .plain[aria-current="true"],
 .tidy .plain[aria-pressed="true"] {
   border-image-source: var(--frame-chosen);
-  background: linear-gradient(#3a1d10, #6b2b11) padding-box;
-  color: #fff3d8;
+  background: linear-gradient(var(--ember-pit), var(--ember-dark)) padding-box;
+  color: var(--ink-bright);
 }
 
 .acts {
@@ -536,7 +545,7 @@
   left: 2px;
   width: 7px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #181b20, #6d7480 45%, #22262c);
+  background: linear-gradient(90deg, var(--iron-dark), var(--edge) 45%, var(--iron));
   box-shadow: 0 2px 5px #000;
   content: "";
 }
@@ -723,7 +732,7 @@
   min-height: 0;
   overflow: hidden auto;
   gap: 6px;
-  scrollbar-color: #8a6f4a transparent;
+  scrollbar-color: var(--bronze-low) transparent;
   scrollbar-width: thin;
 }
 
@@ -737,8 +746,8 @@
   justify-content: center;
   height: 36px;
   margin-top: -42px;
-  background: linear-gradient(transparent, #15181c 70%);
-  color: #ffd98a;
+  background: linear-gradient(transparent, var(--iron-deep) 70%);
+  color: var(--gilt);
   pointer-events: none;
 }
 
@@ -771,7 +780,7 @@
 }
 
 .tidy .tidy-tip > h3 {
-  color: color-mix(in srgb, var(--tier, #e8c88c) 72%, #fff);
+  color: color-mix(in srgb, var(--tier, var(--gilt)) 72%, #fff);
   font-size: 24px;
   line-height: 1.2;
 }
@@ -789,7 +798,7 @@
   padding: 0 0 10px;
   background: radial-gradient(
     ellipse at 14% 45%,
-    color-mix(in srgb, var(--tier, #ff8a2a) 34%, transparent),
+    color-mix(in srgb, var(--tier, var(--ember)) 34%, transparent),
     transparent 70%
   );
   gap: 12px;
@@ -806,12 +815,12 @@
   border-image: var(--frame-slot) var(--cut-slot) / 10px / 0 stretch;
   background: radial-gradient(
       circle at 50% 42%,
-      color-mix(in srgb, var(--tier, #55606e) 60%, #14171d),
-      #090a0d 82%
+      color-mix(in srgb, var(--tier, var(--edge)) 60%, var(--iron-deep)),
+      var(--black) 82%
     )
     padding-box;
   box-shadow: 0 5px 10px rgb(0 0 0 / 65%);
-  color: #c9c2b2;
+  color: var(--ink);
   place-items: center;
 }
 
@@ -855,7 +864,7 @@
 }
 
 .tidy .card-head h3 {
-  color: color-mix(in srgb, var(--tier, #e8c88c) 72%, #fff);
+  color: color-mix(in srgb, var(--tier, var(--gilt)) 72%, #fff);
   font-size: 24px;
   line-height: 1.2;
 }
@@ -889,15 +898,19 @@
 
 .tidy .unique-effect {
   padding: 7px 10px;
-  border-left: 3px solid #c9a0b8;
-  background: linear-gradient(90deg, rgb(201 160 184 / 22%), transparent);
+  border-left: 3px solid var(--tier-named);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tier-named) 22%, transparent),
+    transparent
+  );
 }
 
 .tidy .unique-owner {
   display: flex;
   align-items: center;
   margin-top: 6px;
-  color: #d8c193;
+  color: var(--bronze-lit);
   font-size: 14px;
   gap: 6px;
 }
@@ -980,7 +993,7 @@
   margin-bottom: 4px;
   padding: 2px;
   border-radius: 3px;
-  background: #06070a;
+  background: var(--black);
   box-shadow: var(--sunk);
 }
 
@@ -989,7 +1002,7 @@
   width: calc(var(--fill) * 100%);
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(#ffe2a6, #c08a35);
+  background: linear-gradient(var(--gilt), var(--bronze-lit));
 }
 
 .point-row {
@@ -1008,8 +1021,8 @@
   padding: 7px;
   border: 4px solid transparent;
   border-image: var(--frame-slot) var(--cut-slot) / 6px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, #2c3039, #0b0d11 80%) padding-box;
-  color: #c9c2b2;
+  background: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%) padding-box;
+  color: var(--ink);
 }
 
 .tidy .point-row .art {
@@ -1040,8 +1053,8 @@
 
 .point-row strong.raised {
   padding-bottom: 4px;
-  box-shadow: 0 2px #ffd98a;
-  color: #ffd98a;
+  box-shadow: 0 2px var(--gilt);
+  color: var(--gilt);
 }
 
 .tidy .point-row small {
@@ -1086,8 +1099,12 @@
 }
 
 .tidy .sheet-pane .sheet-group button:where([aria-pressed="true"]) {
-  border-color: #ffb45c;
-  background: linear-gradient(90deg, rgb(160 66 18 / 60%), rgb(80 34 14 / 35%));
+  border-color: var(--ember-lit);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ember-low) 60%, transparent),
+    color-mix(in srgb, var(--ember-pit) 35%, transparent)
+  );
 }
 
 .tidy .sheet-group b {
@@ -1207,11 +1224,11 @@
   padding: 2px 14px;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(160deg, #2b3038, #101216) padding-box;
+  background: linear-gradient(160deg, var(--iron), var(--iron-deep)) padding-box;
 }
 
 .tidy .own-job .open-jobs:hover {
-  background: linear-gradient(160deg, #454c58, #1c2026) padding-box;
+  background: linear-gradient(160deg, var(--iron-lit), var(--iron-dark)) padding-box;
 }
 
 /* ── 직업 바꾸기 ── */
@@ -1282,14 +1299,14 @@
   width: 9px;
   height: 7px;
   box-sizing: border-box;
-  border: 1px solid #8d8371;
+  border: 1px solid var(--ink-dim);
   border-radius: 1px;
-  background: #07080a;
+  background: var(--black);
 }
 
 .ticks .on {
-  border-color: #ffe2a6;
-  background: linear-gradient(#ffe6b0, #e07a22);
+  border-color: var(--gilt);
+  background: linear-gradient(var(--gilt), var(--ember));
 }
 
 .tidy .numbers > div {
@@ -1334,14 +1351,14 @@
   padding: 3px 7px;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(160deg, #2b3038, #101216) padding-box;
+  background: linear-gradient(160deg, var(--iron), var(--iron-deep)) padding-box;
   box-shadow: 0 2px 5px rgb(0 0 0 / 55%);
   text-align: left;
 }
 
 .tidy .branch span,
 .tidy .engraving span {
-  color: #c4bba9;
+  color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.25;
 }
@@ -1350,8 +1367,8 @@
 .tidy .engraving.engraved {
   position: relative;
   border-image-source: var(--frame-chosen);
-  background: linear-gradient(160deg, #4a2412, #1b0f0a) padding-box;
-  box-shadow: 0 0 12px rgb(255 138 42 / 35%);
+  background: linear-gradient(160deg, var(--ember-pit), var(--ember-pit)) padding-box;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 35%, transparent);
 }
 
 .branch[aria-pressed="true"]::before,
@@ -1360,8 +1377,8 @@
   top: 0;
   left: 0;
   border: 5px solid transparent;
-  border-top-color: #ffe9bd;
-  border-left-color: #ffe9bd;
+  border-top-color: var(--ink-bright);
+  border-left-color: var(--ink-bright);
   content: "";
 }
 
@@ -1406,7 +1423,7 @@
   width: 72px;
   height: 72px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #08090c;
+  box-shadow: 0 0 0 1px var(--black);
 }
 
 /* 아직 고를 수 없다. 그림은 알아볼 만큼 남긴다 */
@@ -1422,9 +1439,9 @@
   z-index: 3;
   width: 11px;
   height: 11px;
-  border: 1px solid #1a0d05;
-  background: linear-gradient(135deg, #fff0c4, #ff9a36 55%, #b8481a);
-  box-shadow: 0 0 6px rgb(255 150 60 / 70%);
+  border: 1px solid var(--ember-pit);
+  background: linear-gradient(135deg, var(--ink-bright), var(--ember) 55%, var(--ember-low));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ember) 70%, transparent);
   transform: rotate(45deg);
 }
 
@@ -1468,8 +1485,12 @@
   flex: none;
   height: 176px;
   margin-bottom: 4px;
-  background: radial-gradient(ellipse at 30% 45%, rgb(255 138 42 / 20%), transparent 65%);
-  color: #c9c2b2;
+  background: radial-gradient(
+    ellipse at 30% 45%,
+    color-mix(in srgb, var(--ember) 20%, transparent),
+    transparent 65%
+  );
+  color: var(--ink);
 }
 
 .tidy .hammer > .art {
@@ -1527,15 +1548,20 @@
   flex: none;
   width: 32px;
   height: 32px;
-  border: 2px solid #15120c;
+  border: 2px solid var(--bronze-deep);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #ffe9a8, #b98a35 45%, #4a300e);
+  background: radial-gradient(
+    circle at 35% 28%,
+    var(--gilt),
+    var(--bronze-lit) 45%,
+    var(--bronze-deep)
+  );
   box-shadow: 0 3px 5px rgb(0 0 0 / 70%);
-  color: #1b1206;
+  color: var(--bronze-deep);
   font-size: 16px;
   font-style: normal;
   place-items: center;
-  text-shadow: 0 1px 0 rgb(255 240 200 / 60%);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink-bright) 60%, transparent);
 }
 
 .ring.closed {
@@ -1543,8 +1569,8 @@
 }
 
 .ring.closed > i {
-  border: 2px dashed #6f675a;
-  background: #0b0c0f;
+  border: 2px dashed var(--edge);
+  background: var(--pit);
   box-shadow: none;
   color: var(--ink-dim);
   text-shadow: none;
@@ -1573,14 +1599,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #f0dfba;
+  color: var(--ink-bright);
   font-size: 18px;
   gap: 2px;
 }
 
 .tier-level .point-mark {
   margin: 0;
-  color: #ffd98a;
+  color: var(--gilt);
 }
 
 .tidy .tier .engraving {
@@ -1613,8 +1639,8 @@
   height: 46px;
   border-radius: 4px;
   box-shadow:
-    0 0 0 2px #0a0907,
-    0 0 0 3px rgb(255 240 215 / 22%);
+    0 0 0 2px var(--bronze-deep),
+    0 0 0 3px color-mix(in srgb, var(--ink-bright) 22%, transparent);
   grid-row: 1 / 3;
 }
 
@@ -1625,12 +1651,17 @@
 .tidy .tier .engraving.engraved {
   border-image-source: url("../art/menu.slabHot.webp");
   background:
-    linear-gradient(100deg, rgb(120 46 12 / 62%), rgb(40 16 6 / 72%)) padding-box,
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--ember-dark) 62%, transparent),
+      color-mix(in srgb, var(--ember-pit) 72%, transparent)
+    )
+    padding-box,
     url("../art/menu.stone.webp") 0 0 / 150px padding-box;
 }
 
 .tidy .engraving[aria-pressed="true"] {
-  outline: 2px solid #ffd9a0;
+  outline: 2px solid var(--ember-ink);
   outline-offset: 0;
 }
 
@@ -1643,11 +1674,11 @@
 }
 
 .tier.closed .engraving {
-  color: #b9b0a0;
+  color: var(--ink-soft);
 }
 
 .tier.closed .engraving > .art {
-  outline: 1px dashed rgb(255 233 189 / 62%);
+  outline: 1px dashed color-mix(in srgb, var(--ink-bright) 62%, transparent);
   outline-offset: -3px;
   filter: grayscale(0.36) brightness(0.8);
 }
@@ -1691,7 +1722,7 @@
   padding: 5px 4px 5px 9px;
   border: 5px solid transparent;
   border-image: var(--frame-button) var(--cut-slot) / 8px / 0 stretch;
-  background: linear-gradient(160deg, #343a44, #14171b) padding-box;
+  background: linear-gradient(160deg, var(--iron-mid), var(--iron-deep)) padding-box;
   text-align: left;
 }
 

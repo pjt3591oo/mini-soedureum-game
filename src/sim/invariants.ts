@@ -42,7 +42,7 @@ import type { HazardId } from '../shared/ids.ts'
 import { jobOfSkill } from '../shared/jobs.ts'
 import { angleDelta, distance, toRadians } from '../shared/math.ts'
 import type { DeepReadonly, SimEvent, Vec2 } from '../shared/types.ts'
-import { insideFrame } from './ai/attacks.ts'
+import { insideFrame, insideWideFrame } from './ai/attacks.ts'
 import type { ForemanState } from './ai/foremanState.ts'
 import { TOLL_TICKS } from './ai/ringerBeat.ts'
 import { countLiving } from './ai/wake.ts'
@@ -479,7 +479,7 @@ function checkPacks(
     check((now.packs[pack].dead & bit) === 0, `${pack}번 무리의 죽은 ${member}번이 나와 있다`)
     check(now.packs[pack].awake, `자는 ${pack}번 무리의 적이 나와 있다`)
     seen.set(pack, (seen.get(pack) ?? 0) | bit)
-    if (insideFrame(player, enemy)) watched.add(pack)
+    if (insideWideFrame(player, enemy)) watched.add(pack)
     const home = { x: enemy.homeX, z: enemy.homeZ }
     if (enemy.aware && distance(player, home) <= PACK.sleepDistance) chased.add(pack)
   })

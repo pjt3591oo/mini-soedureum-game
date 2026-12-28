@@ -252,7 +252,7 @@ export function parseUrlParams(search: string): UrlParams {
       soot: integer('soot', 0, 3, 3) as SceneParams['soot'],
       restored: oneOf('restored', ['0', '1'], '0') === '1',
       foes,
-      cam: Number(oneOf('cam', ['24', '28', '32'], '28')) as CameraDistance,
+      cam: Number(oneOf('cam', ['20', '24', '28', '32'], '28')) as CameraDistance,
       moment,
       layout,
       readable: oneOf('readable', ['1'], null) === '1',

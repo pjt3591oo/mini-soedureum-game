@@ -6,7 +6,7 @@ import type { Vec2 } from '../../shared/types.ts'
 import {
   endAttack,
   enterMode,
-  insideFrame,
+  insideWideFrame,
   interruptAttack,
   startEnemyMotion,
   tokenLimit,
@@ -289,7 +289,7 @@ function bringHome({ state, world }: SimContext, index: number): boolean {
   step.ticks += 1
   const home = { x: enemy.homeX, z: enemy.homeZ }
   if (step.ticks < STUCK_TICKS) return false
-  if (insideFrame(state.player, enemy) || insideFrame(state.player, home)) return false
+  if (insideWideFrame(state.player, enemy) || insideWideFrame(state.player, home)) return false
   enemy.x = home.x
   enemy.z = home.z
   placeBody(world, enemy, enemy.radius)

@@ -330,21 +330,26 @@ describe('감지와 화면 밖', () => {
 
   test('화면 안쪽 직사각형은 01의 4.6절 예와 같다', () => {
     const origin = { x: 0, z: 0 }
-    expect(insideFrame(origin, { x: 15, z: 0 })).toBe(true)
-    expect(insideFrame(origin, { x: -9 * Math.SQRT1_2, z: 9 * Math.SQRT1_2 })).toBe(false)
+    expect(insideFrame(origin, { x: 14, z: 0 })).toBe(true)
+    expect(insideFrame(origin, { x: 15, z: 0 })).toBe(false)
+    expect(insideFrame(origin, { x: -7 * Math.SQRT1_2, z: 7 * Math.SQRT1_2 })).toBe(false)
   })
 
-  test('근접 공격을 고르는 거리는 어느 방향에서나 화면 안쪽이다', () => {
+  test('화면 아래쪽에서 다 닿지 않아 다가와야 하는 근접 공격은 멀리 뻗는 것뿐이다', () => {
     // 쏘는 공격과 사슬은 멀리서 고르므로 직사각형이 따로 거른다(ai/needler.test.ts)
     const melee = Object.values(ATTACKS).filter(
       ({ id, token }) => token === 'melee' && id !== 'attack.chainPull',
     )
-    const reach = Math.max(...melee.map(({ pick }) => pick.max)) + 0.8
-    for (let i = 0; i < 360; i++) {
-      const angle = (i * Math.PI) / 180
-      const at = { x: reach * Math.cos(angle), z: reach * Math.sin(angle) }
-      expect(insideFrame({ x: 0, z: 0 }, at)).toBe(true)
-    }
+    /** 어느 방향에서나 화면 안쪽인가 */
+    const isAlwaysSeen = (reach: number) =>
+      Array.from({ length: 360 }, (_, i) => (i * Math.PI) / 180).every((angle) =>
+        insideFrame({ x: 0, z: 0 }, { x: reach * Math.cos(angle), z: reach * Math.sin(angle) }),
+      )
+    const far = melee.filter(({ pick }) => !isAlwaysSeen(pick.max + 0.8)).map(({ id }) => id)
+    expect(far).toEqual([
+      ...['attack.lungerDash', 'attack.cartCharge', 'attack.wheeletDash', 'attack.kiteSwoop'],
+      ...['attack.handGrab', 'attack.sweepDrop'],
+    ])
   })
 })
 

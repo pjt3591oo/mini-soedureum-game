@@ -4,12 +4,14 @@ import type { JourneyRegionId } from '../data/journey.ts'
 import { LEVEL_MAX, XP_TO_NEXT } from '../data/levels.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { LootFilter } from '../shared/growth.ts'
-import type { BossId, EliteId, EnemyId, NpcId } from '../shared/ids.ts'
+import type { BossId, EliteId, EnemyId, NpcId, RegionId } from '../shared/ids.ts'
+import { STREET_REGION } from '../shared/street.ts'
 import type { BossView, SimView, StreetView, UseView } from '../sim/view.ts'
 import { type BlockId, blockOf } from './blocked.ts'
 import { type DelveNow, delveNow, delveSpot, straightWay } from './delve/delveNow.ts'
 import { type EventNow, type EventOver, eventNow } from './delve/fieldHud.tsx'
 import { type Aim, aimOf, type GoalId, goalWay, type PondProgress, wayTo } from './goals.ts'
+import { regionAt } from './map/mapDraw.ts'
 import { type StreetTask, streetSpot, streetTask } from './map/streetMap.tsx'
 import { createNotices, type Notice, type ShownNotice } from './notices.ts'
 import type { KeyTail } from './pondStrings.ko.ts'
@@ -64,6 +66,8 @@ const isBellAct = ({ id, phase }: Pick<BossView, 'id' | 'phase'>) =>
 /** 둑이 걷히는 4초보다 길고, 마무리 화면이 열리기(8초) 전에 거둔다 */
 const PASSAGE_SECONDS = 5
 const EVENT_OVER_SECONDS = 5
+/** 지역 이름이 떠 있는 시간. pondHud.css의 region-name과 같다 */
+const ENTERED_SECONDS = 2.8
 
 /** 달라졌을 때만 새것으로 바꾼다 */
 const settle = <T>(now: { value: T }, next: T) => {
@@ -211,6 +215,8 @@ export function createPondBridge() {
     passage: signal<PassageId | null>(null),
     /** 그 줄의 `{0}`, `{1}`에 넣을 것 */
     passageValues: signal<readonly (string | number)[]>([]),
+    /** 방금 처음 들어선 지역. 큰 이름이 잠깐 뜬다 */
+    entered: signal<RegionId | null>(null),
     notices: signal<readonly ShownNotice[]>([]),
     /** 방금 오른 레벨. 알림이 없으면 0이다 */
     levelUp: signal(0),
@@ -225,6 +231,9 @@ export function createPondBridge() {
   let saveUntil = 0
   let passageUntil = 0
   let eventUntil = 0
+  let enteredUntil = 0
+  /** 이 판을 연 뒤 들어서 본 지역 */
+  const seen = new Set<RegionId>()
 
   return {
     hud,
@@ -325,6 +334,16 @@ export function createPondBridge() {
         settle(hud.event, event)
         if (now >= eventUntil || event) hud.eventOver.value = null
         if (now >= passageUntil) hud.passage.value = null
+        if (now >= enteredUntil) hud.entered.value = null
+        // 도편수의 계기나 고비의 줄이 떠 있으면 그것이 걷힌 뒤에 알린다
+        if (view.run && !delve && !boss && hud.passage.value === null) {
+          const region = street ? STREET_REGION : regionAt(view.player)
+          if (region && !seen.has(region)) {
+            seen.add(region)
+            hud.entered.value = region
+            enteredUntil = now + ENTERED_SECONDS
+          }
+        }
         hud.elite.value = elite
           ? `${elite.mod}|${elite.enemy}${elite.mod2 ? `|${elite.mod2}` : ''}`
           : ''

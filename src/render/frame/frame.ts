@@ -38,6 +38,7 @@ import { createQuenchRings } from './quenchRings.ts'
 import { writeInner } from './ringTelegraphs.ts'
 import { createRollingMean } from './rollingMean.ts'
 import { createSmooth, type FrameTarget, I0, type Smooth } from './smooth.ts'
+import type { Tread } from './tread.ts'
 import { LAMP_TEXTURE_SIZE, LONG_AGO, type SharedUniforms } from './uniforms.ts'
 
 /** 이보다 낮은 충돌체는 종메 빛의 그림자를 드리우지 않는다(05의 7.3절) */
@@ -77,8 +78,8 @@ const isBroken = ({ ending }: RenderView) => ending?.step === 'cracking' || endi
 /** 엔딩에서 종메에 남은 정도 0~1. 금에 꽂은 열이 다 빠지면 종메 빛이 꺼진 채다(04의 15.1절) */
 const heatLeft = ({ ending }: RenderView) =>
   !ending || ending.step === 'quench' ? 1 : ending.step === 'quenching' ? 1 - ending.step01 : 0
-/** 열기 1마다 더하는 종메 빛의 세기. 열기 0에서 2다 */
-const BELL_PER_HEAT = 0.0185
+/** 종메 빛의 세기. 바깥이 밝은 새벽이라 열기 0에서도 둘레와 갈리게 받치고, 열기 100에서는 3.85다 */
+const BELL = { base: 2.6, perHeat: 0.0125 }
 /**
  * 카메라가 내 자리를 따라가는 시간 상수(초). 발을 뗄 때마다 화면 전체가 한 틱에 밀리면 밝은 바닥의 무늬만으로
  * 섬광의 넓이에 이른다(06의 18.6절). `jump`(m)보다 멀어지면 옮겨진 것이므로 곧바로 간다
@@ -126,6 +127,7 @@ interface FrameParts {
   ground: Ground
   actors: Actors
   contacts: ContactShadows
+  tread: Tread
   markers: Markers
   points: PointPool
   fields: Fields
@@ -145,7 +147,18 @@ const FOLK_REACH = 1.6
 const LIGHTS = ['light1', 'light2', 'light3'] as const
 
 export function createFrame(parts: FrameParts): Frame {
-  const { world, settings, uniforms, bellShadow, ground, actors, contacts, markers, camera } = parts
+  const {
+    world,
+    settings,
+    uniforms,
+    bellShadow,
+    ground,
+    actors,
+    contacts,
+    tread,
+    markers,
+    camera,
+  } = parts
   const { points, fields, particles, trail } = parts
   const smooth = createSmooth()
   const player = { x: 0, y: 0, z: 0 }
@@ -466,8 +479,10 @@ export function createFrame(parts: FrameParts): Frame {
       const white = hits.white(i, enemy.gen, view.time.tick + alpha)
       const now = view.time.tick - view.time.worldTickAge + t
       actors.addEnemy(enemy, i, x, y, z, facing, tickOf(enemy, t), now, baked.enemies[i], white)
-      if (!enemy.hidden && !(isTongue(enemy) && isTongueInside(view.boss?.tongue, enemy)))
+      if (!enemy.hidden && !(isTongue(enemy) && isTongueInside(view.boss?.tongue, enemy))) {
         contacts.add(x, z, HOVERERS.has(enemy.id) ? 1.7 * radius : radius)
+        tread.add(x, z, radius)
+      }
     }
     actors.addLogs(view.hazards, t)
     for (const body of folk) {
@@ -481,6 +496,8 @@ export function createFrame(parts: FrameParts): Frame {
     }
     actors.finish(view.time.tick + alpha)
     contacts.finish()
+    tread.finish(seconds, first)
+    uniforms.tTread.value.needsUpdate = true
     instancesMs.add(performance.now() - start)
   }
 
@@ -638,7 +655,7 @@ export function createFrame(parts: FrameParts): Frame {
       uniforms.uBellPos.value.set(player.x, player.y + LIGHT_HEIGHT, player.z, player.y)
       uniforms.uBell.value.set(
         smooth.radius,
-        (2 + BELL_PER_HEAT * smooth.heat) * hush.level * heatLeft(view),
+        (BELL.base + BELL.perHeat * smooth.heat) * hush.level * heatLeft(view),
         now,
         0.85 + 0.15 * Math.cos(4 * Math.PI * now),
       )

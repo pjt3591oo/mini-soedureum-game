@@ -23,10 +23,12 @@ import { FAR, FOV_DEGREES, NEAR } from '../frame/camera.ts'
 import { createEndingStage } from '../frame/endingStage.ts'
 import { createFrame, type Frame } from '../frame/frame.ts'
 import { createTongueFall } from '../frame/tongueFall.ts'
+import { createTread } from '../frame/tread.ts'
 import { createUniforms } from '../frame/uniforms.ts'
 import { createBellShadow } from '../light/bellShadow.ts'
 import { applyDelveAir, clearDelveAir } from '../light/delveAir.ts'
 import { createPointPool, POINT_COUNT } from '../light/pointPool.ts'
+import { createRegionAir } from '../light/regionAir.ts'
 import { applyStreetAir } from '../light/streetAir.ts'
 import { createShaderMaterial } from '../materials/shaderSource.ts'
 import { createPipeline } from '../post/composer.ts'
@@ -58,6 +60,7 @@ import { createTrail } from '../vfx/trail.ts'
 import { createWindZones } from '../vfx/windZones.ts'
 import { createDelveStage } from '../world/delveStage.ts'
 import { createEventProps } from '../world/eventProps.ts'
+import { createFlora, underFlora, valleyFlora } from '../world/flora.ts'
 import { createGround, type Ground } from '../world/ground.ts'
 import { createMouthBreak } from '../world/mouthBreak.ts'
 import type { StatefulWorld } from '../world/propStates.ts'
@@ -118,7 +121,8 @@ export function createRenderer(
   applyLook()
 
   const bellShadow = createBellShadow()
-  const uniforms = createUniforms(bellShadow.data, contour.texture)
+  const tread = createTread()
+  const uniforms = createUniforms(bellShadow.data, contour.texture, tread.data)
   // 룩과 부하 장면의 플레이어는 땅의 가운데에 있다. 실제 게임에서는 시작 지점이다
   const { ground: area, def } = world
   const inside = (at: number, from: number) => at > from && at < from + area.size
@@ -160,6 +164,11 @@ export function createRenderer(
       field.dispose()
     },
   }
+  /** 룩과 부하 장면의 빈 땅에는 심지 않는다 */
+  const flora = streamed && createFlora(scene, uniforms, settings.quality)
+  const valleyGreen =
+    streamed && valleyFlora(settled.source.terrain, settled.source.structures, streamed)
+  let underGreen: ReturnType<typeof underFlora> | null = null
   const eventProps = createEventProps(scene, uniforms, ground)
   const questItems = createQuestItems(scene, uniforms, ground)
   const mouthBreak = createMouthBreak(scene, uniforms, ground)
@@ -209,6 +218,7 @@ export function createRenderer(
   const needles = createNeedles(scene, uniforms)
   const forest = ofValley(() => createForest(scene, uniforms, world, ground.heightAt))
   const farAir = createFarAir(uniforms, world)
+  const regionAir = createRegionAir(uniforms, world)
   const { value: echoEdge } = pipeline.final.uniforms.uEcho
   const echoAir = createEchoAir(scene, uniforms, echoEdge, settings.quality)
   const frameParts = {
@@ -217,6 +227,7 @@ export function createRenderer(
     bellShadow,
     actors,
     contacts,
+    tread,
     markers,
     points,
     fields,
@@ -262,6 +273,7 @@ export function createRenderer(
     const now = underneath()
     if (now) settling = DELVE_SETTLE_FRAMES
     else streamed?.reclaim()
+    underGreen = now && underFlora(`${now.id}`, now.ground)
     for (const each of valley) each.traverse((one) => one.layers.set(now ? HIDDEN : 0))
     frame = createFrame({
       ...frameParts,
@@ -467,6 +479,8 @@ export function createRenderer(
           streetStage.prepare(STREET_MAP, STREET_WORK.ahead)
         }
       }
+      const green = underGreen ?? valleyGreen
+      if (flora && green) flora.follow(green, x, z, settings.cameraDistance)
       eventProps.update(view)
       questItems.update(view)
       mouthBreak.update(view)
@@ -490,6 +504,7 @@ export function createRenderer(
       if (!isUnder) {
         forest.update(view, alpha)
         farAir.update(view, alpha)
+        regionAir.update(view, alpha)
       }
       echoAir.update(view, alpha, settings.readable)
       if (delve) applyDelveAir(uniforms, settings.readable)
@@ -515,6 +530,7 @@ export function createRenderer(
       if (!(await switchPoints(POINT_COUNT[next], turn))) return
       quality = next
       points.setQuality(next)
+      flora?.setQuality(next)
       particles.setQuality(next)
       atmosphere.setQuality(next)
       echoAir.setQuality(next)
@@ -547,6 +563,7 @@ export function createRenderer(
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)
       ground.dispose()
+      flora?.dispose()
       eventProps.dispose()
       questItems.dispose()
       mouthBreak.dispose()

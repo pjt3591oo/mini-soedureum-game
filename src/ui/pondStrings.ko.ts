@@ -8,6 +8,7 @@ import { ENDING_STRINGS } from './endingStrings.ko.ts'
 import { FOE_STRINGS } from './foeStrings.ko.ts'
 import { GOAL_STRINGS } from './goalStrings.ko.ts'
 import { GROWTH_STRINGS } from './growthStrings.ko.ts'
+import { HUD_STRINGS } from './hudStrings.ko.ts'
 import { JOB_STRINGS } from './jobStrings.ko.ts'
 import { NPC_STRINGS } from './npcStrings.ko.ts'
 import { PLATE_STRINGS } from './plateStrings.ko.ts'
@@ -24,6 +25,7 @@ export const POND_STRINGS = {
   ...DELVE_STRINGS,
   ...FOE_STRINGS,
   ...GOAL_STRINGS,
+  ...HUD_STRINGS,
   ...JOB_STRINGS,
   ...NPC_STRINGS,
   ...QUEST_STRINGS,
