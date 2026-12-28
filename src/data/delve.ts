@@ -90,16 +90,23 @@ export const DELVE_FOES: Readonly<Partial<Record<EnemyId, number>>> = {
   'enemy.kindler': 4,
   'enemy.ashUrn': 4,
 }
-/** 방의 주인공. 방마다 다른 것이 비중 `weight`로 가장 많이 서고, 곁들이가 `side`로 따른다. 차례는 굴의 시드가 정한다 */
-export const DELVE_STARS: readonly { star: EnemyId; side: EnemyId }[] = [
-  { star: 'enemy.mudHopper', side: 'enemy.gaffer' },
-  { star: 'enemy.charHound', side: 'enemy.logThrower' },
-  { star: 'enemy.slagCrab', side: 'enemy.spewer' },
-  { star: 'enemy.galeKite', side: 'enemy.frostBell' },
-  { star: 'enemy.castGuard', side: 'enemy.sledger' },
-  { star: 'enemy.frostBell', side: 'enemy.charHound' },
-  { star: 'enemy.gaffer', side: 'enemy.castGuard' },
-  { star: 'enemy.spewer', side: 'enemy.mudHopper' },
+/**
+ * 방의 주인공. 방마다 다른 것이 비중 `weight`로 가장 많이 서고, 곁들이가 `side`로 따른다. 첫 방부터 한 방 걸러 입구가 있는
+ * 지역의 것이 서고, 그 사이와 나머지는 다른 지역의 것이다. 저마다의 차례는 굴의 시드가 정한다
+ */
+export const DELVE_STARS: readonly { star: EnemyId; side: EnemyId; home: RegionId }[] = [
+  { star: 'enemy.mudHopper', side: 'enemy.gaffer', home: 'region.pondVillage' },
+  { star: 'enemy.gaffer', side: 'enemy.mireLurker', home: 'region.pondVillage' },
+  { star: 'enemy.mireLurker', side: 'enemy.mudHopper', home: 'region.pondVillage' },
+  { star: 'enemy.charHound', side: 'enemy.logThrower', home: 'region.charWood' },
+  { star: 'enemy.stumpling', side: 'enemy.charHound', home: 'region.charWood' },
+  { star: 'enemy.slagCrab', side: 'enemy.spewer', home: 'region.slagFlat' },
+  { star: 'enemy.oilLeech', side: 'enemy.slagCrab', home: 'region.slagFlat' },
+  { star: 'enemy.spewer', side: 'enemy.oilLeech', home: 'region.slagFlat' },
+  { star: 'enemy.galeKite', side: 'enemy.icicleBack', home: 'region.coldRidge' },
+  { star: 'enemy.frostBell', side: 'enemy.galeKite', home: 'region.coldRidge' },
+  { star: 'enemy.castGuard', side: 'enemy.sledger', home: 'region.greatFoundry' },
+  { star: 'enemy.craneHook', side: 'enemy.castGuard', home: 'region.greatFoundry' },
 ]
 export const DELVE_STAR_SHARE = { weight: 75, side: 18 } as const
 /** 한 물결에 이보다 많이 서지 않는 원형 */
@@ -113,12 +120,14 @@ export const DELVE_FOE_MOST: Readonly<Partial<Record<EnemyId, number>>> = {
   'enemy.spewer': 8,
   'enemy.frostBell': 9,
   'enemy.sledger': 2,
+  'enemy.icicleBack': 4,
 }
 /** 졸개로 서는 원형. 나머지는 온전하다 */
 export const DELVE_MINORS: readonly EnemyId[] = [
   ...(['enemy.shambler', 'enemy.lunger', 'enemy.mudHopper', 'enemy.gaffer'] as const),
   ...(['enemy.charHound', 'enemy.logThrower', 'enemy.slagCrab', 'enemy.spewer'] as const),
-  ...(['enemy.frostBell', 'enemy.galeKite', 'enemy.castGuard'] as const),
+  ...(['enemy.frostBell', 'enemy.galeKite', 'enemy.castGuard', 'enemy.mireLurker'] as const),
+  ...(['enemy.stumpling', 'enemy.oilLeech', 'enemy.icicleBack', 'enemy.craneHook'] as const),
 ]
 /** 정예로 서는 원형. 무쇠 수레는 스스로 정예급이다 */
 export const DELVE_ELITES: readonly EnemyId[] = [

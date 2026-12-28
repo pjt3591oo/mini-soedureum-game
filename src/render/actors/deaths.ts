@@ -108,6 +108,25 @@ export const DEATHS: Record<EnemyId | BossId, Death> = {
     ...{ ...IRON, way: WAY.frame, lead: 0.62, thud: 1.9 },
     parts: { sledgeMaul: WAY.whole },
   },
+  // 진흙 몸이 퍼지고 물갈퀴 손만 통째로 남는다
+  'enemy.mireLurker': {
+    ...{ stuff: 'mud', way: WAY.mud },
+    parts: { lurkerHand: WAY.whole },
+  },
+  // 베인 나무처럼 통째로 넘어간 뒤 쪼개지고, 뿌리는 재로 바스러진다
+  'enemy.stumpling': {
+    ...{ stuff: 'wood', way: WAY.frame, lead: 0.55, thud: 1.6 },
+    parts: { stumpRoots: WAY.char },
+  },
+  // 부풀었다가 기름을 쏟는다. 자국은 장판이 그린다
+  'enemy.oilLeech': { stuff: 'mud', way: WAY.spill, lead: 0.16 },
+  // 고드름이 먼저 높이 튀고 언 몸은 껍데기처럼 뒤집힌다
+  'enemy.icicleBack': { stuff: 'ice', way: WAY.ice, parts: { rimeHump: WAY.shell } },
+  // 매달던 것이 끊긴 듯 갈고리와 도르래가 통째로 떨어진다
+  'enemy.craneHook': {
+    ...IRON,
+    parts: { craneBill: WAY.whole, craneBlock: WAY.whole },
+  },
   // 도가니가 사금파리로 깨지고 쇠줄 꼬리만 남는다
   'enemy.crucibleRat': {
     ...{ stuff: 'char', way: WAY.char },
@@ -159,6 +178,12 @@ export const CHUNK_CUTS: Partial<Record<ShapeId, 'whole' | 'solids' | number>> =
   kiteWing: 0.36,
   cartBox: 0.42,
   ratTail: 'whole',
+  craneBill: 'whole',
+  craneBlock: 'whole',
+  lurkerHand: 'whole',
+  lurkerBack: 0.4,
+  stumpTrunk: 0.4,
+  rimeHump: 0.4,
   lampPole: 'whole',
   bearerLamp: 'whole',
   sweepBrush: 'whole',

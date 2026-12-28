@@ -2,7 +2,16 @@
 // 부싯돌이는 낮고 등의 주머니가 밝다, 불돋이는 길고 머리 위로 부지깽이와 굴뚝이 선다, 재항아리는 둥근 배,
 // 무쇠 수레는 두 바퀴의 상자, 도둑은 몸보다 큰 자루다. 치수는 m, +x가 앞, +z가 오른쪽이다.
 import { nextFloat, type RngState } from '../../shared/rng.ts'
-import { CRACK_WIDTH, crackOf, crust, cut, scorched, TINTED, times } from './finishes.ts'
+import {
+  CRACK_WIDTH,
+  crackOf,
+  crust,
+  cut,
+  scorched,
+  TINTED,
+  times,
+  tintedCrust,
+} from './finishes.ts'
 import type { Point } from './meshBuilder.ts'
 import type { Finish, PartBuilder, Ring } from './partBuilder.ts'
 import type { PartPalette } from './partMesh.ts'
@@ -84,7 +93,7 @@ export const DELVE_FOE_SHAPES = {
   // ── 부싯돌이 ─────────────────────────────────
   /** 쇠부스러기가 뭉친 몸과 머리. 앞이 부리처럼 뾰족하다 */
   sparkerBody({ part, colors, rng }: Workshop) {
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: -0.13, rx: 0.12, rz: 0.13, tone: 0.6 },
         { y: 0.02, x: 0.02, rx: 0.19, rz: 0.18 },

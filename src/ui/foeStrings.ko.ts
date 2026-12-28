@@ -24,6 +24,11 @@ export const FOE_STRINGS = {
   'enemy.galeKite': { text: '바람연' },
   'enemy.castGuard': { text: '거푸집 병사' },
   'enemy.sledger': { text: '큰메꾼' },
+  'enemy.mireLurker': { text: '물밑이' },
+  'enemy.stumpling': { text: '그루터기' },
+  'enemy.oilLeech': { text: '기름거머리' },
+  'enemy.icicleBack': { text: '고드름등' },
+  'enemy.craneHook': { text: '기중쇠' },
   'enemy.crucibleRat': { text: '도가니쥐' },
   'enemy.lampBearer': { text: '등지기' },
   'enemy.wallHand': { text: '벽손' },
@@ -84,6 +89,21 @@ export const FOE_STRINGS = {
   },
   'enemy.sledger.about': {
     text: '느리게 두 번 내리친다. 두 번째가 더 넓다. 다 친 뒤에 다가간다',
+  },
+  'enemy.mireLurker.about': {
+    text: '얕은 물에 잠겨 있다가 다가가면 솟아 앞을 넓게 후린다. 솟는 동안 뒤로 돈다',
+  },
+  'enemy.stumpling.about': {
+    text: '탄 그루터기인 척 서 있다가 깨어나 뿌리를 길게 내리친다. 먼저 쳐서 깨우고 옆으로 비킨다',
+  },
+  'enemy.oilLeech.about': {
+    text: '떼로 기어와 문다. 쓰러진 자리에 기름이 남아 밟으면 느려진다. 기름 밖에서 싸운다',
+  },
+  'enemy.icicleBack.about': {
+    text: '등의 고드름을 세 줄기로 내쏜다. 줄기 사이로 비켜서거나 옆으로 돌아 다가간다',
+  },
+  'enemy.craneHook.about': {
+    text: '떠 있다가 서 있던 자리에 떨어진다. 맞으면 끌려간다. 원에서 벗어났다가 박힌 틈을 친다',
   },
   'enemy.crucibleRat.about': {
     text: '떼로 몰려와 문다. 달린 자리에 불씨가 남으니 밟지 않고 쓸어 친다',

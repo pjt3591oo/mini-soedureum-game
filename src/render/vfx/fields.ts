@@ -19,8 +19,8 @@ type FoeFields = NonNullable<RenderView['foeFields']>
 
 /** sim의 장판 풀 */
 const MAX_FIELDS = 64
-/** 거리의 적이 남긴 것의 칸(data/streetFoes.ts의 불씨 48, 등불 8, 그을음 10). 장판의 칸 뒤에 이어 붙인다 */
-const MAX_FOE_FIELDS = 66
+/** 거리의 적이 남긴 것의 칸(data/streetFoes.ts의 불씨 48, 등불 8, 그을음 10, 기름 12). 장판의 칸 뒤에 이어 붙인다 */
+const MAX_FOE_FIELDS = 78
 const SLOTS = MAX_FIELDS + MAX_FOE_FIELDS
 /** 그리는 칸. 해로운 장판은 넘쳐도 모두 그린다 */
 const MAX_DRAWN = 32
@@ -46,11 +46,12 @@ export const isFire = (kind: FieldKind) => kind === 'fireFurrow' || kind === 'fi
 const ticksLeft = ({ kind, left01 }: Pick<FieldView, 'kind' | 'left01'>) =>
   left01 * KINDS[kind].ticks
 
-/** 거리의 것을 장판의 꼴로 읽는다. 등불의 불과 불씨는 기름불, 그을음은 재구름이다 */
+/** 거리의 것을 장판의 꼴로 읽는다. 등불의 불과 불씨는 기름불, 그을음은 재구름, 거머리의 기름은 젖은 기름 자리다 */
 const FOE_KINDS: Record<FoeFields[number]['kind'], FieldKind> = {
   ratEmber: 'firePool',
   lampFire: 'firePool',
   soot: 'ashCloud',
+  oilSlick: 'oilPatch',
 }
 /** 불씨의 테두리가 보이는 정도 */
 const EMBER_BORDER = 0.4

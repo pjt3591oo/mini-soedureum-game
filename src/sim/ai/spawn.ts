@@ -141,6 +141,7 @@ export function spawnEnemy(ctx: SimContext, options: SpawnOptions): number {
   delete enemy.lamp
   delete enemy.lamplit
   delete enemy.lair
+  delete enemy.dormant
   delete enemy.loosed
   if (options.loose) enemy.loose = true
   if (options.minor) enemy.minor = true

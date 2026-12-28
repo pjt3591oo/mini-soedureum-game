@@ -72,6 +72,11 @@ export const FOE_PAINTS = {
   bronze: hexToLinear('#5E4C35'),
   ash: hexToLinear('#7C776F'),
   slag: hexToLinear('#4B4746'),
+  // 지역에 하나씩 사는 다섯 종과 네 종의 지역 조각(04의 10.7절)
+  oil: hexToLinear('#2C2622'),
+  sludge: hexToLinear('#6B5231'),
+  hoar: hexToLinear('#4C5866'),
+  crust: hexToLinear('#6B5142'),
 } as const satisfies Record<string, Rgb>
 
 /** 적의 허리 아래(04의 11.2절). 매질마다 몸색과 거칠기가 다르다 */

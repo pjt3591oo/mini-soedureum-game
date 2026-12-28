@@ -35,6 +35,11 @@ export interface FoePaints {
   bronze: Rgb
   ash: Rgb
   slag: Rgb
+  /** 지역에 하나씩 사는 다섯 종: 거머리의 기름과 찌꺼기, 고드름등의 언 가죽, 벌의 녹 */
+  oil: Rgb
+  sludge: Rgb
+  hoar: Rgb
+  crust: Rgb
 }
 
 export interface Workshop {

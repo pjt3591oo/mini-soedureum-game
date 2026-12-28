@@ -1,10 +1,11 @@
-// 지역이 바꾸는 겉모습(04의 10.7절): 비틀쇠의 색과 등의 조각, 개체마다의 크기, 새 적의 팔 색.
+// 지역이 바꾸는 겉모습(04의 10.7절): 비틀쇠의 색과 등의 조각, 네 종의 색과 덧붙은 조각, 개체마다의 크기, 새 적의 팔 색.
 import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
 import type { RegionId } from '../../shared/ids.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import type { ShapeId } from '../build/partMesh.ts'
 import { FOE_PAINTS } from '../materials/palette.ts'
 import type { Rgb } from '../post/toneMap.ts'
+import { type RigPart, turned } from './rigs/visual.ts'
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k]
 
@@ -17,6 +18,59 @@ export const SHAMBLER_REGIONS: Readonly<Record<RegionId, { shell: Rgb; hump: Sha
   'region.greatFoundry': { shell: [0.12, 0.128, 0.138], hump: 'regionMold' },
   'region.sunkenStreet': { shell: [0.058, 0.074, 0.094], hump: 'regionCinder' },
 }
+/** 튐쇠, 바늘쇠, 뚜껑지기, 부싯돌이의 몸에 엉긴 것. 껍데기의 색은 비틀쇠와 같은 표를 쓴다 */
+export const REGION_PIECES: Readonly<Record<RegionId, ShapeId>> = {
+  'region.pondVillage': 'localMoss',
+  'region.charWood': 'localChar',
+  'region.slagFlat': 'localRust',
+  'region.coldRidge': 'localRime',
+  'region.greatFoundry': 'localMold',
+  'region.sunkenStreet': 'localSoot',
+}
+interface Wear {
+  /** 이 파트를 뺀다. 파트의 수를 04의 10.3절 안에 둔다 */
+  drops?: (part: RigPart) => boolean
+  /** 조각이 붙는 자리. 등뼈가 누운 몸은 조각의 위축을 등으로 돌린다 */
+  at: readonly Omit<RigPart, 'shape' | 'tint' | 'isUpper'>[]
+}
+const sized = (k: number) => [k, k, k] as const
+/** 지역의 옷을 입는 네 종. 뚜껑, 침 다발, 불씨 주머니처럼 예고를 읽는 것에는 붙이지 않는다 */
+export const REGION_WEARS: Readonly<Record<string, Wear>> = {
+  'enemy.lidbearer': {
+    drops: ({ shape }) => shape === 'pauldron',
+    at: [
+      { bone: 'chest', at: [-0.05, 0.44, 0.31], basis: turned(0, -0.3, 0.45), scale: sized(0.95) },
+      { bone: 'chest', at: [-0.25, 0.22, -0.06], basis: turned(0, -1.1), scale: sized(1.15) },
+    ],
+  },
+  'enemy.lunger': {
+    drops: ({ shape, bone }) => shape === 'lungerPlate' && bone === 'spine',
+    at: [
+      { bone: 'spine', at: [-0.17, 0.08, 0.02], basis: turned(0, -Math.PI / 2), scale: sized(1.1) },
+      { bone: 'chest', at: [-0.2, 0.2, 0], basis: turned(0, -Math.PI / 2), scale: sized(0.85) },
+    ],
+  },
+  'enemy.needler': {
+    drops: ({ shape }) => shape === 'needlerCollar',
+    at: [
+      {
+        bone: 'chest',
+        at: [-0.03, 0.34, -0.15],
+        basis: turned(0, -0.35, -0.55),
+        scale: sized(1.05),
+      },
+    ],
+  },
+  'enemy.sparker': {
+    at: [
+      { bone: 'chest', at: [0.1, 0.17, 0], basis: turned(0, 0.75), scale: sized(0.7) },
+      { bone: 'chest', at: [0.0, 0.05, -0.15], basis: turned(0, 0, -1), scale: sized(0.45) },
+    ],
+  },
+}
+/** 태어난 곳의 겉모습을 지니는 적인가 */
+export const isRegional = (id: string): boolean => id === 'enemy.shambler' || id in REGION_WEARS
+
 /** 새 적의 팔과 주먹. 다리는 다른 적처럼 매질의 색이다 */
 export const FOE_ARMS: Readonly<Record<string, Rgb>> = {
   'enemy.mudHopper': times(FOE_PAINTS.mud, 0.9),
@@ -27,6 +81,8 @@ export const FOE_ARMS: Readonly<Record<string, Rgb>> = {
   'enemy.spewer': times(FOE_PAINTS.copper, 0.8),
   'enemy.castGuard': FOE_PAINTS.cast,
   'enemy.sledger': times(FOE_PAINTS.blued, 1.2),
+  'enemy.mireLurker': times(FOE_PAINTS.mud, 1.25),
+  'enemy.icicleBack': times(FOE_PAINTS.hoar, 0.9),
   'enemy.crucibleRat': times(FOE_PAINTS.char, 1.4),
   'enemy.lampBearer': FOE_PAINTS.coat,
   'enemy.sootSweep': times(FOE_PAINTS.char, 1.7),

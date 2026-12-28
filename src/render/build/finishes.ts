@@ -23,6 +23,8 @@ export const crust = ({ shell: color }: Colors): Finish => ({
     clean: [0.8, 1.2],
   },
 })
+/** 색만 인스턴스에서 받는 껍데기. 지역마다 다른 색이 된다(actors/regionLooks.ts) */
+export const tintedCrust = (colors: Colors): Finish => ({ ...crust(colors), color: null })
 /** 층 밑에 남은 속살. 불에 그을려 검다 */
 export const scorched = ({ shell: color }: Colors): Finish => ({
   color: times(color, 0.12),

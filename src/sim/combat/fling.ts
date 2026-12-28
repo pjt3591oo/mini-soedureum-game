@@ -8,6 +8,7 @@ import { distance } from '../../shared/math.ts'
 import type { DeepReadonly, EntityRef } from '../../shared/types.ts'
 import { breakUrn, popAt, type Remains } from '../ai/deepFoes.ts'
 import type { EnemyState } from '../ai/enemyState.ts'
+import { leaveSlick } from '../ai/foeFields.ts'
 import { layPuddle } from '../ai/regionFoes.ts'
 import type { SimContext } from '../context.ts'
 import type { SimState } from '../state.ts'
@@ -135,6 +136,7 @@ function land(ctx: SimContext, flight: Flight): void {
   if (distance(flight, ctx.state.player) > PACK.sleepDistance) return
   if (id === 'enemy.sparker') popAt(ctx.state, { x, z, level, lit })
   if (puddle > 0) layPuddle(ctx, { x, z, level }, puddle)
+  leaveSlick(ctx, id, { x, z, level })
   breakUrn(ctx, flight)
 }
 

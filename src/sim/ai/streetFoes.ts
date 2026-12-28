@@ -52,6 +52,14 @@ const lamps: EnemyState[] = []
 /** 플레이어를 모르는 채 무리의 자리에서 깨어난 것만 숨는다. 굴과 파도와 사건의 것은 처음부터 나와 있다 */
 export function hideAtHome(enemy: EnemyState): void {
   const { id } = enemy
+  if (id === 'enemy.mireLurker' || id === 'enemy.stumpling') {
+    // 그루터기는 드러난 채 서 있어 때릴 수 있다
+    if (id === 'enemy.stumpling') enemy.dormant = true
+    else enemy.hidden = true
+    enemy.lair = 1
+    startEnemyMotion(enemy, 'sunk', 0)
+    return
+  }
   if (id !== 'enemy.wallHand' && id !== 'enemy.sootSweep') return
   enemy.hidden = true
   if (id === 'enemy.wallHand') enemy.lair = 1
@@ -59,23 +67,34 @@ export function hideAtHome(enemy: EnemyState): void {
 }
 
 /** 숨은 동안에는 무리의 알림을 듣지 않는다. 가까이 온 플레이어만 본다 */
-function isNear({ state: { player } }: SimContext, enemy: EnemyState, within: number): boolean {
+export function isNear(
+  { state: { player } }: SimContext,
+  enemy: EnemyState,
+  within: number,
+): boolean {
   enemy.aware = false
   return player.health > 0 && distance(player, enemy) <= within
 }
 
 function riseHand(ctx: SimContext, index: number): void {
   const enemy = ctx.state.enemies.items[index]
-  if (!isNear(ctx, enemy, HAND.rise)) return
-  enemy.hidden = false
+  if (isNear(ctx, enemy, HAND.rise)) emerge(ctx, index, HAND.riseTicks)
+}
+
+/** 숨은 자리에서 `ticks`에 걸쳐 일어난다. 벽손과 물밑이와 그루터기가 함께 쓴다 */
+export function emerge(ctx: SimContext, index: number, ticks: number): void {
+  const enemy = ctx.state.enemies.items[index]
+  if (enemy.hidden) enemy.hidden = false
+  delete enemy.dormant
   enemy.lair = 1
   enemy.aware = true
   enemy.facing = angleTo(enemy, ctx.state.player)
-  enemy.restLeft = HAND.riseTicks
+  enemy.restLeft = ticks
   enterMode(enemy, 'wake')
-  startEnemyMotion(enemy, 'rise', HAND.riseTicks)
-  const { x, z, facing, gen } = enemy
-  ctx.emit({ type: 'handRisen', target: { index, gen }, facing, ticks: HAND.riseTicks, x, z })
+  startEnemyMotion(enemy, 'rise', ticks)
+  const { id, x, z, facing, gen } = enemy
+  const by = id === 'enemy.mireLurker' || id === 'enemy.stumpling' ? { by: id } : {}
+  ctx.emit({ type: 'handRisen', target: { index, gen }, facing, ticks, x, z, ...by })
 }
 
 /** 오래 멀어지면 다친 채로 두지 않고 도로 든다 */
@@ -192,7 +211,7 @@ export function tickStreetFoes(ctx: SimContext): void {
       foeFields.release(index)
       return
     }
-    if (field.kind === 'soot') return
+    if (field.kind === 'soot' || field.kind === 'oilSlick') return
     if (
       field.kind === 'lampFire' &&
       (field.total - field.left) % FOE_FIELDS.lampFire.tickEvery === 0

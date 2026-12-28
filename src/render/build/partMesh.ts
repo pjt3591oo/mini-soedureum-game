@@ -8,12 +8,22 @@ import { CHAR_SHAPES } from './charMotherMesh.ts'
 import { DELVE_BOSS_SHAPES } from './delveBossMesh.ts'
 import { DELVE_FOE_SHAPES } from './delveFoesMesh.ts'
 import { ELITE_SHAPES } from './eliteMesh.ts'
-import { CRACK_WIDTH, crackOf, crust, cut, scorched, TINTED, times } from './finishes.ts'
+import {
+  CRACK_WIDTH,
+  crackOf,
+  crust,
+  cut,
+  scorched,
+  TINTED,
+  times,
+  tintedCrust,
+} from './finishes.ts'
 import { FOLK_SHAPES, type FolkPaints } from './folkMesh.ts'
 import { GEAR_SHAPES } from './gearMesh.ts'
 import { BELLOWS_SHAPES } from './greatBellowsMesh.ts'
 import { JOB_HOT, JOB_SHAPES } from './jobMesh.ts'
 import { LUMP_SHAPES } from './lumpMesh.ts'
+import { NATIVE_FOE_SHAPES } from './nativeFoesMesh.ts'
 import { NEEDLER_SHAPES } from './needlerMesh.ts'
 import { type Detail, type Finish, PartBuilder, type PartMeshData } from './partBuilder.ts'
 import { type FoePaints, REGION_FOE_SHAPES } from './regionFoesMesh.ts'
@@ -69,7 +79,6 @@ const hide = ({ leather }: PartPalette): Finish => ({
 const BACK = Math.PI
 
 /** 지역마다 색이 다른 비틀쇠의 껍데기. 색을 인스턴스에서 받는다 */
-const tintedCrust = (colors: PartPalette): Finish => ({ ...crust(colors), color: null })
 
 const SHAPES = {
   // ── 함께 쓰는 여섯 ─────────────────────────────
@@ -850,7 +859,7 @@ const SHAPES = {
       rng,
       { sides: 11, lumps: 0.05, openTop: true, openBottom: true },
     )
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: 0.27, x: -0.02, rx: 0.225, rz: 0.315 },
         { y: 0.38, x: -0.02, rx: 0.21, rz: 0.28 },
@@ -944,7 +953,7 @@ const SHAPES = {
       rng,
       { sides: 8, lumps: 0.05, openTop: true },
     )
-    part.use(crust(colors)).loft(
+    part.use(tintedCrust(colors)).loft(
       [
         { y: 0.09, x: 0.04, hx: 0.19, hz: 0.155 },
         { y: 0.15, x: 0.035, hx: 0.19, hz: 0.155 },
@@ -1034,7 +1043,7 @@ const SHAPES = {
   },
   pauldron({ part, colors, rng }: Workshop) {
     // 오른어깨에만 얹힌 덩이. 층이 팔 위로 흘러내렸다
-    part.use(crust(colors))
+    part.use(tintedCrust(colors))
     part.at([0, 0, 0], [0, 0, 0.35], () => {
       part.cast(
         [
@@ -1060,7 +1069,7 @@ const SHAPES = {
   // ── 튐쇠 ─────────────────────────────────────
   // 등뼈가 누워 있어 +y가 앞, −x가 등이다. 위에서 보면 앞이 뾰족한 화살촉이다
   lungerFore({ part, colors, rng }: Workshop) {
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: -0.3, x: -0.01, rx: 0.17, rz: 0.33 },
         { y: -0.12, x: -0.04, rx: 0.22, rz: 0.36 },
@@ -1125,7 +1134,7 @@ const SHAPES = {
   },
   lungerHead({ part, colors, rng }: Workshop) {
     // 눈도 입도 없는 쐐기. 끝에 0.5 m의 뿔 하나가 앞으로 나 있다
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: -0.12, rx: 0.09, rz: 0.12, tone: 0.6 },
         { y: 0.02, x: -0.02, rx: 0.12, rz: 0.15 },
@@ -1149,7 +1158,7 @@ const SHAPES = {
   lungerPlate({ part, colors, rng }: Workshop) {
     // 비스듬히 박힌 주물 판. 위쪽 끝이 부러져 뾰족하고 뒤로 누웠다
     part.at([0, 0, 0], [0, 0.62, 0], () => {
-      part.use(crust(colors)).loft(
+      part.use(tintedCrust(colors)).loft(
         [
           { y: -0.05, hx: 0.16, hz: 0.2 },
           { y: 0.0, hx: 0.17, hz: 0.24 },
@@ -1216,6 +1225,7 @@ const SHAPES = {
   ...KEEPER_SHAPES,
   // ── 굴과 들판의 새 적, 모루등과 굴림바퀴 ────────
   ...REGION_FOE_SHAPES,
+  ...NATIVE_FOE_SHAPES,
   ...STREET_FOE_SHAPES,
   ...DELVE_FOE_SHAPES,
   ...DELVE_BOSS_SHAPES,

@@ -2,7 +2,7 @@
 
 import type { RegionId } from '../../shared/ids.ts'
 import type { ShapeId } from '../build/partMesh.ts'
-import { SHAMBLER_REGIONS } from './regionLooks.ts'
+import { REGION_PIECES, REGION_WEARS, SHAMBLER_REGIONS } from './regionLooks.ts'
 import { anvilBack } from './rigs/anvilBack.ts'
 import { ashUrn } from './rigs/ashUrn.ts'
 import { bellTongue } from './rigs/bellTongue.ts'
@@ -10,6 +10,7 @@ import { castGuard } from './rigs/castGuard.ts'
 import { cauldronKeeper } from './rigs/cauldronKeeper.ts'
 import { charHound } from './rigs/charHound.ts'
 import { charMother } from './rigs/charMother.ts'
+import { craneHook } from './rigs/craneHook.ts'
 import { crucibleRat } from './rigs/crucibleRat.ts'
 import { eliteRoom } from './rigs/elites.ts'
 import { frostBell } from './rigs/frostBell.ts'
@@ -17,6 +18,7 @@ import { gaffer } from './rigs/gaffer.ts'
 import { galeKite } from './rigs/galeKite.ts'
 import { gearRoom } from './rigs/gear.ts'
 import { greatBellows } from './rigs/greatBellows.ts'
+import { icicleBack } from './rigs/icicleBack.ts'
 import { ironCart } from './rigs/ironCart.ts'
 import { PLAYER_CHAINS, PLAYER_VISUALS } from './rigs/jobs.ts'
 import { kindler } from './rigs/kindler.ts'
@@ -26,8 +28,10 @@ import { logThrower } from './rigs/logThrower.ts'
 import { lump } from './rigs/lump.ts'
 import { lunger } from './rigs/lunger.ts'
 import { millWheel, wheelet } from './rigs/millWheel.ts'
+import { mireLurker } from './rigs/mireLurker.ts'
 import { mudHopper } from './rigs/mudHopper.ts'
 import { needler } from './rigs/needler.ts'
+import { oilLeech } from './rigs/oilLeech.ts'
 import { oldRinger } from './rigs/oldRinger.ts'
 import { scrapThief } from './rigs/scrapThief.ts'
 import { shambler } from './rigs/shambler.ts'
@@ -38,7 +42,8 @@ import { smith } from './rigs/smith.ts'
 import { sootSweep } from './rigs/sootSweep.ts'
 import { sparker } from './rigs/sparker.ts'
 import { spewer } from './rigs/spewer.ts'
-import type { Visual } from './rigs/visual.ts'
+import { stumpling } from './rigs/stumpling.ts'
+import { part, type Visual } from './rigs/visual.ts'
 import { wallHand } from './rigs/wallHand.ts'
 import { POSE_SIZE, type Pose } from './skeleton.ts'
 
@@ -74,6 +79,11 @@ const VISUALS: Record<string, Visual> = {
   'enemy.galeKite': galeKite,
   'enemy.castGuard': castGuard,
   'enemy.sledger': sledger,
+  'enemy.mireLurker': mireLurker,
+  'enemy.stumpling': stumpling,
+  'enemy.oilLeech': oilLeech,
+  'enemy.icicleBack': icicleBack,
+  'enemy.craneHook': craneHook,
   'enemy.crucibleRat': crucibleRat,
   'enemy.lampBearer': lampBearer,
   'enemy.wallHand': wallHand,
@@ -84,23 +94,40 @@ const VISUALS: Record<string, Visual> = {
 /** 아직 리그가 없는 적은 비틀쇠로 본다 */
 export const createVisual = (id: string): Visual => VISUALS[id] ?? shambler
 export const RIG_IDS = Object.keys(VISUALS)
-/** 지역마다의 비틀쇠. 혹만 그 지역의 조각으로 바꾼다 */
-const REGION_SHAMBLERS = Object.fromEntries(
-  Object.entries(SHAMBLER_REGIONS).map(([region, { hump }]) => [
-    region,
-    {
-      ...shambler,
-      parts: shambler.parts.map((part) =>
-        part.shape === 'shamblerHump' ? { ...part, shape: hump } : part,
-      ),
-    },
-  ]),
-) as unknown as Record<RegionId, Visual>
+type ByRegion = Readonly<Record<RegionId, Visual>>
+const inRegions = (dress: (region: RegionId) => Visual): ByRegion =>
+  Object.fromEntries(
+    (Object.keys(SHAMBLER_REGIONS) as RegionId[]).map((region) => [region, dress(region)]),
+  ) as unknown as ByRegion
+/** 지역마다의 모습. 비틀쇠는 혹을 그 지역의 조각으로 바꾸고, 네 종은 그 지역의 것이 엉겨 붙는다 */
+const REGIONAL: Readonly<Record<string, ByRegion>> = {
+  'enemy.shambler': inRegions((region) => ({
+    ...shambler,
+    parts: shambler.parts.map((each) =>
+      each.shape === 'shamblerHump' ? { ...each, shape: SHAMBLER_REGIONS[region].hump } : each,
+    ),
+  })),
+  ...Object.fromEntries(
+    Object.entries(REGION_WEARS).map(([id, { drops, at }]) => [
+      id,
+      inRegions((region) => {
+        const base = createVisual(id)
+        const kept = drops ? base.parts.filter((each) => !drops(each)) : base.parts
+        const worn = at.map(({ bone, ...rest }) =>
+          part(REGION_PIECES[region], bone, 'none', true, rest),
+        )
+        return { ...base, parts: [...kept, ...worn] }
+      }),
+    ]),
+  ),
+}
 export const visualIn = (id: string, region: RegionId | null): Visual =>
-  id === 'enemy.shambler' && region ? REGION_SHAMBLERS[region] : createVisual(id)
+  (region && REGIONAL[id]?.[region]) || createVisual(id)
 /** 그 적이 가질 수 있는 모든 모습 */
-export const visualsOf = (id: string): readonly Visual[] =>
-  id === 'enemy.shambler' ? [shambler, ...Object.values(REGION_SHAMBLERS)] : [createVisual(id)]
+export const visualsOf = (id: string): readonly Visual[] => [
+  createVisual(id),
+  ...Object.values(REGIONAL[id] ?? {}),
+]
 const mostIn = (visuals: readonly Visual[], shape: ShapeId): number =>
   Math.max(...visuals.map(({ parts }) => parts.filter((part) => part.shape === shape).length))
 /** 한 개체가 그 형상을 쓰는 수. 플레이어는 직업, 메머리, 멘 쐐기, 끼운 장비, 스킬이 놓은 물건에 따라 달라 가장 많은 것으로 센다 */

@@ -1,7 +1,7 @@
 // 쇠침꾼의 파트 형상(04의 10.5절). 마르고 곧은 몸에 등의 긴 가시 하나와 오른팔의 침 다발이 솟았다.
 // 치수는 m, +x가 앞, +z가 오른쪽이다. 활이나 총으로 읽히지 않게 침은 팔에서 자라난 굳은 쇳물이다.
 import { nextFloat, type RngState } from '../../shared/rng.ts'
-import { CRACK_WIDTH, crackOf, crust, cut, scorched, times } from './finishes.ts'
+import { CRACK_WIDTH, crackOf, crust, cut, scorched, times, tintedCrust } from './finishes.ts'
 import type { PartBuilder } from './partBuilder.ts'
 import type { PartPalette } from './partMesh.ts'
 
@@ -32,7 +32,7 @@ export const NEEDLER_SHAPES = {
       rng,
       { sides: 9, lumps: 0.05, openTop: true, openBottom: true },
     )
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: 0.17, x: -0.01, rx: 0.138, rz: 0.2 },
         { y: 0.27, x: -0.01, rx: 0.125, rz: 0.185 },
@@ -87,7 +87,7 @@ export const NEEDLER_SHAPES = {
       rng,
       { sides: 8, lumps: 0.05, openTop: true, openBottom: true },
     )
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: 0.13, x: 0.015, rx: 0.112, rz: 0.098 },
         { y: 0.21, x: 0.005, rx: 0.1, rz: 0.088 },
@@ -102,7 +102,7 @@ export const NEEDLER_SHAPES = {
   },
   /** 등뼈를 뚫고 솟은 가시. 원점이 뿌리이고 +y로 선다. 굵기 0.13 */
   needlerSpine({ part, colors, rng }: Workshop) {
-    part.use(crust(colors)).cast(
+    part.use(tintedCrust(colors)).cast(
       [
         { y: -0.12, rx: 0.09, rz: 0.085 },
         { y: 0.05, rx: 0.095, rz: 0.09 },

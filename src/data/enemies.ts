@@ -8,6 +8,12 @@ import { MOTHS } from './moths.ts'
 import { REGION_ATTACKS, REGION_ENEMIES } from './regionFoes.ts'
 import { STREET_ATTACKS, STREET_ENEMIES } from './streetFoes.ts'
 
+/** 한 발마다 `count`줄기가 `degrees`씩 벌어져 함께 난다. 도형은 부채꼴이다 */
+export interface Fan {
+  count: number
+  degrees: number
+}
+
 export interface AttackDef {
   id: AttackId
   shape: Shape
@@ -29,8 +35,8 @@ export interface AttackDef {
   damageMul: number
   token: 'melee' | 'shoot' | 'none'
   /** 판정 대신 도형(띠)을 따라 쏜다. 예고가 다 찬 틱에 첫 발, `gapTicks`마다 다음 발이다. `speed`는 m/s */
-  projectile?: { count: number; gapTicks: number; speed: number; radius: number }
-  /** 맞은 플레이어를 미는 거리(m) */
+  projectile?: { count: number; gapTicks: number; speed: number; radius: number; fan?: Fan }
+  /** 맞은 플레이어를 미는 거리(m). 0보다 작으면 온 쪽으로 끌어온다 */
   knockback?: number
   /** 재바람 주머니가 끊지 못한다 */
   uncut?: true

@@ -30,8 +30,8 @@ const FRAME: Frame3 = {
 }
 const PARTS: RigPart[] = [
   part('lungerRear', 'hips', 'lower'),
-  part('lungerFore', 'chest', 'none', true),
-  part('lungerHead', 'head', 'none', true),
+  part('lungerFore', 'chest', 'upper', true),
+  part('lungerHead', 'head', 'upper', true),
   ...(['R', 'L'] as const).flatMap((side) => [
     part('upperArm', `upperArm${side}`, 'upper', true, { scale: [1.1, 1.4, 1.1] }),
     part('lowerArm', `lowerArm${side}`, 'upper', true, { scale: [1.05, 1.6, 1.05] }),
@@ -39,9 +39,12 @@ const PARTS: RigPart[] = [
     part('shin', `shin${side}`, 'lower', false, { scale: [0.9, 0.976, 0.9] }),
   ]),
   // 등에 비스듬히 박힌 주물 판 셋. 뒤로 갈수록 높다
-  part('lungerPlate', 'chest', 'none', true, { at: [-0.13, 0.14, 0], scale: [0.72, 0.8, 0.78] }),
-  part('lungerPlate', 'spine', 'none', true, { at: [-0.15, 0.1, 0.03], scale: [0.95, 0.95, 0.95] }),
-  part('lungerPlate', 'hips', 'none', true, { at: [-0.13, -0.1, -0.02], scale: [1, 0.9, 0.8] }),
+  part('lungerPlate', 'chest', 'upper', true, { at: [-0.13, 0.14, 0], scale: [0.72, 0.8, 0.78] }),
+  part('lungerPlate', 'spine', 'upper', true, {
+    at: [-0.15, 0.1, 0.03],
+    scale: [0.95, 0.95, 0.95],
+  }),
+  part('lungerPlate', 'hips', 'upper', true, { at: [-0.13, -0.1, -0.02], scale: [1, 0.9, 0.8] }),
   part('lungerTail', 'drape', 'lower'),
 ]
 

@@ -55,7 +55,11 @@ const CULL_MARGIN = 1
 /** 표식의 판이 플레이어의 발에서 이만큼 높거나 낮은 땅에 놓일 수 있다고 본다(m) */
 const PLATE_RISE = 6
 /** 늘 떠 있는 적. 그림자가 넓고 옅게 진다 */
-const HOVERERS: ReadonlySet<string> = new Set(['enemy.frostBell', 'enemy.galeKite'])
+const HOVERERS: ReadonlySet<string> = new Set([
+  'enemy.frostBell',
+  'enemy.galeKite',
+  'enemy.craneHook',
+])
 const MOTHS = 'enemy.sootMoths'
 /** 취소되거나 판정이 끝난 예고가 사라지는 틱(0.2초) */
 const DROP_TICKS = 12

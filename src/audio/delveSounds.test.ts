@@ -29,6 +29,7 @@ const EVENTS: readonly SimEvent[] = [
   strike('delve.ember'),
   ...[
     ...['mudStomp', 'gaffThrust', 'houndBite', 'logToss', 'crabSweep', 'spewCone', 'frostRing'],
+    ...['lurkSweep', 'rootSlam', 'leechBite', 'hookDrop'],
     ...['kiteSwoop', 'guardThrust', 'sledgeFirst', 'sledgeSecond'],
   ].map((each) => strike(`attack.${each}`)),
   strike('foe.slagPuddle'),

@@ -1,8 +1,9 @@
-// 적이 땅에 남기는 것(02의 9.9절): 쥐의 불씨, 깨진 등의 불, 그을음. 태우고 식히는 일은 ai/streetFoes.ts와 combat/cold.ts가 한다.
+// 적이 땅에 남기는 것(02의 9.9절): 쥐의 불씨, 깨진 등의 불, 그을음, 기름거머리의 기름. 태우고 식히는 일은 ai/streetFoes.ts와 combat/cold.ts가 한다.
 // 피해를 주는 곳(combat/damage.ts)이 등을 깨므로 여기서는 피해를 부르지 않는다.
+import type { FoeId } from '../../data/enemies.ts'
 import { FOE_FIELDS, LAMP } from '../../data/streetFoes.ts'
 import { distance } from '../../shared/math.ts'
-import type { Vec2 } from '../../shared/types.ts'
+import type { DeepReadonly, Vec2 } from '../../shared/types.ts'
 import type { SimContext } from '../context.ts'
 import { FoeFieldState } from '../entities.ts'
 import { Pool } from '../pools.ts'
@@ -42,6 +43,21 @@ export const inSoot = ({ foeFields, player }: SimState): boolean =>
   !!foeFields?.items.some(
     (each) => each.alive && each.kind === 'soot' && distance(each, player) <= each.radius,
   )
+
+/** 플레이어가 기름을 밟고 있다 */
+export const onSlick = ({ foeFields, player }: DeepReadonly<SimState>): boolean =>
+  !!foeFields?.items.some(
+    (each) => each.alive && each.kind === 'oilSlick' && distance(each, player) <= each.radius,
+  )
+
+/** 기름거머리가 쓰러진 자리에 기름을 남긴다. 다른 적이면 아무 일도 없다 */
+export function leaveSlick(
+  ctx: SimContext,
+  id: FoeId,
+  at: Readonly<Vec2 & { level: number }>,
+): void {
+  if (id === 'enemy.oilLeech') layFoeField(ctx, 'oilSlick', at, at.level)
+}
 
 /** 켜진 등을 깨고 그 자리에 불을 쏟는다. 다른 적이거나 이미 깨졌으면 아무 일도 없다 */
 export function breakLamp(ctx: SimContext, index: number): void {

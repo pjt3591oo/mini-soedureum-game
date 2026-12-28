@@ -1,5 +1,6 @@
 import { enemyOf } from '../../data/enemies.ts'
 import { breakUrn, leaveSpark, remainsOf } from '../ai/deepFoes.ts'
+import { leaveSlick } from '../ai/foeFields.ts'
 import { fallForeman, standsOn } from '../ai/foreman.ts'
 import { isSwarm } from '../ai/moths.ts'
 import { layPuddle, puddleOf } from '../ai/regionFoes.ts'
@@ -41,6 +42,7 @@ export function settleDeaths(ctx: SimContext): void {
     const flight = flightOf(ctx, index, remains, puddle)
     const isSpent = leaveSpark(ctx, enemy, flight !== null)
     if (puddle > 0 && !flight) layPuddle(ctx, enemy, puddle)
+    if (!flight && enemy.lastHit.source !== 'debug') leaveSlick(ctx, enemy.id, enemy)
     const { id, medium, x, z, gen, lastHit } = enemy
     removeEnemy(ctx, index)
     ctx.emit({

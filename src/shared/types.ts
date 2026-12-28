@@ -369,8 +369,14 @@ export type SimEvent =
   // ── 가라앉은 거리의 적 ──
   /** 등지기의 등이 깨져 불이 쏟아졌다. x, z는 불의 가운데다. 등지기가 쓰러질 때도 깨진다 */
   | (Placed & { type: 'lampBroken'; target: EntityRef; radius: number; ticks: number })
-  /** 벽손이 솟았다. `ticks`세계 틱 뒤에 싸운다. `handSunk`는 도로 들었다 */
-  | (Placed & { type: 'handRisen'; target: EntityRef; facing: number; ticks: number })
+  /** 벽손이 솟았다. `ticks`세계 틱 뒤에 싸운다. `by`가 있으면 벽손이 아니라 그것이 일어났다. `handSunk`는 도로 들었다 */
+  | (Placed & {
+      type: 'handRisen'
+      target: EntityRef
+      facing: number
+      ticks: number
+      by?: 'enemy.mireLurker' | 'enemy.stumpling'
+    })
   | (Placed & { type: 'handSunk'; target: EntityRef; facing: number })
   /** 천장에 붙어 있던 그을음꾼이 몸을 놓았다. `ticks`세계 틱 뒤에 (x, z)에 떨어진다 */
   | (Placed & { type: 'sweepLoosed'; target: EntityRef; ticks: number })

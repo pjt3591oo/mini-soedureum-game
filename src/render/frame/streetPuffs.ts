@@ -3,6 +3,7 @@ import { LAMP } from '../../data/streetFoes.ts'
 import type { SimEvent } from '../../shared/types.ts'
 import type { PointLightRequest, RenderView } from '../types.ts'
 import type { SkillMarks } from '../vfx/skillMarks.ts'
+import { riseNative } from './nativePuffs.ts'
 import type { Burst } from './statusPuffs.ts'
 
 export interface PuffTools {
@@ -60,6 +61,7 @@ export function playStreet(event: SimEvent, view: RenderView, tools: PuffTools):
       push(0, 0.6, felt(0.2))
       return true
     case 'handRisen': {
+      if (riseNative(event, tools)) return true
       // 돌바닥이 들리고 벽돌이 흩어진다
       marks?.jobs.dent('quake', tick, x, z, 1.9, 0)
       burst('dust', tick, x, y + 0.2, z, 1.3, 16, 58, 1.4)

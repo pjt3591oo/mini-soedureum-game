@@ -10,22 +10,24 @@ import { regionAt } from '../pond/rewards.ts'
 import { canGo } from '../world/collide.ts'
 import type { FieldEventState } from './state.ts'
 
-/** 지역마다의 두 종. 앞의 것이 더 흔하다 */
-const LOCALS: Readonly<Record<RegionId, readonly [ReadyEnemyId, ReadyEnemyId]>> = {
-  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer'],
-  'region.charWood': ['enemy.charHound', 'enemy.logThrower'],
-  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer'],
-  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell'],
-  'region.greatFoundry': ['enemy.castGuard', 'enemy.castGuard'],
+type Three = readonly [ReadyEnemyId, ReadyEnemyId, ReadyEnemyId]
+/** 지역마다의 세 종. 첫째와 셋째가 더 흔하다 */
+const LOCALS: Readonly<Record<RegionId, Three>> = {
+  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker'],
+  'region.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling'],
+  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech'],
+  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack'],
+  // 큰메꾼은 사건의 떼에 서지 않는다. 둘째 자리도 병사다
+  'region.greatFoundry': ['enemy.castGuard', 'enemy.castGuard', 'enemy.craneHook'],
   // 거리에서는 사건이 나지 않는다. 표를 채우는 값이다
-  'region.sunkenStreet': ['enemy.castGuard', 'enemy.castGuard'],
+  'region.sunkenStreet': ['enemy.castGuard', 'enemy.castGuard', 'enemy.castGuard'],
 }
-/** 여덟 자리를 돌아가며 채운다. 절반이 그 지역의 적이다 */
+/** 여덟 자리를 돌아가며 채운다. 다섯이 그 지역의 적이다 */
 const formsAt = (region: RegionId | null): readonly ReadyEnemyId[] => {
-  const [first, second] = LOCALS[region ?? 'region.greatFoundry']
+  const [first, second, third] = LOCALS[region ?? 'region.greatFoundry']
   return [
-    ...([first, 'enemy.shambler', second, 'enemy.lunger'] as const),
-    ...([first, 'enemy.sparker', first, 'enemy.lidbearer'] as const),
+    ...([first, 'enemy.shambler', second, third] as const),
+    ...([first, 'enemy.sparker', third, 'enemy.lidbearer'] as const),
   ]
 }
 /** 넷에 하나만 온전하고 나머지는 졸개로 서는 원형이 아닌 것. 부싯돌이는 스스로 약하고 뚜껑지기는 늘 온전하다 */

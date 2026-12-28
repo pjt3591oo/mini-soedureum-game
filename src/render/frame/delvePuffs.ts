@@ -3,6 +3,7 @@
 import type { SimEvent } from '../../shared/types.ts'
 import type { EnemyView } from '../../sim/view.ts'
 import type { RenderView } from '../types.ts'
+import { strikeNative } from './nativePuffs.ts'
 import type { Burst } from './statusPuffs.ts'
 import { type PuffTools, playStreet, strikeStreet } from './streetPuffs.ts'
 import { playTask } from './taskPuffs.ts'
@@ -233,7 +234,7 @@ export function strikeDelve(
   tools: Tools,
   player: Readonly<{ x: number; z: number }> = event,
 ): boolean {
-  if (strikeStreet(event, tools, player)) return true
+  if (strikeStreet(event, tools, player) || strikeNative(event, tools, player)) return true
   // 땅을 치지 않는 것은 그릴 것이 없다
   if (!event.ground) return true
   const { burst, heightAt, marks, ripple, push } = tools
@@ -369,9 +370,13 @@ export function leakFoes(
       (id === 'enemy.frostBell' && beat % 16 === 0) ||
       ((rolls || charges) && beat % 3 === 0) ||
       (spins && beat % 5 === 0) ||
-      (enemy.aloft01 !== undefined && id !== 'enemy.mudHopper' && beat % 4 === 0) ||
+      (enemy.aloft01 !== undefined &&
+        id !== 'enemy.mudHopper' &&
+        id !== 'enemy.craneHook' &&
+        beat % 4 === 0) ||
       (enemy.open !== undefined && beat % 14 === 0) ||
       (id === 'enemy.kindler' && beat % 9 === 0) ||
+      (id === 'enemy.stumpling' && motion !== 'sunk' && beat % 23 === 0) ||
       (enemy.kindled === true && beat % 26 === 0)
     if (!isDue || Math.hypot(x - player.x, z - player.z) > LEAK.reach) continue
     left -= 1

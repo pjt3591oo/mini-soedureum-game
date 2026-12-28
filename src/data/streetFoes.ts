@@ -135,7 +135,7 @@ export const STREET_ENEMIES = {
   },
 } as const satisfies Record<string, EnemyDef>
 
-/** 땅에 남는 것 셋(`view.foeFields`). 함께 `most`개까지이고 넘치면 가장 오래된 것이 꺼진다. 시간은 세계 틱이다 */
+/** 땅에 남는 것 넷(`view.foeFields`). 함께 `most`개까지이고 넘치면 가장 오래된 것이 꺼진다. 시간은 세계 틱이다 */
 export const FOE_FIELDS = {
   /** 달리는 도가니쥐가 `every`틱마다 흘린다. 밟고 선 플레이어를 `tickEvery`틱마다 태운다 */
   ratEmber: { radius: 0.55, ticks: 80, most: 48, every: 32, tickEvery: 30, damageMul: 0.14 },
@@ -143,6 +143,8 @@ export const FOE_FIELDS = {
   lampFire: { radius: 2.6, ticks: 210, most: 8, tickEvery: 30, damageMul: 0.35, power: 0.45 },
   /** 그을음꾼이 떨어진 자리. 안에서는 열기가 식는다(초당 0.1 단위) */
   soot: { radius: 2.3, ticks: 240, most: 10, coolPerSec: 120 },
+  /** 찌끼벌의 기름거머리가 쓰러진 자리. 밟고 선 플레이어가 느려진다(02의 9.8절) */
+  oilSlick: { radius: 1.3, ticks: 240, most: 12 },
 } as const
 
 /** 등지기의 등. `radius` 안의 다른 적은 받는 피해와 걸음에 배수가 붙는다. 도편수와 다른 등지기에는 듣지 않는다 */

@@ -40,7 +40,7 @@ describe('리그', () => {
   test('파트의 수는 04의 10.3절과 같다', () => {
     expect(RIG_IDS.map((id) => createVisual(id).parts.length)).toEqual([
       18, 16, 16, 15, 17, 17, 17, 18, 18, 17, 10, 15, 12, 15, 13, 13, 17, 22, 11, 13, 12, 13, 9, 12,
-      4, 4, 13, 15, 11, 14, 13, 13, 23,
+      4, 4, 13, 15, 8, 9, 6, 15, 5, 11, 14, 13, 13, 23,
     ])
     expect(createVisual('player').height).toBe(PLAYER_HEIGHT)
   })

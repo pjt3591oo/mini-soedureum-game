@@ -75,7 +75,8 @@ const ECHO = {
 const GUESTS: readonly EnemyId[] = [
   ...(['enemy.mudHopper', 'enemy.gaffer', 'enemy.charHound', 'enemy.logThrower'] as const),
   ...(['enemy.slagCrab', 'enemy.spewer', 'enemy.frostBell', 'enemy.galeKite'] as const),
-  'enemy.castGuard',
+  ...(['enemy.castGuard', 'enemy.mireLurker', 'enemy.stumpling', 'enemy.oilLeech'] as const),
+  ...(['enemy.icicleBack', 'enemy.craneHook'] as const),
 ]
 
 interface Member {

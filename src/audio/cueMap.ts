@@ -241,6 +241,7 @@ export function createCueMap(rng: RngState, lamps: readonly Readonly<Vec2>[] = [
   /** 마지막에 쓴 고유 스킬이 터진 수와 마지막으로 소리를 낸 틱 */
   const cast = { skill: null as SkillId | null, count: 0, tick: Number.NEGATIVE_INFINITY }
   let shotTick = Number.NEGATIVE_INFINITY
+  let icicleTick = Number.NEGATIVE_INFINITY
   /** 이름쇠마다 마지막으로 소리를 낸 틱 */
   const uniqueTicks = new Map<UniqueId, number>()
   /** 셋째 갈래와 벌마다 마지막으로 소리를 낸 틱 */
@@ -502,6 +503,14 @@ export function createCueMap(rng: RngState, lamps: readonly Readonly<Vec2>[] = [
               if (since > 0 && since < SHOT_GAP_TICKS) break
               shotTick = tick
               play(event, skillCue('fireball', heated))
+              break
+            }
+            if (event.attack === 'attack.icicleFan') {
+              // 세 줄기가 한 틱에 떠난다. 얼음이 부러지는 소리 하나로 낸다
+              if (tick === icicleTick) break
+              icicleTick = tick
+              const snap = { cue: 'cue.shieldBlock', broken: true } as const
+              play(event, snap, { rate: 1.2, gain: 0.4, world: true })
               break
             }
             play(event, { cue: 'cue.swoosh', kind: 'light' }, { gain: 0.6, world: true })

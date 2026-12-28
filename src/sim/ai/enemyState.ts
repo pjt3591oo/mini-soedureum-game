@@ -122,8 +122,10 @@ export class EnemyState implements EnemyData {
   /** 등지기의 등(ai/foeFields.ts)과, 등불 안에 든 적. 뒤의 것은 틱마다 다시 정한다 */
   declare lamp?: 'lit' | 'broken'
   declare lamplit?: true
-  /** 벽손의 구멍. 플레이어가 멀어진 뒤의 세계 틱이다. 도로 들어갈 자리가 없는 손에는 없다 */
+  /** 벽손의 구멍. 플레이어가 멀어진 뒤의 세계 틱이다. 물밑이와 그루터기에는 돌아가 숨을 자리가 있다는 표시다. 숨을 자리가 없으면 없다 */
   declare lair?: number
+  /** 그루터기인 척 서 있다(ai/regionFoes.ts). 맞거나 플레이어가 다가오면 없어진다 */
+  declare dormant?: true
   /** 천장에서 처음 떨어지는 그을음꾼 */
   declare loosed?: true
   /** 습격받는 수레로 가는 적(sim/events/siege.ts). 맞으면 없어진다 */

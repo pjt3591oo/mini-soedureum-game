@@ -920,7 +920,8 @@ describe('제단과 첫 시렁', () => {
     expect(it.menu(take)).toMatchObject([{ reason: 'unavailable' }])
     it.go(RACK)
     expect(it.run.use).toMatchObject({ kind: 'rack', locked: null })
-    expect(typesOf(it.use())).toEqual(['rackOpened'])
+    // 둘레를 치운 수가 25의 배수를 넘으면 쇳울림도 이 틱에 터진다
+    expect(typesOf(it.use()).filter((type) => type !== 'spreeBurst')).toEqual(['rackOpened'])
     expect(typesOf(it.menu(take))).toEqual(['rattleGained', 'saveRequested'])
     expect(it.player.wornRattles).toEqual(['rattle.twiceQuench'])
     expect(it.run).toMatchObject({ rackTaken: true, rackOffer: [] })

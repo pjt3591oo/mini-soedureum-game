@@ -7,11 +7,23 @@ import './foes.css'
 
 /** 사는 곳마다 묶는다. 작은 바퀴는 굴림바퀴에 딸린 것이라 뺀다 */
 const HOMES = [
-  { at: 'region.pondVillage', foes: ['enemy.mudHopper', 'enemy.gaffer'] },
-  { at: 'region.charWood', foes: ['enemy.charHound', 'enemy.logThrower', 'boss.charMother'] },
-  { at: 'region.slagFlat', foes: ['enemy.slagCrab', 'enemy.spewer', 'boss.cauldronKeeper'] },
-  { at: 'region.coldRidge', foes: ['enemy.frostBell', 'enemy.galeKite', 'boss.greatBellows'] },
-  { at: 'region.greatFoundry', foes: ['enemy.castGuard', 'enemy.sledger', 'boss.bellTongue'] },
+  { at: 'region.pondVillage', foes: ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker'] },
+  {
+    at: 'region.charWood',
+    foes: ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling', 'boss.charMother'],
+  },
+  {
+    at: 'region.slagFlat',
+    foes: ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech', 'boss.cauldronKeeper'],
+  },
+  {
+    at: 'region.coldRidge',
+    foes: ['enemy.frostBell', 'enemy.galeKite', 'enemy.icicleBack', 'boss.greatBellows'],
+  },
+  {
+    at: 'region.greatFoundry',
+    foes: ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook', 'boss.bellTongue'],
+  },
   { at: 'foes.at.deep', foes: ['boss.anvilBack', 'boss.millWheel'] },
   {
     at: 'region.sunkenStreet',

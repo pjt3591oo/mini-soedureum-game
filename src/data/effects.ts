@@ -51,6 +51,7 @@ export const AILMENT_OF: Readonly<Partial<Record<HazardId, { id: AilmentId; stac
   'attack.logToss': { id: 'ailment.burn', stacks: 1 },
   'attack.spewCone': { id: 'ailment.burn', stacks: 1 },
   'attack.frostRing': { id: 'ailment.chill', stacks: 1 },
+  'attack.icicleFan': { id: 'ailment.chill', stacks: 1 },
   'attack.sledgeSecond': { id: 'ailment.cracked', stacks: 1 },
   'attack.lampSweep': { id: 'ailment.burn', stacks: 1 },
   'attack.handSlam': { id: 'ailment.cracked', stacks: 1 },

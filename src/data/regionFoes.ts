@@ -1,4 +1,4 @@
-// 지역마다 다른 적 열 종의 정의(02의 9.8절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
+// 지역마다 다른 적 열다섯 종의 정의(02의 9.8절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
 import type { AttackDef, EnemyDef } from './enemies.ts'
 
 const STRIKE = 5
@@ -150,6 +150,71 @@ export const REGION_ATTACKS = {
     damageMul: 1.8,
     knockback: 1.5,
   },
+  'attack.lurkSweep': {
+    ...STILL,
+    id: 'attack.lurkSweep',
+    shape: { kind: 'sector', radius: 2.9, degrees: 180 },
+    windupTicks: 50,
+    strikeTicks: 8,
+    recoverTicks: 44,
+    restTicks: 120,
+    pick: { min: 0, max: 2, weight: 100 },
+    damageMul: 1,
+  },
+  'attack.rootSlam': {
+    ...STILL,
+    id: 'attack.rootSlam',
+    shape: { kind: 'lane', length: 6, width: 1.2 },
+    windupTicks: 62,
+    strikeTicks: 10,
+    recoverTicks: 54,
+    restTicks: 150,
+    pick: { min: 0, max: 4.6, weight: 100 },
+    damageMul: 1.2,
+  },
+  'attack.leechBite': {
+    ...STILL,
+    id: 'attack.leechBite',
+    shape: { kind: 'sector', radius: 1.5, degrees: 100 },
+    windupTicks: 38,
+    recoverTicks: 24,
+    restTicks: 90,
+    pick: { min: 0, max: 0.9, weight: 100 },
+    damageMul: 0.7,
+  },
+  // 세 줄기가 함께 난다. 예고는 셋을 다 덮는 부채꼴이다
+  'attack.icicleFan': {
+    ...STILL,
+    id: 'attack.icicleFan',
+    shape: { kind: 'sector', radius: 8, degrees: 44 },
+    windupTicks: 56,
+    strikeTicks: 10,
+    recoverTicks: 44,
+    restTicks: 160,
+    pick: { min: 0, max: 7, weight: 100 },
+    damageMul: 0.8,
+    token: 'shoot',
+    projectile: {
+      ...{ count: 1, gapTicks: 10, speed: 12, radius: 0.22 },
+      fan: { count: 3, degrees: 18 },
+    },
+  },
+  // 떠올랐다가 예고를 놓은 틱의 플레이어 자리에 떨어진다. 맞으면 온 쪽으로 끌려온다
+  'attack.hookDrop': {
+    ...STILL,
+    id: 'attack.hookDrop',
+    shape: { kind: 'circle', radius: 1.5 },
+    windupTicks: 58,
+    strikeTicks: 8,
+    recoverTicks: 40,
+    restTicks: 150,
+    forward: 6,
+    travel: { distance: 6, ticks: 30, leadTicks: 30, missTicks: 48 },
+    lob: { min: 0, max: 6 },
+    pick: { min: 0, max: 5.4, weight: 100 },
+    damageMul: 1.1,
+    knockback: -1.6,
+  },
 } as const satisfies Record<string, AttackDef>
 
 const PLAIN = { frontShield: false, plates: 0, quenchable: true, immune: [] } as const
@@ -256,6 +321,56 @@ export const REGION_ENEMIES = {
     attacks: [REGION_ATTACKS['attack.sledgeFirst']],
     staggerTicks: STURDY,
   },
+  // 물가에 잠겨 기다린다(LURK)
+  'enemy.mireLurker': {
+    ...PLAIN,
+    radius: 0.55,
+    speed: 2.3,
+    healthMul: 1.2,
+    turnDegPerSec: 200,
+    attacks: [REGION_ATTACKS['attack.lurkSweep']],
+    staggerTicks: LIGHT,
+  },
+  // 그루터기인 척 서 있다(LURK)
+  'enemy.stumpling': {
+    ...PLAIN,
+    weight: 'heavy',
+    radius: 0.6,
+    speed: 1.6,
+    healthMul: 1.8,
+    turnDegPerSec: 130,
+    attacks: [REGION_ATTACKS['attack.rootSlam']],
+    staggerTicks: STURDY,
+  },
+  'enemy.oilLeech': {
+    ...PLAIN,
+    weight: 'light',
+    radius: 0.35,
+    speed: 3.6,
+    healthMul: 0.6,
+    turnDegPerSec: 360,
+    attacks: [REGION_ATTACKS['attack.leechBite']],
+    staggerTicks: LIGHT,
+  },
+  'enemy.icicleBack': {
+    ...PLAIN,
+    radius: 0.5,
+    speed: 2.2,
+    healthMul: 1.1,
+    turnDegPerSec: 200,
+    attacks: [REGION_ATTACKS['attack.icicleFan']],
+    staggerTicks: LIGHT,
+    keep: { min: 4.5, max: 6.5, near: 2.5 },
+  },
+  'enemy.craneHook': {
+    ...PLAIN,
+    radius: 0.45,
+    speed: 2.8,
+    healthMul: 0.9,
+    turnDegPerSec: 260,
+    attacks: [REGION_ATTACKS['attack.hookDrop']],
+    staggerTicks: LIGHT,
+  },
 } as const satisfies Record<string, EnemyDef>
 
 /** 진흙뜀이. `every`틱마다 `ticks`틱을 뛴다. 뛰는 동안만 나아가고 `speed`배로 빠르다. `height`는 `aloft01`의 꼭대기다 */
@@ -279,5 +394,15 @@ export const RANKS = {
   joinReach: 3.6,
   slack: 0.7,
 } as const
+/**
+ * 제자리에서 기다리는 둘. 플레이어가 `wake`(m) 안에 들면 `ticks`에 걸쳐 일어난다. 무리의 알림은 듣지 않는다.
+ * 물밑이는 잠겨 있어 때릴 수 없고, 그루터기는 드러나 있어 맞아도 깬다
+ */
+export const LURK = {
+  'enemy.mireLurker': { wake: 7, ticks: 36 },
+  'enemy.stumpling': { wake: 6, ticks: 44 },
+} as const
+/** 기름거머리의 자국 위에서 줄어드는 걸음. 둔함과 겹치면 큰 것 하나다. 넓이와 상한은 `FOE_FIELDS.oilSlick`이다 */
+export const SLICK_SLOW = 0.25
 /** 장작이 손을 떠나 떨어지기까지의 틱. 예고의 끝부분이다 */
 export const LOG_FLIGHT_TICKS = 34

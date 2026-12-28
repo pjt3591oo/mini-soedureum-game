@@ -33,8 +33,8 @@ const FRAME: Frame3 = {
 const PARTS: RigPart[] = [
   part('lidbearerHips', 'hips', 'lower', false, { scale: [0.72, 1, 0.62] }),
   part('jointCover', 'spine', 'lower', true, { scale: [0.8, 1.25, 0.72] }),
-  part('needlerChest', 'chest', 'none', true),
-  part('needlerHead', 'head', 'none', true),
+  part('needlerChest', 'chest', 'upper', true),
+  part('needlerHead', 'head', 'upper', true),
   // 목. 머리와 어깨 사이가 비어 보이지 않게 잇는다
   part('jointCover', 'chest', 'upper', true, { at: [0, 0.36, 0], scale: [0.42, 0.7, 0.42] }),
   ...limbs({
@@ -46,7 +46,7 @@ const PARTS: RigPart[] = [
     (each): RigPart =>
       each.bone === 'handR' ? { ...each, shape: 'needlerSheaf', scale: [1, 1, 1] } : each,
   ),
-  part('needlerSpine', 'chest', 'none', true, {
+  part('needlerSpine', 'chest', 'upper', true, {
     at: [-0.1, 0.1, 0],
     basis: turned(0, -0.14),
     scale: [1, 0.86, 1],

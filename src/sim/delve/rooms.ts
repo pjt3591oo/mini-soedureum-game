@@ -4,6 +4,7 @@ import {
   DELVE_ELITES,
   DELVE_FOE_MOST,
   DELVE_FOES,
+  DELVE_GATES,
   DELVE_HARD,
   DELVE_HELP,
   DELVE_MINORS,
@@ -75,11 +76,19 @@ export function eliteCount(delve: State, room: number): number {
   return (room > 0 && lucky ? 1 : 0) * mul + (mul > 1 && !lucky ? 1 : 0)
 }
 
-/** 그 방의 주인공과 곁들이. 이어진 방끼리는 겹치지 않는다 */
+/** 그 방의 주인공과 곁들이. 입구가 있는 지역의 것이 한 방 걸러 서고, 이어진 방끼리는 겹치지 않는다 */
 export function starOf(delve: State, room: number): (typeof DELVE_STARS)[number] {
   const order = DELVE_STARS.map((each, i) => ({ each, at: hash(delve.seed, i, 'star') }))
   order.sort((a, b) => a.at - b.at)
-  return order[room % order.length].each
+  const home = DELVE_GATES.find(({ id }) => id === delve.gate)?.region
+  const own = order.filter(({ each }) => each.home === home)
+  const others = order.filter(({ each }) => each.home !== home)
+  const stars: typeof order = []
+  while (own.length + others.length > 0) {
+    const from = stars.length % 2 === 0 ? own : others
+    stars.push((from.shift() ?? own.shift() ?? others.shift()) as (typeof order)[number])
+  }
+  return stars[room % stars.length].each
 }
 
 /** 한 물결의 원형. 정예가 앞에 선다 */

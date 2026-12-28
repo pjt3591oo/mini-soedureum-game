@@ -4,6 +4,7 @@ import { attackOf } from '../../data/enemies.ts'
 import { PLAYER_RADIUS } from '../../data/player.ts'
 import { TICKS_PER_SEC } from '../../shared/constants.ts'
 import type { AttackId } from '../../shared/ids.ts'
+import { toRadians } from '../../shared/math.ts'
 import type { EntityRef, Shape, Vec2 } from '../../shared/types.ts'
 import { isOwnShot } from '../combat/sparks.ts'
 import { isDisabled } from '../combat/status.ts'
@@ -17,10 +18,14 @@ import { strengthOf } from './hazards.ts'
 /** 땅에서 뜬 높이(m). 그림에만 쓴다 */
 const FLIGHT = 1.1
 
-/** 한 발을 쏜다. 풀이 가득 찼으면 쏘지 않는다 */
+/** 한 발을 쏜다. 부채면 줄기 모두가 함께 난다. 풀이 가득 찼으면 쏘지 않는다 */
 export function fireShot(ctx: SimContext, enemy: EnemyState, attack: AttackId): void {
   const index = ctx.state.enemies.items.indexOf(enemy)
-  launch(ctx, enemy, attack, enemy, enemy.facing, { index, gen: enemy.gen })
+  const { count, degrees } = attackOf(attack).projectile?.fan ?? { count: 1, degrees: 0 }
+  for (let i = 0; i < count; i++) {
+    const facing = enemy.facing + toRadians((i - (count - 1) / 2) * degrees)
+    launch(ctx, enemy, attack, enemy, facing, { index, gen: enemy.gen })
+  }
 }
 
 /** `at`에서 `facing`으로 한 발을 띄운다 */
@@ -34,7 +39,8 @@ export function launch(
 ): void {
   const { projectiles } = ctx.state
   const { projectile: def, shape, damageMul } = attackOf(attack)
-  if (!def || shape.kind !== 'lane') throw new Error(`쏘는 공격이 아니다: ${attack}`)
+  if (!def || shape.kind === 'circle') throw new Error(`쏘는 공격이 아니다: ${attack}`)
+  const reach = shape.kind === 'lane' ? shape.length : shape.radius
   const index = projectiles.acquire()
   if (index < 0) return
   const shot = projectiles.items[index]
@@ -46,7 +52,7 @@ export function launch(
   shot.level = level
   shot.owner = { ...owner }
   shot.damage = strengthOf(enemy) * damageMul
-  shot.left = Math.round((shape.length / def.speed) * TICKS_PER_SEC)
+  shot.left = Math.round((reach / def.speed) * TICKS_PER_SEC)
   ctx.emit({ type: 'projectileFired', projectile: { index, gen: shot.gen }, attack, x, z })
 }
 

@@ -1,4 +1,4 @@
-// 무리에 섞는 적(02의 9.7·9.8절): 비율, 이웃한 무리의 배역, 수와 순번.
+// 무리에 섞는 적(02의 9.7·9.8절): 비율, 자리의 특성, 이웃한 무리의 배역, 수와 순번.
 import { expect, test } from 'vitest'
 import type { RegionId } from '../../shared/ids.ts'
 import { distance } from '../../shared/math.ts'
@@ -11,11 +11,11 @@ import type { RegionDef } from './worldDef.ts'
 /** 가라앉은 거리는 골짜기의 배치에 없다 */
 type Local = Exclude<RegionId, 'region.sunkenStreet'>
 const LOCALS: Readonly<Record<Local, readonly string[]>> = {
-  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer'],
-  'region.charWood': ['enemy.charHound', 'enemy.logThrower'],
-  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer'],
-  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell'],
-  'region.greatFoundry': ['enemy.castGuard', 'enemy.sledger'],
+  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker'],
+  'region.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling'],
+  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech'],
+  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack'],
+  'region.greatFoundry': ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook'],
 }
 const REGION_IDS = Object.keys(LOCALS) as Local[]
 const packs = VALLEY_LAYOUT.handPacks ?? []
@@ -36,23 +36,61 @@ const regionOf = (at: { x: number; z: number }) =>
     .sort((a, b) => Number('circle' in b.area) - Number('circle' in a.area))
     .find(({ area }) => insideArea(area, at))?.id
 
-test.each(REGION_IDS)(
-  '%s: 비틀쇠가 넷의 하나를 넘지 않고 그 지역의 두 종이 가장 많다',
-  (region) => {
-    const members = packs
-      .filter(({ at }) => regionOf(at) === region)
-      .flatMap((each) => each.members)
-    expect(members.length).toBeGreaterThan(300)
-    const share = (ids: readonly string[]) =>
-      members.filter(({ enemy }) => ids.includes(enemy)).length / members.length
-    // 못골에는 처음 배우는 무리가 있다
-    expect(share(['enemy.shambler'])).toBeLessThanOrEqual(
-      region === 'region.pondVillage' ? 0.35 : 0.25,
-    )
-    expect(share(LOCALS[region])).toBeGreaterThanOrEqual(0.4)
-    expect(share(LOCALS[region])).toBeLessThanOrEqual(0.55)
-  },
-)
+const membersIn = (region: Local) =>
+  packs.filter(({ at }) => regionOf(at) === region).flatMap((each) => each.members)
+
+test.each(REGION_IDS)('%s: 그 지역의 세 종이 열에 예닐곱이고 다른 지역의 것은 없다', (region) => {
+  const members = membersIn(region)
+  expect(members.length).toBeGreaterThan(300)
+  const share = (ids: readonly string[]) =>
+    members.filter(({ enemy }) => ids.includes(enemy)).length / members.length
+  expect(share(LOCALS[region])).toBeGreaterThanOrEqual(0.65)
+  expect(share(LOCALS[region])).toBeLessThanOrEqual(0.8)
+  for (const id of LOCALS[region]) expect(share([id]), id).toBeGreaterThan(0.02)
+  const strangers = REGION_IDS.filter((id) => id !== region).flatMap((id) => LOCALS[id])
+  expect(share(strangers)).toBe(0)
+})
+
+test('비틀쇠는 처음 손으로 놓은 온전한 것뿐이다. 졸개로는 서지 않는다', () => {
+  for (const region of REGION_IDS) {
+    const members = membersIn(region)
+    const plain = members.filter(({ enemy }) => enemy === 'enemy.shambler')
+    expect(plain.some(({ minor, mixed }) => minor || mixed)).toBe(false)
+    // 그 자리는 저장의 처치 기록과 이어져 더 줄이지 못한다
+    const most = region === 'region.pondVillage' ? 0.29 : 0.16
+    expect(plain.length / members.length, region).toBeLessThanOrEqual(most)
+  }
+})
+
+/** 그 적을 부르는 무리 */
+const homesOf = (enemy: string) =>
+  packs.filter(({ members }) => members.some((each) => each.enemy === enemy && each.minor))
+
+test('자리의 특성에 맞는 적이 선다', () => {
+  // 바람 구간 안의 무리에는 모두 바람연과 고드름등이 선다
+  const windy = crowds.filter(({ at }) =>
+    VALLEY_LAYOUT.windZones.some((polygon) => insideArea({ polygon }, at)),
+  )
+  expect(windy.length).toBeGreaterThan(5)
+  for (const each of windy) {
+    expect(homesOf('enemy.galeKite'), each.id).toContain(each)
+    expect(homesOf('enemy.icicleBack'), each.id).toContain(each)
+  }
+  const at = (id: string) => crowds.find((each) => each.id === id)
+  // 가마 마당과 장작 골목, 끊긴 기름 관, 거푸집 야영지
+  for (const id of ['pack.kilnYard', 'pack.kilnChest', 'pack.logAlley', 'pack.logChest']) {
+    expect(homesOf('enemy.logThrower')).toContain(at(id))
+    expect(homesOf('enemy.stumpling')).toContain(at(id))
+  }
+  for (const id of ['pack.pipeYard', 'pack.pipeChest']) {
+    expect(homesOf('enemy.oilLeech')).toContain(at(id))
+    expect(homesOf('enemy.spewer')).toContain(at(id))
+  }
+  for (const id of ['pack.frameYard', 'pack.frameChest']) {
+    expect(homesOf('enemy.castGuard')).toContain(at(id))
+    expect(homesOf('enemy.craneHook')).toContain(at(id))
+  }
+})
 
 test('졸개가 있는 무리는 세 종류가 넘고, 첫 무리와 홀로 선 뚜껑지기는 그대로다', () => {
   for (const { id, members } of crowds) {

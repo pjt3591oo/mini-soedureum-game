@@ -34,7 +34,7 @@ const FRAME: Frame3 = {
 const HEAT = POSE_AT.chain + 1
 
 const PARTS: RigPart[] = [
-  part('sparkerBody', 'chest', 'none', true),
+  part('sparkerBody', 'chest', 'upper', true),
   part('sparkerPouch', 'chest', 'none', true, { at: [-0.2, 0.22, 0], swells: true }),
   ...(['R', 'L'] as const).flatMap((side) => [
     part('scrapLimb', `upperArm${side}`, 'none', true, { scale: [0.8, 0.16, 0.8] }),

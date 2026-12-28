@@ -27,6 +27,20 @@ export function streetSounds(event: SimEvent): readonly DelveSound[] | null {
         sound({ cue: 'cue.airBurst', heated: true }, { rate: 0.8, gain: 0.8, delay: 0.05 }),
       ]
     case 'handRisen':
+      if (event.by === 'enemy.mireLurker') {
+        // 고인 물이 갈라지며 무거운 몸이 올라온다
+        return [
+          sound({ cue: 'cue.sloughFall', medium: 'water' }, { rate: 0.55, gain: 0.8 }),
+          weight('ram', { rate: 0.75, gain: 0.45, delay: 0.05 }),
+        ]
+      }
+      if (event.by === 'enemy.stumpling') {
+        // 뿌리가 땅에서 뜯긴다
+        return [
+          weight('quake', { rate: 1.45, gain: 0.45 }),
+          weight('bounce', { rate: 0.8, gain: 0.45, delay: 0.08 }),
+        ]
+      }
       return [weight('quake', { rate: 1.3, gain: 0.6 })]
     case 'handSunk':
       return [weight('gate', { rate: 0.8, gain: 0.35 })]

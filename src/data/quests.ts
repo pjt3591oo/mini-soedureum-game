@@ -64,6 +64,7 @@ export const HUNTS: Readonly<
     { enemy: 'enemy.shambler', need: 50 },
     { enemy: 'enemy.mudHopper', need: 50 },
     { enemy: 'enemy.gaffer', need: 40 },
+    { enemy: 'enemy.mireLurker', need: 40 },
     // 되울림에서만 많다. 이야기에는 적어 붙지 않는다
     { enemy: 'enemy.sparker', need: 50 },
   ],
@@ -72,21 +73,25 @@ export const HUNTS: Readonly<
     { enemy: 'enemy.shambler', need: 60 },
     { enemy: 'enemy.lunger', need: 60 },
     { enemy: 'enemy.logThrower', need: 50 },
+    { enemy: 'enemy.stumpling', need: 50 },
   ],
   'region.slagFlat': [
     { enemy: 'enemy.slagCrab', need: 70 },
     { enemy: 'enemy.shambler', need: 60 },
     { enemy: 'enemy.spewer', need: 50 },
+    { enemy: 'enemy.oilLeech', need: 70 },
     { enemy: 'enemy.needler', need: 40 },
   ],
   'region.coldRidge': [
     { enemy: 'enemy.galeKite', need: 80 },
     { enemy: 'enemy.frostBell', need: 60 },
+    { enemy: 'enemy.icicleBack', need: 50 },
     { enemy: 'enemy.shambler', need: 60 },
     { enemy: 'enemy.lunger', need: 50 },
   ],
   'region.greatFoundry': [
     { enemy: 'enemy.castGuard', need: 90 },
+    { enemy: 'enemy.craneHook', need: 50 },
     { enemy: 'enemy.shambler', need: 60 },
     { enemy: 'enemy.needler', need: 40 },
   ],
@@ -160,7 +165,7 @@ export const BOUNTIES: Readonly<Record<BountyId, BountyDef>> = {
   'bounty.mudJaw': {
     ...{ region: 'region.pondVillage', at: at(526, 880), lead: 'enemy.mudHopper' },
     ...{ medium: 'water', marks: ['elite.pulling', 'elite.echoing'] },
-    crowd: crowd(['enemy.mudHopper', 14], ['enemy.shambler', 6]),
+    crowd: crowd(['enemy.mudHopper', 14], ['enemy.mireLurker', 6]),
   },
   'bounty.sluiceHook': {
     ...{ region: 'region.pondVillage', at: at(562, 814), lead: 'enemy.gaffer' },
@@ -180,7 +185,7 @@ export const BOUNTIES: Readonly<Record<BountyId, BountyDef>> = {
   'bounty.logBreaker': {
     ...{ region: 'region.charWood', at: at(154, 616), lead: 'enemy.logThrower' },
     ...{ medium: 'oil', marks: ['elite.chilling', 'elite.echoing'] },
-    crowd: crowd(['enemy.logThrower', 8], ['enemy.shambler', 14]),
+    crowd: crowd(['enemy.logThrower', 8], ['enemy.stumpling', 6], ['enemy.shambler', 8]),
   },
   'bounty.nightKiln': {
     ...{ region: 'region.charWood', at: at(118, 538), lead: 'enemy.lump' },
@@ -200,7 +205,7 @@ export const BOUNTIES: Readonly<Record<BountyId, BountyDef>> = {
   'bounty.slagThroat': {
     ...{ region: 'region.slagFlat', at: at(856, 550), lead: 'enemy.spewer' },
     ...{ medium: 'oil', marks: ['elite.echoing', 'elite.pulling'] },
-    crowd: crowd(['enemy.spewer', 8], ['enemy.shambler', 16]),
+    crowd: crowd(['enemy.spewer', 8], ['enemy.oilLeech', 16]),
   },
   'bounty.fullCart': {
     ...{ region: 'region.slagFlat', at: at(904, 484), lead: 'enemy.ironCart' },
@@ -240,7 +245,7 @@ export const BOUNTIES: Readonly<Record<BountyId, BountyDef>> = {
   'bounty.lastHammer': {
     ...{ region: 'region.greatFoundry', at: at(566, 532), lead: 'enemy.sledger' },
     ...{ medium: 'oil', marks: ['elite.chilling', 'elite.echoing'] },
-    crowd: crowd(['enemy.castGuard', 14], ['enemy.lunger', 8]),
+    crowd: crowd(['enemy.castGuard', 14], ['enemy.craneHook', 8]),
   },
   'bounty.brokenMold': {
     ...{ region: 'region.greatFoundry', at: at(518, 560), lead: 'enemy.lump' },

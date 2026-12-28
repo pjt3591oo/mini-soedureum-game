@@ -16,7 +16,15 @@ import { seekPlate } from '../ai/bellPlates.ts'
 import { crashCart, poseThief, readKindlers } from '../ai/deepFoes.ts'
 import type { EnemyState } from '../ai/enemyState.ts'
 import { thinkForeman } from '../ai/foreman.ts'
-import { chainSledge, gait, joinThrust, landHoppers, roam, tickWindup } from '../ai/regionFoes.ts'
+import {
+  chainSledge,
+  gait,
+  joinThrust,
+  landHoppers,
+  readLurkers,
+  roam,
+  tickWindup,
+} from '../ai/regionFoes.ts'
 import { approach, circle, keepRange, stand, surveyCrowd, walkTo, wander } from '../ai/steer.ts'
 import { chainSlam, isRising, readStreet, tickSweep, turnHand } from '../ai/streetFoes.ts'
 import { isPosted, shareAlarm } from '../ai/wake.ts'
@@ -41,6 +49,7 @@ export function thinkEnemies(ctx: SimContext): void {
   readKindlers(ctx)
   landHoppers(ctx)
   readStreet(ctx)
+  readLurkers(ctx)
   const here = landHere(ctx.state)
   if (here) shareAlarm(ctx, here)
   // 도편수도 둘레의 자리를 읽는다. 지난 틱이나 먼저 돌던 다른 sim의 것이 남아 있으면 재생이 어긋난다
@@ -48,7 +57,8 @@ export function thinkEnemies(ctx: SimContext): void {
   thinkForeman(ctx)
   for (let index = 0; index < items.length; index++) {
     const enemy = items[index]
-    if (!enemy.isTarget || enemyOf(enemy.id).boss || !advance(ctx, index)) continue
+    if (!enemy.isTarget || enemy.dormant || enemyOf(enemy.id).boss) continue
+    if (!advance(ctx, index)) continue
     // 도둑이 갈 곳은 들판의 사건이 정한다
     if (enemy.id === 'enemy.scrapThief') {
       poseThief(enemy)

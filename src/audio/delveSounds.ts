@@ -127,6 +127,33 @@ function struckBy(
       return [weight('ram', { rate: 0.7, gain: 0.95, least: 0.4 })]
     case 'attack.sledgeSecond':
       return [weight('anvil', { rate: 0.95, gain: 0.9, least: 0.5 })]
+    case 'attack.lurkSweep':
+      // 젖은 팔이 물을 떠밀며 땅을 훑는다
+      return [
+        weight('ram', { rate: 0.72, gain: 0.7 }),
+        {
+          variant: { cue: 'cue.sloughFall', medium: 'water' },
+          ...{ rate: 0.65, gain: 0.7, delay: 0.03 },
+        },
+      ]
+    case 'attack.rootSlam':
+      // 나무가 부러지고 땅이 눌린다
+      return [
+        weight('quake', { rate: 1.1, gain: 0.7, least: 0.35 }),
+        weight('bounce', { rate: 0.9, gain: 0.5, delay: 0.04 }),
+      ]
+    case 'attack.leechBite':
+      // 떼로 물어 작다
+      return [{ variant: { cue: 'cue.sloughFall', medium: 'oil' }, rate: 0.85, gain: 0.35 }]
+    case 'attack.hookDrop':
+      // 갈고리가 박히고 사슬이 감긴다
+      return [
+        weight('anvil', { rate: 1.05, gain: 0.65, least: 0.35 }),
+        {
+          variant: { cue: 'cue.chainPull', kind: 'drag' },
+          ...{ rate: 0.75, gain: 0.55, delay: 0.06 },
+        },
+      ]
     case 'foe.slagPuddle':
       return [weight('pop', { rate: 0.72, gain: 0.75 })]
     // 바로 뒤의 터짐과 착지가 낸다

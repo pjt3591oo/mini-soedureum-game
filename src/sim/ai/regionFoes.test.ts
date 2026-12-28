@@ -1,10 +1,20 @@
-// 지역마다의 적 열 종(02의 9.8절): 다가오는 모양, 예고, 함께 찌르기, 잇는 내리침, 웅덩이.
+// 지역마다의 적 열다섯 종(02의 9.8절): 다가오는 모양, 잠복, 예고, 함께 찌르기, 잇는 내리침, 웅덩이.
 import { describe, expect, test } from 'vitest'
 import { ATTACKS, type ReadyEnemyId, WAKE_TICKS } from '../../data/enemies.ts'
-import { HOP, LOG_FLIGHT_TICKS, RANKS, REGION_ENEMIES, SLAG_PUDDLE } from '../../data/regionFoes.ts'
+import {
+  HOP,
+  LOG_FLIGHT_TICKS,
+  LURK,
+  RANKS,
+  REGION_ENEMIES,
+  SLAG_PUDDLE,
+  SLICK_SLOW,
+} from '../../data/regionFoes.ts'
+import { FOE_FIELDS } from '../../data/streetFoes.ts'
 import { WORLD_DEF } from '../../data/world/worldDef.ts'
 import { distance } from '../../shared/math.ts'
 import type { SimEvent } from '../../shared/types.ts'
+import { damageEnemy } from '../combat/damage.ts'
 import { createContext } from '../context.ts'
 import { createState } from '../state.ts'
 import { actPlayer } from '../systems/actPlayer.ts'
@@ -17,7 +27,9 @@ import { tickFieldsAndStatus } from '../systems/tickFieldsAndStatus.ts'
 import { updateFlowField } from '../systems/updateFlowField.ts'
 import { updateWorld } from '../systems/updateWorld.ts'
 import { createSimWorld, type SimWorld } from '../world/world.ts'
+import { onSlick } from './foeFields.ts'
 import { spawnEnemy } from './spawn.ts'
+import { hideAtHome } from './streetFoes.ts'
 
 const openWorld = createSimWorld({ def: WORLD_DEF, area: { x: 290, z: 890, size: 100 } })
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>
@@ -70,11 +82,18 @@ test.each(IDS)('%s: 다가와 예고를 다 보이고 플레이어를 친다', (
   it.foe(id, 7, 1)
   const ticks = run(it, 600)
   const from = ticks.findIndex((each) => of(each, 'telegraphStarted').length > 0)
-  const to = ticks.findIndex((each) => of(each, 'attackStruck').length > 0)
+  // 쏘는 적은 날아간 줄기가 판정한다
+  const shoots = id === 'enemy.icicleBack'
+  const to = ticks.findIndex(
+    (each) => of(each, shoots ? 'projectileFired' : 'attackStruck').length > 0,
+  )
   const [mark] = of(ticks[from] ?? [], 'telegraphStarted')
   expect(mark).toMatchObject({ ground: true })
   expect(to - from).toBeGreaterThanOrEqual(mark.ticks - 1)
-  expect(of(ticks.flat(), 'attackStruck').some(({ hit }) => hit)).toBe(true)
+  const hits = shoots
+    ? of(ticks.flat(), 'playerHurt').length
+    : of(ticks.flat(), 'attackStruck').filter(({ hit }) => hit).length
+  expect(hits).toBeGreaterThan(0)
 })
 
 test.each(IDS)('%s: 플레이어와 똑같은 자리에 겹쳐 서도 자리가 수로 남는다', (id) => {
@@ -213,4 +232,125 @@ test('큰메꾼: 두 번 내리치고 둘째가 더 넓다. 쓰러지면 이어�
   const [first, second] = struck.map(({ shape }) => (shape.kind === 'circle' ? shape.radius : 0))
   expect(second).toBeGreaterThan(first)
   expect(it.state.tokens.melee).toBeLessThanOrEqual(1)
+})
+
+/** 무리의 자리에서 깨어난 것처럼 숨긴다. 전투 방에는 땅이 없다 */
+function lurk(it: ReturnType<typeof stage>, id: keyof typeof LURK, away: number) {
+  const foe = it.foe(id, away)
+  Object.assign(foe, { aware: false, mode: 'idle' })
+  hideAtHome(foe)
+  return foe
+}
+
+test('물밑이: 잠긴 동안 때릴 수 없고 알림을 듣지 않는다. 다가가면 솟아 후린다', () => {
+  const it = stage()
+  const { wake, ticks } = LURK['enemy.mireLurker']
+  const foe = lurk(it, 'enemy.mireLurker', wake + 2)
+  foe.aware = true
+  run(it, 60)
+  expect(foe).toMatchObject({ hidden: true, isTarget: false, aware: false, motion: 'sunk' })
+  it.player.x += 3
+  const [risen] = of(it.step(), 'handRisen')
+  expect(risen).toMatchObject({ by: 'enemy.mireLurker', ticks })
+  expect(foe).toMatchObject({ hidden: false, isTarget: true, motion: 'rise' })
+  const from = { x: foe.x, z: foe.z }
+  expect(of(run(it, ticks - 2).flat(), 'telegraphStarted')).toHaveLength(0)
+  expect(foe).toMatchObject(from)
+  expect(of(run(it, 400).flat(), 'attackStruck').some(({ hit }) => hit)).toBe(true)
+})
+
+test('그루터기: 드러난 채 서 있고, 멀리서 맞아도 깬다', () => {
+  const it = stage()
+  const { wake } = LURK['enemy.stumpling']
+  const foe = lurk(it, 'enemy.stumpling', wake + 3)
+  const { x, z } = foe
+  foe.aware = true
+  run(it, 60)
+  expect(foe).toMatchObject({ dormant: true, isTarget: true, aware: false, motion: 'sunk', x, z })
+  const index = it.state.enemies.items.indexOf(foe)
+  const blow = { amount: 0.01, source: 'light', step: 0, critical: false, facing: 0 } as const
+  damageEnemy(it.ctx, index, blow)
+  expect(of(it.step(), 'handRisen')).toHaveLength(1)
+  expect(foe.dormant).toBeUndefined()
+  run(it, 120)
+  expect(distance(foe, { x, z })).toBeGreaterThan(0.5)
+})
+
+test('돌아가 플레이어를 잊은 물밑이는 다시 잠긴다', () => {
+  const it = stage()
+  const foe = lurk(it, 'enemy.mireLurker', 5)
+  it.step()
+  expect(foe.hidden).toBe(false)
+  it.player.x -= 40
+  Object.assign(foe, { aware: false, mode: 'idle', motion: 'idle' })
+  it.step()
+  expect(foe).toMatchObject({ hidden: true, motion: 'sunk' })
+})
+
+test('기름거머리: 쓰러진 자리에 기름이 남고 수에 끝이 있으며 시간이 지나면 마른다', () => {
+  const it = stage()
+  const { most, ticks } = FOE_FIELDS.oilSlick
+  const pack = Array.from({ length: most + 4 }, (_, i) =>
+    it.foe('enemy.oilLeech', 6 + i * 0.9, 0, true),
+  )
+  it.step()
+  for (const each of pack) {
+    each.health = 0
+    each.lastHit.source = 'light'
+  }
+  it.step()
+  const slicks = () => it.state.foeFields?.items.filter(({ alive }) => alive) ?? []
+  expect(slicks()).toHaveLength(most)
+  expect(slicks().every(({ kind }) => kind === 'oilSlick')).toBe(true)
+  expect(onSlick(it.state)).toBe(false)
+  const { health } = it.player
+  Object.assign(it.player, { x: slicks()[0].x, z: slicks()[0].z })
+  expect(onSlick(it.state)).toBe(true)
+  expect(SLICK_SLOW).toBeGreaterThan(0)
+  run(it, ticks + 1)
+  expect(slicks()).toHaveLength(0)
+  expect(it.player.health).toBe(health)
+})
+
+test('고드름등: 세 줄기가 벌어져 함께 날고, 예고의 부채꼴 안에 든다', () => {
+  const it = stage()
+  const foe = it.foe('enemy.icicleBack', 5.5)
+  for (let i = 0; i < 400; i++) {
+    const shots = of(it.step(), 'projectileFired')
+    expect(it.state.tokens.melee).toBe(0)
+    if (shots.length === 0) continue
+    expect(shots).toHaveLength(3)
+    expect(it.state.tokens.shoot).toBe(1)
+    const { shape, projectile } = ATTACKS['attack.icicleFan']
+    const { count, degrees } = projectile.fan
+    expect((count - 1) * degrees).toBeLessThan(shape.degrees)
+    const facings = it.state.projectiles.items
+      .filter(({ alive }) => alive)
+      .map(({ facing }) => facing - foe.facing)
+    expect(new Set(facings.map((each) => each.toFixed(3))).size).toBe(3)
+    return
+  }
+  throw new Error('쏘지 않았다')
+})
+
+test('기중쇠: 떠올랐다가 예고의 가운데에 떨어지고, 맞은 플레이어를 온 쪽으로 끈다', () => {
+  const it = stage()
+  const hook = it.foe('enemy.craneHook', 5)
+  let peak = 0
+  let before = it.player.x
+  for (let i = 0; i < 400; i++) {
+    before = it.player.x
+    const [struck] = of(it.step(), 'attackStruck')
+    peak = Math.max(peak, hook.aloft01 ?? 0)
+    if (!struck) continue
+    expect(peak).toBeGreaterThan(0.9)
+    expect(struck.hit).toBe(true)
+    expect(distance(hook, struck)).toBeLessThan(0.7)
+    run(it, 12)
+    expect(hook.aloft01).toBeUndefined()
+    expect(it.player.x - before).toBeGreaterThan(1)
+    expect(it.player.x - before).toBeLessThan(2)
+    return
+  }
+  throw new Error('떨어지지 않았다')
 })

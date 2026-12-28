@@ -30,8 +30,8 @@ const FRAME: Frame3 = {
 const PARTS: RigPart[] = [
   part('lidbearerHips', 'hips', 'lower'),
   part('jointCover', 'spine', 'lower', true, { scale: [1.12, 0.95, 1.12] }),
-  part('lidbearerTorso', 'chest', 'none', true),
-  part('lidbearerHead', 'head', 'none', true),
+  part('lidbearerTorso', 'chest', 'upper', true),
+  part('lidbearerHead', 'head', 'upper', true),
   ...limbs({
     upperArm: [1.4, 1.05, 1.4],
     lowerArm: [1.45, 1.06, 1.45],
@@ -39,7 +39,7 @@ const PARTS: RigPart[] = [
     leg: [1.12, 0.92, 1.14],
   }),
   part('crucibleLid', 'tool'),
-  part('pauldron', 'chest', 'none', true, { at: [-0.01, 0.4, 0.32] }),
+  part('pauldron', 'chest', 'upper', true, { at: [-0.01, 0.4, 0.32] }),
 ]
 
 /** 땅에서 0.3 m 띄운 원판 뒤에 몸을 감췄다 */

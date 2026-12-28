@@ -1,6 +1,14 @@
-// 지역마다 다른 적의 규칙(02의 9.8절). 뜀, 빙 돌기, 옆걸음, 병사의 줄과 함께 찌르기, 잇는 내리침, 웅덩이. 모두 세계 틱이다.
+// 지역마다 다른 적의 규칙(02의 9.8절). 잠복, 뜀, 빙 돌기, 옆걸음, 병사의 줄과 함께 찌르기, 잇는 내리침, 웅덩이. 모두 세계 틱이다.
 import { AI, ATTACKS, attackOf } from '../../data/enemies.ts'
-import { HOP, LOG_FLIGHT_TICKS, PROWL, RANKS, SIDLE, SLAG_PUDDLE } from '../../data/regionFoes.ts'
+import {
+  HOP,
+  LOG_FLIGHT_TICKS,
+  LURK,
+  PROWL,
+  RANKS,
+  SIDLE,
+  SLAG_PUDDLE,
+} from '../../data/regionFoes.ts'
 import { angleDelta, angleTo, clamp, distance, toRadians, turnToward } from '../../shared/math.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { isDisabled } from '../combat/status.ts'
@@ -9,13 +17,36 @@ import { beginAttack, tokenLimit, wallBetween } from './attacks.ts'
 import type { EnemyState } from './enemyState.ts'
 import { strengthOf } from './hazards.ts'
 import { canGoStraight, prowl, takeSlot } from './steer.ts'
+import { emerge, hideAtHome, isNear } from './streetFoes.ts'
 
 // ── 5단계 ──
+
+/** 숨은 물밑이와 서 있는 그루터기를 깨우고, 돌아온 것은 다시 숨긴다 */
+export function readLurkers(ctx: SimContext): void {
+  const { items } = ctx.state.enemies
+  for (let index = 0; index < items.length; index++) {
+    const enemy = items[index]
+    const { id } = enemy
+    if (!enemy.alive || (id !== 'enemy.mireLurker' && id !== 'enemy.stumpling')) continue
+    if (enemy.hidden || enemy.dormant) {
+      const { wake, ticks } = LURK[id]
+      // 드러난 것은 맞거나 밀려도 깬다. `isNear`가 무리의 알림을 지운다
+      const roused = enemy.health > 0 && (enemy.lastHit.source !== 'debug' || isDisabled(enemy))
+      if (isNear(ctx, enemy, wake) || (enemy.dormant && roused)) emerge(ctx, index, ticks)
+    } else if (enemy.lair && enemy.mode === 'idle' && !enemy.aware && enemy.health > 0) {
+      enemy.lastHit.source = 'debug'
+      enemy.moveX = 0
+      enemy.moveZ = 0
+      hideAtHome(enemy)
+    }
+  }
+}
 
 /** 뜬 높이는 틱마다 다시 정한다. 히트스톱에 멈춘 몸은 그 높이에 머문다 */
 export function landHoppers({ state }: SimContext): void {
   for (const enemy of state.enemies.items) {
-    if (enemy.id === 'enemy.mudHopper' && !enemy.frozen) delete enemy.aloft01
+    if (enemy.frozen) continue
+    if (enemy.id === 'enemy.mudHopper' || enemy.id === 'enemy.craneHook') delete enemy.aloft01
   }
 }
 
@@ -32,6 +63,14 @@ export function tickWindup(ctx: SimContext, index: number): void {
     const { leadTicks } = ATTACKS[attack].travel
     const since = motionTick - (motionTicks - leadTicks)
     if (since > 0) lift(enemy, since / leadTicks)
+  } else if (attack === 'attack.hookDrop') {
+    // 먼저 떠오르고, 옮겨 가는 동안 갈수록 빠르게 떨어진다
+    const { leadTicks } = ATTACKS[attack].travel
+    const since = motionTick - (motionTicks - leadTicks)
+    enemy.aloft01 =
+      since > 0
+        ? 1 - clamp(since / leadTicks, 0, 1) ** 3
+        : Math.sin((Math.PI / 2) * clamp(motionTick / (motionTicks - leadTicks), 0, 1))
   } else if (attack === 'attack.logToss' && motionTick === motionTicks - LOG_FLIGHT_TICKS + 1) {
     const hazard = enemy.hazard && ctx.state.hazards.get(enemy.hazard)
     if (!hazard || !enemy.hazard) return

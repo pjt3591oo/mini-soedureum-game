@@ -20,7 +20,7 @@ import { createCorpses, type LastBody } from './corpses.ts'
 import type { FolkBody } from './folk.ts'
 import { createAct, mixPose, POSE_AT, smooth } from './motion.ts'
 import { type ActorLook, createPartPool, writePart } from './partPool.ts'
-import { FOE_ARMS, SHAMBLER_REGIONS, shamblerSize } from './regionLooks.ts'
+import { FOE_ARMS, isRegional, SHAMBLER_REGIONS, shamblerSize } from './regionLooks.ts'
 import { createTongueCue } from './rigs/bellTongue.ts'
 import { chainPose, swungChain, WEIGHT_SPAN } from './rigs/chainer.ts'
 import { CHAIN_POSE, chainOf, ELITE_SIZE, eliteVisual } from './rigs/elites.ts'
@@ -695,7 +695,7 @@ export function createActors(
       const fresh = slot.gen !== view.gen || slot.frame !== frame - 1
       if (slot.gen !== view.gen) {
         // 태어난 곳의 겉모습을 죽을 때까지 지닌다
-        slot.region = view.id === 'enemy.shambler' ? (delveRegion ?? regionAt(x, z)) : null
+        slot.region = isRegional(view.id) ? (delveRegion ?? regionAt(x, z)) : null
         slot.body.id = view.id
         slot.lampOut = view.lamp === 'broken'
         slot.body.visual = eliteVisual(
@@ -760,7 +760,9 @@ export function createActors(
         const beat = 0.5 + 0.5 * Math.sin((2 * Math.PI * now) / KINDLED.ticks + index)
         look.crack = Math.max(look.crack, KINDLED.low + (KINDLED.high - KINDLED.low) * beat)
       }
-      const isHidden = view.hidden === true && !view.id.startsWith('boss.')
+      // 물밑이는 잠겨도 등이 물 위로 보인다
+      const isHidden =
+        view.hidden === true && !view.id.startsWith('boss.') && view.id !== 'enemy.mireLurker'
       // 보던 벽손은 가라앉는 동안 더 그린다. 처음부터 숨어 있던 것은 그리지 않는다
       if (fresh) slot.hidAt = Number.NEGATIVE_INFINITY
       else if (isHidden && !slot.hidden) slot.hidAt = now

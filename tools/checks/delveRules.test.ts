@@ -68,6 +68,9 @@ describe('굴의 땅', () => {
       const { delve } = stateFor(seed)
       const rooms = delve.rooms.slice(0, -1).map((_, room) => room)
       const stars = rooms.map((room) => starOf(delve, room).star)
+      // 첫 방의 주인공은 입구가 있는 지역의 것이다
+      const home = DELVE_GATES.find(({ id }) => id === delve.gate)?.region
+      expect(starOf(delve, 0).home).toBe(home)
       expect(new Set(stars).size).toBe(stars.length)
       for (const room of rooms) {
         const foes = [...rosterOf(delve, room, 0), ...rosterOf(delve, room, 1)]

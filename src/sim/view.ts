@@ -196,9 +196,9 @@ export interface EnemyData extends PooledData, TransformData, MotionData {
   thinCrack?: number
 }
 
-/** 가라앉은 거리의 적이 땅에 남긴 것. 쥐의 불씨, 깨진 등의 불, 그을음 */
+/** 적이 땅에 남긴 것. 쥐의 불씨, 깨진 등의 불, 그을음, 기름거머리의 기름 */
 export interface FoeFieldData extends PooledData {
-  kind: 'ratEmber' | 'lampFire' | 'soot'
+  kind: 'ratEmber' | 'lampFire' | 'soot' | 'oilSlick'
   x: number
   z: number
   radius: number

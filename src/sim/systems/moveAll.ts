@@ -4,10 +4,12 @@ import { enemyOf } from '../../data/enemies.ts'
 import { WHIRL } from '../../data/jobSkills.ts'
 import { BRIGHT_ROAD_SPEED } from '../../data/places.ts'
 import { MOVE_FACTOR, PLAYER_RADIUS, PLAYER_SPEED } from '../../data/player.ts'
+import { SLICK_SLOW } from '../../data/regionFoes.ts'
 import { LAMP } from '../../data/streetFoes.ts'
 import { TICKS_PER_SEC } from '../../shared/constants.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import type { EnemyState } from '../ai/enemyState.ts'
+import { onSlick } from '../ai/foeFields.ts'
 import { moveMoths } from '../ai/moths.ts'
 import { moveShots } from '../ai/projectiles.ts'
 import { slowedBy } from '../combat/effects.ts'
@@ -91,7 +93,7 @@ function movePlayer(ctx: SimContext, player: PlayerState): void {
   settleBody(world, player, PLAYER_RADIUS, fromX, fromZ)
 }
 
-/** 이동 속도의 배수. 접사와, 불이 들어온 구역의 탕도(빛길)와, 몰아치기의 단을 더한다 */
+/** 이동 속도의 배수. 접사와, 불이 들어온 구역의 탕도(빛길)와, 몰아치기의 단을 더하고 둔함이나 밟은 기름을 뺀다 */
 function strideOf(ctx: SimContext, player: PlayerState): number {
   const { state, world } = ctx
   const { run } = state
@@ -110,7 +112,7 @@ function strideOf(ctx: SimContext, player: PlayerState): number {
     1 +
     (player.gear?.moveSpeed ?? 0) +
     (isBright ? BRIGHT_ROAD_SPEED : 0) -
-    slowedBy(run) +
+    Math.max(slowedBy(run), onSlick(state) ? SLICK_SLOW : 0) +
     spreeOf(run).move +
     uniqueStride(ctx)
   )
