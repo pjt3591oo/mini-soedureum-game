@@ -1,6 +1,5 @@
 // 의뢰판과 맡은 일(01의 12.9절). 의뢰판 곁이면 종이 넷을 맡고 바꾸고 표를 쓴다. 떨어져 있으면 맡은 것만 보이고 보상을 고른다.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { GEAR_SLOT_IDS } from '../../data/gearExtra.ts'
 import type { GearSlotId, GoodId } from '../../shared/growthIds.ts'
 import { QUEST_REWARDS, type QuestReward, type TicketPrize } from '../../shared/quests.ts'
 import { Art } from '../art.tsx'
@@ -8,6 +7,7 @@ import { GOOD_GLYPHS } from '../growthIcons.tsx'
 import { HoldButton } from '../holdButton.tsx'
 import { GearGlyph, ScrapGlyph } from '../pondIcons.tsx'
 import { say } from '../pondStrings.ko.ts'
+import { HEAD_TO_FOOT } from '../tidy/bodySpots.ts'
 import '../pondScreens.css'
 import '../tidy/tidy.css'
 import type { KeyLabels } from '../text.tsx'
@@ -392,7 +392,7 @@ function Tickets({ board, send }: { board: Board; send: TabProps['send'] }) {
         ))}
       </div>
       <div class="slots">
-        {GEAR_SLOT_IDS.map((each) => (
+        {HEAD_TO_FOOT.map((each) => (
           <button
             type="button"
             key={each}

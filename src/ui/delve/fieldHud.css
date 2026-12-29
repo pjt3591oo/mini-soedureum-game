@@ -10,11 +10,8 @@
 }
 
 .field-event > .art {
-  box-sizing: border-box;
   width: 74px;
   height: 74px;
-  border: 5px solid transparent;
-  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
 }
 
 .pond-hud .field-event p,

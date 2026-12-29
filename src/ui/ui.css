@@ -13,6 +13,26 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 90%);
 }
 
+/* 읽고 지나가는 글. 테 없이 뒤의 어둠만 옅게 깐다. 테를 두른 판은 지금 누를 것과 새로 얻은 힘에만 쓴다(04의 14.2절) */
+.plate:is(.who, .goal-line, .goal-other, .notices > *, .save-mark, .hint, .wave, .elite > *) {
+  --from: color-mix(in srgb, var(--black) 82%, transparent);
+
+  border-image-source: none;
+  background: linear-gradient(var(--plate-to, 90deg), var(--from) 35%, transparent) border-box;
+  box-shadow: none;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 3px #000;
+}
+
+.plate:is(.notices > *, .save-mark) {
+  --plate-to: 270deg;
+}
+
+.plate:is(.hint, .wave, .elite > *) {
+  background: linear-gradient(90deg, transparent, var(--from) 22% 78%, transparent) border-box;
+}
+
 /* 눌린 쇠 자판. 윗면이 밝고 아래에 두께가 보인다 */
 kbd {
   display: inline-block;
@@ -644,7 +664,7 @@ kbd {
 }
 
 .hint {
-  padding: 1px 14px;
+  padding: 1px 34px;
   font-size: 17px;
   white-space: nowrap;
   animation: appear 0.2s;
@@ -671,11 +691,12 @@ kbd {
   height: 40px;
 }
 
-/* 칠한 그림은 칸을 가득 채운다 */
+/* 칠한 그림은 네모 없이 윤곽대로 놓인다 */
 .slot-cell .art {
   display: block;
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 80%));
 }
 
 .slot-cell .cut > :is(.art, .glyph) {
@@ -684,20 +705,12 @@ kbd {
   min-height: 0;
 }
 
-.skill:not(.ready) .art {
-  opacity: 0.62;
+.slot-cell .art.baked {
+  scale: 1.14;
 }
 
-/* 칸의 유리 같은 윗빛과 안쪽 그늘. 그림이 판에 파묻혀 보인다 */
-.slot-cell .cut::before {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(168deg, rgb(255 255 255 / 20%), transparent 34%);
-  box-shadow:
-    inset 0 2px 6px rgb(0 0 0 / 80%),
-    inset 0 -1px 0 rgb(255 255 255 / 12%);
-  content: "";
+.skill:not(.ready) .art {
+  opacity: 0.62;
 }
 
 .skill.ready .cut {
@@ -705,20 +718,27 @@ kbd {
   animation: struck 0.25s;
 }
 
-/* 달군 형이 나가는 동안 테가 달아오른다. 윗변의 쐐기가 함께 선다 */
+/* 달군 형이 나가는 동안 그림의 뒤가 달아오른다. 위의 쐐기가 함께 선다 */
 .skill.ready .cut:has(.notch) {
-  border-image-source: var(--frame-chosen);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--ember) 50%, transparent),
-    0 5px 10px rgb(0 0 0 / 55%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ember) 85%, transparent) 60%,
+    transparent
+  );
 }
 
-/* 남은 만큼의 어둠. 위에서부터 걷힌다 */
+/* 남은 만큼의 어둠. 그림의 윤곽 안에서 위에서부터 걷힌다 */
 .shade {
+  --left: calc((1 - var(--fill)) * 100%);
+
   position: absolute;
-  inset: calc((1 - var(--fill)) * 100%) 0 0;
-  border-top: 2px solid var(--cold);
-  background: color-mix(in srgb, var(--black) 74%, transparent);
+  inset: -3px;
+  background: linear-gradient(
+    transparent var(--left),
+    var(--cold) 0 calc(var(--left) + 2px),
+    color-mix(in srgb, var(--black) 78%, transparent) 0
+  );
+  mask-image: radial-gradient(closest-side, #000 84%, transparent);
 }
 
 .skill.ready .shade {

@@ -78,7 +78,8 @@ export function baseLine({ slot, itemLevel }: ItemView): string {
   }
 }
 
-export const FILTERS = ['all', 'head', 'body', 'trinket', 'goods'] as const
+/** 두건부터인 몸, 손에 쥐는 무기, 거는 장신구의 차례다 */
+export const FILTERS = ['all', 'body', 'head', 'trinket', 'goods'] as const
 export type Filter = (typeof FILTERS)[number]
 const BODY: readonly GearSlotId[] = ['slot.apron', 'slot.tongGloves', 'slot.hood', 'slot.boots']
 export function passes(filter: Filter, slot: GearSlotId): boolean {

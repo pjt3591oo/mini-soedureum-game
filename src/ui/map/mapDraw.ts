@@ -4,7 +4,7 @@ import type { RegionId } from '../../shared/ids.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import type { RunView, SimView } from '../../sim/view.ts'
 import { createFog, type Fog, paintFog } from './mapFog.ts'
-import { type MapView, turnToScreen, worldTransform } from './mapSpace.ts'
+import { type MapView, scaleBar, turnToScreen, worldTransform } from './mapSpace.ts'
 
 const { size, cornerCut, regions, roads, banks, windZones, districts, courtyard, pois } =
   VALLEY_LAYOUT
@@ -13,14 +13,20 @@ export const WORLD_SIZE = size
 const GROUND = '#0b0a09'
 /** 황동 실로 박은 경계 */
 const LINE = '#8f7850'
+/** 골짜기 바깥으로 겹겹이 옅어지는 둘레선. [둘레에서의 거리(px), 불투명도(%)] */
+const RIPPLES = [
+  [22, 5],
+  [14, 9],
+  [7, 16],
+] as const
 /** 지역마다 흐린 면의 색. 짙기만 조금씩 달라 이름 없이도 경계가 보인다 */
 const REGION_FILL: Readonly<Record<RegionId, string>> = {
-  'region.pondVillage': '#233036',
-  'region.charWood': '#2a281f',
-  'region.slagFlat': '#362a22',
-  'region.coldRidge': '#2b313c',
-  'region.greatFoundry': '#2b292d',
-  'region.sunkenStreet': '#2f2621',
+  'region.pondVillage': '#2a3a42',
+  'region.charWood': '#37352a',
+  'region.slagFlat': '#4c3829',
+  'region.coldRidge': '#363d48',
+  'region.greatFoundry': '#3d3a41',
+  'region.sunkenStreet': '#43352c',
 }
 
 const polygonOf = (points: readonly Readonly<Vec2>[], closed = true): Path2D => {
@@ -314,12 +320,29 @@ export function createLandPainter(): LandPainter {
       ink.fillRect(0, 0, canvas.width, canvas.height)
 
       ink.setTransform(...turn)
-      ink.strokeStyle = 'rgb(143 116 73 / 13%)'
-      ink.lineWidth = view.scale
-      ink.stroke(paths.grid)
+      // 골짜기의 둘레. 바깥선을 넓은 것부터 긋고 안을 바탕으로 덮어 겹선만 남긴다
+      ink.lineJoin = 'round'
+      for (const [away, dark] of RIPPLES) {
+        ink.strokeStyle = GROUND
+        ink.lineWidth = 2 * (away + 1.4) * view.scale
+        ink.stroke(paths.valley)
+        ink.strokeStyle = `rgb(143 120 80 / ${dark}%)`
+        ink.stroke(paths.valley)
+        ink.strokeStyle = GROUND
+        ink.lineWidth = 2 * away * view.scale
+        ink.stroke(paths.valley)
+      }
+      ink.fillStyle = '#100e0c'
+      ink.fill(paths.valley)
+      ink.strokeStyle = 'rgb(143 120 80 / 60%)'
+      ink.lineWidth = 1.4 * view.scale
+      ink.stroke(paths.valley)
       // 가 본 지역은 안 간 데까지 옅은 윤곽이 보인다
       ink.save()
       ink.clip(paths.valley)
+      ink.strokeStyle = 'rgb(143 116 73 / 11%)'
+      ink.lineWidth = view.scale
+      ink.stroke(paths.grid)
       for (const { id, path } of paths.regions) {
         if (!now.visited.includes(id)) continue
         ink.fillStyle = 'rgb(143 116 73 / 12%)'
@@ -362,4 +385,80 @@ export function createLandPainter(): LandPainter {
 export function wayBetween(from: Readonly<Vec2>, to: Readonly<Vec2>) {
   const { x, y } = turnToScreen(to.x - from.x, to.z - from.z)
   return { far: Math.hypot(x, y), angle: Math.atan2(x, -y) }
+}
+
+/** 도면의 모서리에 적는 것. 오른쪽 위에 북쪽, 오른쪽 아래에 축척 자. 지도는 북동이 위라 바늘이 왼쪽 위로 기운다 */
+export function drawBearings(
+  ink: CanvasRenderingContext2D,
+  { scale, width, height }: Pick<MapView, 'scale' | 'width' | 'height'>,
+  north: string,
+): void {
+  const reach = 22
+  ink.save()
+  ink.textAlign = 'center'
+  ink.textBaseline = 'middle'
+  ink.lineJoin = 'round'
+  ink.translate(width - 56, 54)
+  ink.beginPath()
+  ink.arc(0, 0, reach, 0, 2 * Math.PI)
+  ink.fillStyle = 'rgb(11 10 9 / 72%)'
+  ink.fill()
+  ink.strokeStyle = LINE
+  ink.lineWidth = 1.2
+  ink.stroke()
+  ink.rotate(-Math.PI / 4)
+  ink.beginPath()
+  for (let i = 0; i < 4; i++) {
+    const turn = (i * Math.PI) / 2
+    ink.moveTo(Math.sin(turn) * (reach - 5), -Math.cos(turn) * (reach - 5))
+    ink.lineTo(Math.sin(turn) * reach, -Math.cos(turn) * reach)
+  }
+  ink.stroke()
+  // 북쪽 반만 채운 바늘
+  for (const [way, color] of [
+    [-1, '#ebe2cf'],
+    [1, '#57534d'],
+  ] as const) {
+    ink.beginPath()
+    ink.moveTo(0, way * (reach - 7))
+    ink.lineTo(5, 0)
+    ink.lineTo(-5, 0)
+    ink.closePath()
+    ink.fillStyle = color
+    ink.fill()
+  }
+  ink.translate(0, -reach - 11)
+  ink.rotate(Math.PI / 4)
+  ink.font = '14px "Gowun Batang", serif'
+  ink.fillStyle = '#cdb78a'
+  ink.fillText(north, 0, 0)
+  ink.restore()
+
+  const { far, long } = scaleBar(scale, 110)
+  const [right, y] = [width - 28, height - 26]
+  ink.save()
+  ink.beginPath()
+  ink.moveTo(right - long, y - 6)
+  ink.lineTo(right - long, y)
+  ink.lineTo(right, y)
+  ink.lineTo(right, y - 6)
+  ink.moveTo(right - long / 2, y - 4)
+  ink.lineTo(right - long / 2, y)
+  for (const [wide, color] of [
+    [4, GROUND],
+    [1.4, '#b59b6c'],
+  ] as const) {
+    ink.lineWidth = wide
+    ink.strokeStyle = color
+    ink.stroke()
+  }
+  ink.textAlign = 'right'
+  ink.textBaseline = 'alphabetic'
+  ink.font = '14px "Gowun Batang", serif'
+  ink.lineWidth = 4
+  ink.strokeStyle = GROUND
+  ink.strokeText(`${far} m`, right, y - 11)
+  ink.fillStyle = '#cdb78a'
+  ink.fillText(`${far} m`, right, y - 11)
+  ink.restore()
 }

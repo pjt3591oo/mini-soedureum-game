@@ -100,6 +100,13 @@ export const facingOnMap = (facing: number): number => {
   return Math.atan2(x, -y)
 }
 
+const BAR_STEPS = [5, 10, 20, 25, 50, 100, 200, 300] as const
+/** 축척 자. `most` px을 넘지 않는 가장 긴 떨어지는 거리(m)와 그 길이(px) */
+export function scaleBar(scale: number, most: number): { far: number; long: number } {
+  const far = [...BAR_STEPS].reverse().find((each) => each / scale <= most) ?? BAR_STEPS[0]
+  return { far, long: far / scale }
+}
+
 /** 네모 밖의 것을 가장자리로 당긴다. 안이면 null이다. `half`는 가운데에서 가장자리까지다 */
 export function pullToEdge(
   { x, y }: Readonly<Vec2XY>,
@@ -120,14 +127,22 @@ export interface LabelBox {
 const overlaps = (a: LabelBox, b: LabelBox) =>
   Math.abs(a.x - b.x) * 2 < a.width + b.width && Math.abs(a.y - b.y) * 2 < a.height + b.height
 
-/** 이미 놓인 것과 겹치지 않는 첫 자리를 고른다. 모두 겹치면 첫 자리다. 고른 자리는 `taken`에 더한다 */
+/** 겹친 넓이 */
+const shared = (a: LabelBox, b: LabelBox) =>
+  Math.max(0, Math.min(a.width, b.width, (a.width + b.width) / 2 - Math.abs(a.x - b.x))) *
+  Math.max(0, Math.min(a.height, b.height, (a.height + b.height) / 2 - Math.abs(a.y - b.y)))
+
+/** 이미 놓인 것과 겹치지 않는 첫 자리를 고른다. 모두 겹치면 가장 덜 겹치는 자리다. 고른 자리는 `taken`에 더한다 */
 export function placeLabel(
   taken: LabelBox[],
   size: { width: number; height: number },
   spots: readonly { x: number; y: number }[],
 ): { x: number; y: number } {
   const boxes = spots.map(({ x, y }) => ({ x, y, ...size }))
-  const free = boxes.find((box) => !taken.some((each) => overlaps(box, each))) ?? boxes[0]
+  const covered = (box: LabelBox) => taken.reduce((sum, each) => sum + shared(box, each), 0)
+  const free =
+    boxes.find((box) => !taken.some((each) => overlaps(box, each))) ??
+    boxes.reduce((best, box) => (covered(box) < covered(best) ? box : best))
   taken.push(free)
   return free
 }

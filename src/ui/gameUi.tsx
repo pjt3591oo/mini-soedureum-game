@@ -28,6 +28,7 @@ import { format, type KeyLabels } from './text.tsx'
 import './frame.css'
 import './ui.css'
 import { WhereTo } from './whereTo.tsx'
+import './pause.css'
 
 /**
  * `none`은 싸우는 중이고, `waiting`은 싸우다가 땅을 기다리는 것이다. 나머지는 모두 sim이 멈춘 화면이다.
@@ -228,24 +229,26 @@ function PauseScreen({
   const fit = useContentFit()
   return (
     <main class="screen paused" ref={fit}>
-      <h2>{text('ui.paused')}</h2>
-      <Menu
-        items={[
-          { label: text('ui.resume'), onSelect: onResume },
-          { label: text('ui.settings'), onSelect: () => options.open('settings') },
-          {
-            label: text(fullscreen.value ? 'ui.windowed' : 'ui.fullscreen'),
-            onSelect: onFullscreen,
-          },
-          { label: text('ui.toTitle'), onSelect: onTitle },
-        ]}
-        onBack={onResume}
-        backCodes={backCodes}
-      >
-        {pond && pond.hud.delve.value === null && <WhereTo pond={pond} />}
-        <SoundControl brief sound={sound} onChange={onSound} />
-      </Menu>
-      {pond && <SaveNoteLine note={pond.saveNote.value} />}
+      <div class="pause-side">
+        <h2>{text('ui.paused')}</h2>
+        <Menu
+          items={[
+            { label: text('ui.resume'), onSelect: onResume },
+            { label: text('ui.settings'), onSelect: () => options.open('settings') },
+            {
+              label: text(fullscreen.value ? 'ui.windowed' : 'ui.fullscreen'),
+              onSelect: onFullscreen,
+            },
+            { label: text('ui.toTitle'), onSelect: onTitle },
+          ]}
+          onBack={onResume}
+          backCodes={backCodes}
+        >
+          {pond && pond.hud.delve.value === null && <WhereTo pond={pond} />}
+          <SoundControl brief sound={sound} onChange={onSound} />
+        </Menu>
+        {pond && <SaveNoteLine note={pond.saveNote.value} />}
+      </div>
       <Controls labels={keyLabels} world={pond !== null} />
       <SmallViewport />
     </main>

@@ -14,12 +14,14 @@ import type { PoiId } from '../../shared/ids.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { HoldButton } from '../holdButton.tsx'
 import { say } from '../pondStrings.ko.ts'
+import { useSheetSize } from '../tidy/frameSize.ts'
 import { useKept } from '../tidy/kept.ts'
 import type { MapTabProps } from '../tidyTypes.ts'
 import './map.css'
 import { DelveMapTab } from './delveMap.tsx'
 import {
   createLandPainter,
+  drawBearings,
   type LandNow,
   REGION_SPOTS,
   regionAt,
@@ -50,6 +52,7 @@ import {
   drawMark,
   drawPoi,
   drawQuest,
+  drawSight,
   GROUND_INK,
   isOnMap,
   MAP_POIS,
@@ -59,9 +62,6 @@ import {
 import { questMarks } from './questMarks.ts'
 import { StreetMapTab } from './streetMap.tsx'
 
-/** 틀 안에서 지도가 차지하는 크기(CSS px) */
-const WIDTH = 860
-const HEIGHT = 512
 /** 화살표 한 번에 옮기는 거리(px) */
 const KEY_PAN = 80
 /** 이만큼 끌어야 옮긴 것으로 본다. 그 안이면 고른 것이다 */
@@ -106,15 +106,18 @@ export function MapTab(props: MapTabProps) {
 
 function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps) {
   const { growth } = run
+  const { width, height } = useSheetSize()
   const canvas = useRef<HTMLCanvasElement>(null)
   const face = useRef<HTMLButtonElement>(null)
   const painter = useMemo(createLandPainter, [])
   // 다른 탭에 다녀와도 보던 자리가 남는다. 화면을 닫으면 다시 나를 가운데에 둔다
   const [first, keep] = useKept<MapView>('map.view', {
     ...{ center: { x: player.x, z: player.z }, scale: FIRST_SCALE },
-    ...{ width: WIDTH, height: HEIGHT },
+    ...{ width, height },
   })
   const view = useRef(first)
+  // 창의 크기가 바뀌면 보던 자리를 가운데에 둔 채 지도만 넓어진다
+  view.current = { ...view.current, width, height }
   const [picked, pick] = useKept<Picked>('map.picked', null)
   const [markKind, chooseMark] = useKept<MapMarkKind>('map.mark', 'cross')
   const [legend, openLegend] = useState(false)
@@ -179,7 +182,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     if (spot.x < 0 || spot.z < 0 || spot.x >= WORLD_SIZE || spot.z >= WORLD_SIZE) return
     send({ type: 'placeMark', mark: { kind: markKind, ...spot } })
   }
-  const zoom = (step: 1 | -1, x = WIDTH / 2, y = HEIGHT / 2) =>
+  const zoom = (step: 1 | -1, x = width / 2, y = height / 2) =>
     move(zoomAt(view.current, step, x, y, WORLD_SIZE))
 
   const latest = useRef({ move, zoom, toggleMark, pickAt, goTo })
@@ -199,9 +202,9 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       else if (code === 'Equal' || code === 'NumpadAdd') now.zoom(1)
       else if (code === 'Minus' || code === 'NumpadSubtract') now.zoom(-1)
       else if (code === 'KeyC') now.goTo(player)
-      else if (code === 'KeyX' && !event.repeat) now.toggleMark(WIDTH / 2, HEIGHT / 2)
+      else if (code === 'KeyX' && !event.repeat) now.toggleMark(width / 2, height / 2)
       else if (onMap && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space')) {
-        if (!event.repeat) now.pickAt(WIDTH / 2, HEIGHT / 2)
+        if (!event.repeat) now.pickAt(width / 2, height / 2)
       } else return
       event.preventDefault()
       event.stopPropagation()
@@ -217,7 +220,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       window.removeEventListener('keydown', onKey, true)
       target.removeEventListener('wheel', onWheel)
     }
-  }, [player])
+  }, [player, width, height])
 
   // 그릴 것이 바뀐 화면에서만 다시 그린다. 매 프레임 그리지 않는다
   useEffect(() => {
@@ -225,10 +228,10 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     const ink = target?.getContext('2d')
     if (!target || !ink || !growth) return
     const paint = () => {
-      const shown = target.getBoundingClientRect().width / WIDTH || 1
+      const shown = target.getBoundingClientRect().width / width || 1
       const ratio = Math.min(shown * window.devicePixelRatio, 3)
-      target.width = Math.round(WIDTH * ratio)
-      target.height = Math.round(HEIGHT * ratio)
+      target.width = Math.round(width * ratio)
+      target.height = Math.round(height * ratio)
       painter.explore(growth.trail)
       const land = landNow()
       painter.paint(ink, view.current, land, ratio)
@@ -259,7 +262,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     const now = view.current
     const named = now.scale <= NAMES_FROM
     const inside = ({ x, y }: { x: number; y: number }) =>
-      x > -30 && y > -30 && x < WIDTH + 30 && y < HEIGHT + 30
+      x > -30 && y > -30 && x < width + 30 && y < height + 30
     ink.textAlign = 'center'
     ink.textBaseline = 'middle'
     const seen = pois
@@ -270,7 +273,27 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     // 고른 표시를 먼저 그리고 그 자리를 비워, 이름이 테두리 밖에 놓이게 한다
     const spot = pickedSpot()
     const chosen = spot && toScreen(now, spot)
+    const me = toScreen(now, player)
+    taken.push({ ...me, width: 22, height: 22 })
+    // 왼쪽 위의 제목과 아래의 단추, 오른쪽의 북쪽과 축척에 이름이 깔리지 않게 한다
+    taken.push(
+      { x: 140, y: 58, width: 280, height: 116 },
+      { x: 130, y: height - 40, width: 260, height: 60 },
+      { x: width - 60, y: 50, width: 90, height: 90 },
+      { x: width - 85, y: height - 34, width: 150, height: 44 },
+    )
+    for (const { id, x, z } of NPCS) {
+      if (VILLAGERS.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
+      taken.push({ ...toScreen(now, { x, z }), width: 16, height: 18 })
+    }
+    // 굴과 할 일과 표식의 자리도 이름보다 먼저 비운다
+    for (const gate of gates) taken.push({ ...gateSpot(gate), width: 24, height: 24 })
+    if (street) taken.push({ ...gateSpot(street), width: 26, height: 26 })
+    for (const each of [...marks, ...(goal ? [goal.at] : [])]) {
+      taken.push({ ...toScreen(now, each), width: 18, height: 18 })
+    }
     if (chosen) {
+      drawTrack(ink, me, chosen)
       drawChosen(ink, chosen.x, chosen.y)
       taken.push({ ...chosen, width: CHOSEN, height: CHOSEN })
     }
@@ -303,25 +326,38 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
         { x: x + 18 + half, y },
       ])
     }
-    for (const { poi, at } of seen) {
+    for (const { poi, at } of seen) drawPoi(ink, lookOf(poi), at.x, at.y, 20)
+    // 갈 수 있는 종과 보스의 터가 먼저 자리를 잡고 크게 적힌다. 나머지는 한 단 가라앉는다
+    const isMain = ({ kind }: PoiDef) => MAIN_KINDS.includes(kind)
+    const inOrder = [...seen].sort((a, b) => Number(isMain(b.poi)) - Number(isMain(a.poi)))
+    for (const { poi, at } of inOrder) {
       const { x, y } = at
-      drawPoi(ink, lookOf(poi), x, y, 20)
+      const main = isMain(poi)
       const isChosen = chosen && Math.hypot(chosen.x - x, chosen.y - y) < CHOSEN / 2
       const away = isChosen ? 31 : poi.kind === 'greatBell' ? 30 : 24
       if (!named) continue
-      label(placeName(poi.id), '14px "Gowun Batang", serif', 16, '#ebe2cf', (half) => [
-        { x, y: y + away },
-        { x, y: y - away },
-        { x: x + away - 8 + half, y },
-        { x: x - away + 8 - half, y },
-      ])
+      const font = `${main ? 17 : 14}px "Gowun Batang", serif`
+      label(placeName(poi.id), font, main ? 19 : 16, main ? '#f3ead6' : '#c6baa3', (half) => {
+        const aside = away - 8 + half
+        return [
+          { x, y: y + away },
+          { x, y: y - away },
+          { x: x + aside, y },
+          { x: x - aside, y },
+          ...[1, -1].flatMap((side) => [
+            { x: x + side * (aside - 6), y: y + away - 6 },
+            { x: x + side * (aside - 6), y: y - away + 6 },
+          ]),
+          { x, y: y + away + 17 },
+          { x, y: y - away - 17 },
+        ]
+      })
     }
     for (const gate of DELVE_GATES) {
       if (!painter.isShown(gate)) continue
       const { x, y } = gateSpot(gate)
       if (!inside({ x, y })) continue
       drawGate(ink, gatesOpen, x, y, named ? 21 : 17)
-      taken.push({ x, y, width: 24, height: 24 })
       if (now.scale > GATE_NAMES_FROM) continue
       label(say(gate.id), '14px "Gowun Batang", serif', 16, '#dba27a', (half) => [
         { x, y: y + 24 },
@@ -334,7 +370,6 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       const { x, y } = gateSpot(street)
       if (inside({ x, y })) {
         drawGate(ink, true, x, y, named ? 23 : 18)
-        taken.push({ x, y, width: 26, height: 26 })
         label(
           placeName('region.sunkenStreet'),
           '14px "Gowun Batang", serif',
@@ -344,6 +379,9 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
             { x, y: y + 25 },
             { x, y: y - 25 },
             { x: x + 18 + half, y },
+            { x: x - 18 - half, y },
+            { x, y: y + 42 },
+            { x, y: y - 42 },
           ],
         )
       }
@@ -358,9 +396,11 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     }
     for (const id of land.visited) {
       const { x, y } = toScreen(now, REGION_SPOTS[id])
-      const color = 'rgb(230 225 214 / 62%)'
-      label(placeName(id), '22px "Song Myung", serif', 26, color, () =>
-        [0, -32, 32, -64, 64, -96].map((up) => ({ x, y: y + up })),
+      const color = 'rgb(205 183 138 / 78%)'
+      label(placeName(id), '27px "Song Myung", serif', 30, color, () =>
+        [0, -110, 110].flatMap((side) =>
+          [0, -32, 32, -64, 64, -96].map((up) => ({ x: x + side, y: y + up })),
+        ),
       )
     }
     for (const { id, x, z } of NPCS) {
@@ -376,11 +416,12 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       const at = toScreen(now, goal.at)
       drawGoal(ink, at.x, at.y, 22)
     }
-    const me = toScreen(now, player)
-    drawArrow(ink, me.x, me.y, 14, facingOnMap(player.facing))
+    drawSight(ink, me.x, me.y, 52, facingOnMap(player.facing))
+    drawArrow(ink, me.x, me.y, 19, facingOnMap(player.facing))
+    drawBearings(ink, now, sayMap('map.north'))
 
     if (aiming) {
-      const [x, y] = [WIDTH / 2, HEIGHT / 2]
+      const [x, y] = [width / 2, height / 2]
       ink.beginPath()
       for (const [dx, dy] of [
         [1, 0],
@@ -481,9 +522,13 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
         >
           <canvas ref={canvas} />
         </button>
-        <p class="map-summary">
-          {sayMap('map.summary', run.bells.length, total, run.wedgesDriven)}
-        </p>
+        <div class="map-head">
+          <small>{sayMap('map.here')}</small>
+          <h3>{placeName(regionAt(player) ?? 'region.pondVillage')}</h3>
+          <p class="map-summary">
+            {sayMap('map.summary', run.bells.length, total, run.wedgesDriven)}
+          </p>
+        </div>
         <div class="map-tools">
           <button
             type="button"
@@ -502,7 +547,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
             −
           </button>
           <button type="button" onClick={() => goTo(player)}>
-            {sayMap('map.toMe')}
+            {sayMap('map.toMe')} <kbd>C</kbd>
           </button>
         </div>
       </div>
@@ -619,7 +664,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
               <h3>{sayMap('map.bells')}</h3>
               {bells.length === 0 && <p class="dim">{sayMap('map.noBells')}</p>}
               <div class="map-bells">
-                {bells.map(({ id, at }) => (
+                {bells.map(({ id, at, region }) => (
                   <button
                     type="button"
                     class="map-line"
@@ -629,7 +674,9 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
                       pick({ is: 'poi', id })
                     }}
                   >
+                    <MapGlyph id="sideBell" filled />
                     <span>{placeName(id)}</span>
+                    <small>{placeName(region)}</small>
                     <span class="dim">{Math.round(wayBetween(player, at).far)} m</span>
                   </button>
                 ))}
@@ -675,8 +722,8 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
 function pointOn(target: HTMLElement, event: MouseEvent): [number, number] {
   const box = target.getBoundingClientRect()
   return [
-    ((event.clientX - box.left) / box.width) * WIDTH,
-    ((event.clientY - box.top) / box.height) * HEIGHT,
+    ((event.clientX - box.left) / box.width) * target.offsetWidth,
+    ((event.clientY - box.top) / box.height) * target.offsetHeight,
   ]
 }
 
@@ -704,6 +751,31 @@ const VILLAGERS = NPCS.filter(({ id }) => id !== 'npc.guide')
 const FOLK_GAP = 17
 /** 고른 표시의 한 변(px) */
 const CHOSEN = 38
+/** 이름을 크게 적는 곳 */
+const MAIN_KINDS: readonly PoiKind[] = ['sideBell', 'foremanYard', 'greatBell']
+type Spot = { x: number; y: number }
+/** 나에게서 고른 곳까지의 곧은 점선. 길이 아니라 방향과 거리를 보인다 */
+function drawTrack(ink: CanvasRenderingContext2D, from: Spot, to: Spot): void {
+  const far = Math.hypot(to.x - from.x, to.y - from.y)
+  const [head, tail] = [16, CHOSEN / 2 + 4]
+  if (far < head + tail) return
+  const at = (px: number) =>
+    [from.x + ((to.x - from.x) * px) / far, from.y + ((to.y - from.y) * px) / far] as const
+  ink.save()
+  ink.setLineDash([7, 6])
+  ink.beginPath()
+  ink.moveTo(...at(head))
+  ink.lineTo(...at(far - tail))
+  for (const [width, color] of [
+    [5, 'rgb(11 10 9 / 80%)'],
+    [2, '#c3cad0'],
+  ] as const) {
+    ink.lineWidth = width
+    ink.strokeStyle = color
+    ink.stroke()
+  }
+  ink.restore()
+}
 /** 고른 것의 네 귀만 긋는다. 변을 비워 둘레의 길과 이름을 가리지 않는다 */
 function drawChosen(ink: CanvasRenderingContext2D, x: number, y: number): void {
   const half = CHOSEN / 2

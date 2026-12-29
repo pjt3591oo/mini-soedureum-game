@@ -2,7 +2,6 @@
 // 이야기만 하는 사람은 작은 판 하나, 상점은 초상 · 진열 · 상세의 세 판이다.
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { GEAR_SLOT_IDS } from '../data/gearExtra.ts'
 import { NPCS } from '../data/village.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { GearSlotId, GoodId, UsableGoodId } from '../shared/growthIds.ts'
@@ -20,6 +19,7 @@ import { GearGlyph, LockGlyph, ScrapGlyph } from './pondIcons.tsx'
 import './pondScreens.css'
 import { say } from './pondStrings.ko.ts'
 import type { KeyLabels } from './text.tsx'
+import { HEAD_TO_FOOT } from './tidy/bodySpots.ts'
 import { Card } from './tidy/card.tsx'
 import { Compare } from './tidy/gearTab.tsx'
 import { CardHead, ItemCard } from './tidy/itemCard.tsx'
@@ -541,7 +541,7 @@ function Grocer({ run, trade, send }: ShopProps) {
 
 function Peddler(props: ShopProps) {
   const { run, trade, send } = props
-  const [slot, look] = useState<GearSlotId>(GEAR_SLOT_IDS[0])
+  const [slot, look] = useState<GearSlotId>(HEAD_TO_FOOT[0])
   const [got, open] = useState<ItemView | null>(null)
   /** 사기 전의 가방. 새로 찬 칸이 풀어 본 것이다 */
   const before = useRef<readonly (ItemView | null)[] | null>(null)
@@ -565,7 +565,7 @@ function Peddler(props: ShopProps) {
       <section class="pane wares">
         <h3>{say('shop.peddler')}</h3>
         <div class="slot-wares">
-          {GEAR_SLOT_IDS.map((id) => (
+          {HEAD_TO_FOOT.map((id) => (
             <Ware
               key={id}
               looked={id === slot}

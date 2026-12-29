@@ -6,3 +6,4 @@ artifacts/
 *.tsbuildinfo
 .DS_Store
 docs/_wip/
+public/skins/

@@ -101,11 +101,13 @@ const nailed = new WeakMap<Visual, Visual[]>()
 export function nailsOf(base: Visual, stacks: number): Visual {
   const count = Math.min(Math.max(stacks, 1), NAILS.length)
   const big = Math.max(base.height / 1.8, 1)
-  const front = FRONTS[base.parts.find(({ bone }) => bone === 'chest')?.shape ?? '']
+  const front =
+    FRONTS[(base.skin?.base ?? base).parts.find(({ bone }) => bone === 'chest')?.shape ?? '']
   const known = nailed.get(base) ?? []
   nailed.set(base, known)
   known[count] ??= {
     ...base,
+    skin: undefined,
     parts: NAILS.slice(0, count).map((each, i) => {
       const [x, y, z] = (each.at ?? [0, 0, 0]).map((v) => v * big)
       const scale = NAIL_SIZE * Math.min(big, 1.5)

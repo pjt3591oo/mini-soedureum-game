@@ -1,5 +1,5 @@
 // 상태 하나의 그림(spec/growth.md의 7.4절). 계기와 능력치 탭이 함께 쓴다.
-// 해로운 것은 아래로 뾰족한 판, 이로운 것은 네모 판이다. 남은 시간은 아래에서 위로 빈다. 깜박이지 않는다.
+// 해로운 것은 아래로 뾰족한 판, 이로운 것은 둥근 판이다. 남은 시간은 아래에서 위로 빈다. 깜박이지 않는다.
 
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { EffectId } from '../shared/growthIds.ts'

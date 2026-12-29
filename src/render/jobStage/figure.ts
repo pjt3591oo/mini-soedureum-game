@@ -12,6 +12,10 @@ import { PALETTE, writePart } from '../actors/partPool.ts'
 import { chainPose, FULL_CHAINS, swungChain } from '../actors/rigs/chainer.ts'
 import { bodyOf, JOB_CLOTH, type RigPart, type Visual } from '../actors/rigs.ts'
 import { BONE_STRIDE, BONES, type Pose, solveSkeleton } from '../actors/skeleton.ts'
+import { ROW_FLOATS, ROW_TEXELS, writeSkin } from '../actors/skins/fit.ts'
+import { SKIN_BONES } from '../actors/skins/skinList.ts'
+import type { SkinModel } from '../actors/skins/skinStore.ts'
+import { createWardrobe } from '../actors/skins/wardrobe.ts'
 import { type Cloth, copyCloth, createSkirt } from '../actors/skirt.ts'
 import { TINT_RANGE } from '../build/partBuilder.ts'
 import { buildPartMesh, isHotShape } from '../build/partMesh.ts'
@@ -130,17 +134,42 @@ export interface Figure {
   dispose(): void
 }
 
-/** `materialOf`는 파트의 행렬을 든 재질을 만든다. 몸과 사슬이 따로 하나씩 쓴다 */
-export function createFigure(job: JobId, materialOf: (rows: Rows) => ShaderMaterial): Figure {
-  const visual: Visual = bodyOf(job, STAGE_HEAD)
+const skinRow = new Float32Array(ROW_FLOATS)
+/** 모형의 뼈 행렬을 유니폼에 옮긴다. 뼈마다 행 셋이라 파트와 같은 배열을 쓴다 */
+function writeBones(rows: Rows): void {
+  for (let i = 0; i < SKIN_BONES.length; i++) {
+    for (let r = 0; r < 3; r++) rows[i * 3 + r].fromArray(skinRow, (i * ROW_TEXELS + r) * 4)
+  }
+}
+function skinMesh({ near }: SkinModel, material: ShaderMaterial) {
+  const geometry = new BufferGeometry()
+  for (const [name, each] of Object.entries(near.attributes)) {
+    // 무대가 닫히면 버퍼를 지운다. 게임의 몸이 쓰는 것과 나눠 갖지 않는다
+    geometry.setAttribute(name, each.clone())
+  }
+  geometry.setIndex(near.index.clone())
+  return new Mesh(geometry, material)
+}
+
+/** `materialOf`는 파트의 행렬을 든 재질을 만든다. 몸, 모형, 사슬이 따로 하나씩 쓴다 */
+export function createFigure(
+  job: JobId,
+  worn: SkinModel | null,
+  materialOf: (rows: Rows, worn: SkinModel | null) => ShaderMaterial,
+): Figure {
+  const wardrobe = createWardrobe()
+  if (worn) wardrobe.open([[worn.id, worn.header]])
+  const visual: Visual = wardrobe.player(bodyOf(job, STAGE_HEAD), job)
   const hot = visual.parts.findIndex(({ shape }) => isHotShape(shape))
   const bodyRows = partRows()
-  const made = [new Mesh(mergeParts(visual.parts, job), materialOf(bodyRows))]
+  const made = [new Mesh(mergeParts(visual.parts, job), materialOf(bodyRows, null))]
   // 추는 넓적추 한 벌(FULL_CHAINS의 첫째)이다. 마디가 남으면 접어 감춘다
   const chain = job === 'job.chain' ? FULL_CHAINS[0].parts : null
   const chainRows = chain && partRows()
   const cloth = clothOf(visual, made[0].geometry)
-  if (chain && chainRows) made.push(new Mesh(mergeParts(chain, job), materialOf(chainRows)))
+  if (chain && chainRows) made.push(new Mesh(mergeParts(chain, job), materialOf(chainRows, null)))
+  const skinRows = worn && partRows()
+  if (worn && skinRows) made.push(skinMesh(worn, materialOf(skinRows, worn)))
   for (const mesh of made) mesh.frustumCulled = false
   return {
     meshes: made,
@@ -148,6 +177,10 @@ export function createFigure(job: JobId, materialOf: (rows: Rows) => ShaderMater
       solveSkeleton(visual.frame, pose, bones)
       writeRows(bodyRows, visual.parts, bones, x, z, facing)
       cloth()
+      if (visual.skin && skinRows) {
+        writeSkin(visual.skin, bones, x, 0, z, facing, 1, skinRow, 0)
+        writeBones(skinRows)
+      }
       let rows = bodyRows
       let at = hot
       let ahead = 0.1

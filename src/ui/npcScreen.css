@@ -37,9 +37,6 @@
   flex: none;
   width: 100%;
   margin: 0;
-  border: 8px solid transparent;
-  border-image: var(--frame-slot) var(--cut-slot) / 12px / 0 stretch;
-  background: var(--pit) padding-box;
   aspect-ratio: 1;
 }
 
@@ -51,6 +48,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  mask-image: radial-gradient(ellipse 56% 58% at 50% 46%, #000 58%, transparent 96%);
   object-fit: cover;
 }
 
@@ -62,8 +60,9 @@
   display: flex;
   align-items: baseline;
   padding: 34px 14px 8px;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--black) 88%, transparent) 62%);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--black) 80%, transparent) 62%);
   gap: 10px;
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
 }
 
 .tidy .portrait h2 {
@@ -126,13 +125,11 @@
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
-  border-radius: 4px;
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--ember-dark) 34%, transparent),
-    rgb(0 0 0 / 30%) 60%
+    color-mix(in srgb, var(--ember-dark) 40%, transparent),
+    transparent 80%
   );
-  box-shadow: var(--sunk);
 }
 
 .gift .art {
@@ -220,37 +217,37 @@
   justify-items: center;
   min-width: 0;
   padding: 6px 2px;
-  border: 1px solid rgb(255 255 255 / 6%);
-  border-radius: 3px;
-  background: linear-gradient(rgb(0 0 0 / 34%), rgb(0 0 0 / 14%));
-  box-shadow: 0 2px 6px rgb(0 0 0 / 55%) inset;
+  border: 0;
+  background: none;
   gap: 3px;
   line-height: 1.25;
 }
 
 .tidy.npc .ware:hover {
-  background: rgb(255 255 255 / 6%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 11%), transparent);
 }
 
 .tidy.npc .ware.looked {
-  border-color: var(--ember);
-  background: linear-gradient(
-    color-mix(in srgb, var(--ember-dark) 45%, transparent),
-    color-mix(in srgb, var(--ember-pit) 40%, transparent)
-  );
-  box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 35%, transparent);
+  background: var(--picked-glow);
 }
 
-/* 고른 자리의 왼쪽 위에 물린 쐐기. 색을 못 가려도 보인다 */
 .ware.looked::before {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 11px;
-  height: 11px;
-  background: var(--ink-bright);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
+  right: 22%;
+  bottom: 0;
+  left: 22%;
+  height: 8px;
+  background: var(--picked-line);
   content: "";
+}
+
+.tidy .ware:focus-visible {
+  outline: 0;
+}
+
+.ware:focus-visible .cell > .glyph:first-child {
+  filter: drop-shadow(0 0 1px var(--ink-bright)) drop-shadow(0 0 1px var(--ember-ink))
+    drop-shadow(0 0 3px var(--ember-lit));
 }
 
 .ware b {
@@ -267,8 +264,8 @@
   opacity: 0.62;
 }
 
-.ware.sold {
-  border-style: dashed;
+.ware.sold .cell {
+  filter: grayscale(1);
 }
 
 .gear-wares {
@@ -312,7 +309,11 @@
 
 /* 풀기 전의 꾸러미. 윤곽만 비치고 가로세로로 끈을 맸다 */
 .slot-wares .bundle {
-  --floor: linear-gradient(150deg, var(--bronze-low), var(--bronze-deep) 80%);
+  --rest: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--bronze-low) 75%, transparent),
+    transparent
+  );
 }
 
 .bundle .art {
@@ -326,6 +327,7 @@
     linear-gradient(90deg, transparent 47%, var(--bronze-lit) 47% 53%, transparent 53%),
     linear-gradient(transparent 47%, var(--bronze-lit) 47% 53%, transparent 53%);
   content: "";
+  mask-image: radial-gradient(closest-side, #000 60%, transparent 90%);
   opacity: 0.55;
 }
 
@@ -489,24 +491,22 @@
 }
 
 .tidy .sell-cell.looked {
-  border-color: color-mix(in srgb, var(--ember-ink) 75%, transparent);
-  background: rgb(255 255 255 / 7%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 12%), transparent);
 }
 
-/* 팔기로 고른 것은 달군 테와 쐐기를 단다 */
+/* 팔기로 고른 것은 뒤가 달아오르고 밑줄에 쐐기가 선다 */
 .sell-cell[aria-pressed="true"] .cell {
-  border-image: var(--frame-chosen) var(--cut-slot) / 7px / 0 stretch;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 60%, transparent);
+  background: var(--picked-glow), var(--rest);
 }
 
 .sell-cell[aria-pressed="true"] .cell::before {
   position: absolute;
   z-index: 1;
-  top: 0;
-  left: 0;
-  border: 7px solid transparent;
-  border-top-color: var(--ink-bright);
-  border-left-color: var(--ink-bright);
+  right: 10%;
+  bottom: -3px;
+  left: 10%;
+  height: 8px;
+  background: var(--picked-line);
   content: "";
 }
 

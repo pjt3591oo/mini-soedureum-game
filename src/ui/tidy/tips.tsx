@@ -19,8 +19,6 @@ import { PassiveCard, SkillCard } from './skillsTab.tsx'
 import { goodLimit, partsOf, signed, sourceText, statText, wornAt } from './tidyModel.ts'
 
 const WAIT_MS = 200
-/** 틀 안의 좌표(CSS px) */
-const FRAME = { width: 1200, height: 648 }
 const WIDTH = 300
 const GAP = 10
 
@@ -60,7 +58,7 @@ export function TipLayer({ root, ...props }: TidyProps & { root: RefObject<HTMLE
         if (!tip || !next.isConnected || (isCell(next) && isPicked(next))) return
         const all = frame.getBoundingClientRect()
         const at = next.getBoundingClientRect()
-        const scale = all.width / FRAME.width || 1
+        const scale = all.width / frame.offsetWidth || 1
         show({
           tip,
           left: (at.left - all.left) / scale,
@@ -94,10 +92,11 @@ export function TipLayer({ root, ...props }: TidyProps & { root: RefObject<HTMLE
   // 오른쪽에 자리가 없으면 왼쪽에, 아래가 모자라면 위로 올려 놓는다
   useLayoutEffect(() => {
     const target = box.current
-    if (!target || !shown) return
-    const isRight = shown.right + GAP + WIDTH <= FRAME.width
+    const frame = root.current
+    if (!target || !shown || !frame) return
+    const isRight = shown.right + GAP + WIDTH <= frame.offsetWidth
     target.style.left = `${isRight ? shown.right + GAP : Math.max(shown.left - GAP - WIDTH, 0)}px`
-    const lowest = FRAME.height - target.offsetHeight
+    const lowest = frame.offsetHeight - target.offsetHeight
     target.style.top = `${Math.max(Math.min(shown.top, lowest), 0)}px`
   })
   return (

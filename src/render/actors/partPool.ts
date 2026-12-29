@@ -35,11 +35,18 @@ import {
   visualsOf,
 } from './rigs.ts'
 import { BONE_INDEX, BONE_STRIDE, BONES, type Pose, solveSkeleton } from './skeleton.ts'
+import { ROW_FLOATS, writeSkin } from './skins/fit.ts'
+import type { SkinId } from './skins/skinList.ts'
+import { paintOf, skinRoom } from './skins/skinPaint.ts'
+import { createSkinRows } from './skins/skinRows.ts'
+import type { SkinModel } from './skins/skinStore.ts'
 import { type Cloth, copyCloth, createSkirt, type Skirt, type SkirtSpec } from './skirt.ts'
 
 const MAX_ENEMIES = 248
 /** 외곽선이나 실루엣을 함께 두를 수 있는 개체 수 */
 const MAX_OVERLAID = 64
+/** 모형을 입은 몸이 한 화면에 설 수 있는 수 */
+const SKIN_ROWS = MAX_ENEMIES + 16
 
 export const PALETTE: PartPalette = {
   shell: ALBEDO.shellUpper,
@@ -106,6 +113,8 @@ export interface PartPool {
   readonly bases: Readonly<Record<ShapeId, ShapeBase>>
   /** 마지막으로 놓은 개체의 뼈(몸의 좌표) */
   readonly bones: Float32Array
+  /** 받은 모형을 그릴 층을 만든다. 셰이더는 부르는 쪽이 미리 엮는다 */
+  addSkins(models: readonly SkinModel[]): void
   begin(): void
   add(
     visual: Visual,
@@ -205,8 +214,10 @@ export function createPartPool(
     order: number,
     look: string,
     part: number,
+    index: BufferAttribute | null = null,
   ): Layer => {
     const geometry = new BufferGeometry()
+    geometry.setIndex(index)
     for (const [name, attribute] of Object.entries(base)) geometry.setAttribute(name, attribute)
     const add = (name: string, attribute: InstancedBufferAttribute) => {
       attribute.setUsage(DynamicDrawUsage)
@@ -316,6 +327,11 @@ export function createPartPool(
     Object.values(each).filter((layer) => layer !== null),
   )
 
+  /** 화면의 모형마다 한 줄 */
+  const rows = createSkinRows(SKIN_ROWS)
+  let row = 0
+  const skins = new Map<SkinId, Record<'body' | 'far' | 'silhouette' | 'outline' | 'veil', Layer>>()
+  const plainBones = new Float32Array(BONES.length * BONE_STRIDE)
   const bones = new Float32Array(BONES.length * BONE_STRIDE)
   const world = new Float32Array(16)
   const skirts = new Map<SkirtSpec, Skirt>()
@@ -354,15 +370,72 @@ export function createPartPool(
     foot.array[at] = y
   }
 
+  const addSkin = (
+    visual: Visual,
+    pose: Pose,
+    x: number,
+    y: number,
+    z: number,
+    facing: number,
+    look: ActorLook,
+  ) => {
+    const { skin } = visual
+    const own = skin && skins.get(skin.id)
+    if (!skin || !own || row >= rows.count) return
+    let from = bones
+    if (skin.plain) {
+      solveSkeleton(skin.plain, pose, plainBones)
+      from = plainBones
+    }
+    writeSkin(skin, from, x, y, z, facing, look.size, rows.data, row * ROW_FLOATS)
+    world.fill(0)
+    world[12] = row
+    world[15] = 1
+    row += 1
+    put(look.far ? own.far : own.body, look, y, skin.tint, 0, false)
+    if (look.silhouette) put(own.silhouette, look, y, look.silhouette, 0.4, true)
+    if (look.veil) put(own.veil, look, y, look.veil, 1, true)
+    if (look.outlinePx > 0) put(own.outline, look, y, outlineColor, look.outlinePx, true)
+  }
+
   return {
     materials,
     bases,
     bones,
+    addSkins(models) {
+      const { silhouette, outline, veil } = materials.skinOverlays(rows.texture)
+      for (const model of models) {
+        const { near, far } = model
+        const count = skinRoom(model.id, MAX_ENEMIES)
+        const some = Math.min(count, MAX_OVERLAID)
+        const body = materials.skin(paintOf(model), rows.texture)
+        const layer = (
+          { attributes, index }: typeof near,
+          material: ShaderMaterial,
+          room: number,
+          order: number,
+          look: string,
+        ) => createLayer({ ...attributes }, material, room, order, look, 1, index)
+        const made = {
+          body: layer(near, body, count, 8, 'actor'),
+          far: layer(far, body, count, 8, 'actor'),
+          silhouette: layer(far, silhouette, some, 6, 'overlay'),
+          outline: layer(far, outline, some, 7, 'overlay'),
+          veil: layer(far, veil, 1, 8.5, 'overlay'),
+        }
+        contour.addSkin(made.body.mesh, rows.texture)
+        contour.addSkin(made.far.mesh, rows.texture)
+        skins.set(model.id, made)
+        layers.push(...Object.values(made))
+      }
+    },
     begin() {
+      row = 0
       for (const { mesh } of layers) mesh.count = 0
     },
     add(visual, pose, x, y, z, facing, look, without = null) {
       solveSkeleton(visual.frame, pose, bones)
+      if (visual.skin) addSkin(visual, pose, x, y, z, facing, look)
       const skirt = hang(visual)
       for (const part of visual.parts) {
         if (part.shape === without) continue
@@ -400,6 +473,7 @@ export function createPartPool(
       }
     },
     finish() {
+      if (row > 0) rows.texture.needsUpdate = true
       for (const { mesh, color, state, baked, foot } of layers) {
         mesh.visible = mesh.count > 0
         if (!mesh.visible) continue
@@ -412,6 +486,7 @@ export function createPartPool(
     },
     dispose() {
       materials.dispose()
+      rows.texture.dispose()
       for (const { mesh } of layers) {
         mesh.geometry.dispose()
         mesh.dispose()

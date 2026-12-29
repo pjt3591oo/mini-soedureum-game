@@ -5,6 +5,7 @@ import { ENEMIES } from '../data/enemies.ts'
 import type { ItemTier } from '../data/items.ts'
 import type { Shape, Vec2 } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
+import { noteCamera } from './cameraNow.ts'
 import { type GearItem, itemName, type LookTier, lookOf } from './gear.ts'
 import { spotOf } from './hudDetail.tsx'
 import { say } from './pondStrings.ko.ts'
@@ -165,6 +166,7 @@ export function createLootTags() {
   return {
     /** 프레임마다 부른다. `focus`는 카메라가 보는 땅이다 */
     update(view: SimView, camera: Camera) {
+      noteCamera(camera.focus, camera.distance)
       const tags = lootTagsOf(view, camera)
       // 1px보다 잘게 바뀐 것은 다시 그리지 않는다
       const text = tags

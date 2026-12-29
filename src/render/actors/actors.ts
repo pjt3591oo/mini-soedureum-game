@@ -45,6 +45,8 @@ import {
   visualIn,
 } from './rigs.ts'
 import { BONE_INDEX, BONE_STRIDE } from './skeleton.ts'
+import type { SkinModel } from './skins/skinStore.ts'
+import { createWardrobe } from './skins/wardrobe.ts'
 import { createThrown } from './thrown.ts'
 
 export const PLAYER_HEIGHT = 1.8
@@ -188,6 +190,9 @@ export interface Actors {
   addThrown(view: Pick<SimView, 'hazards' | 'projectiles' | 'time'>, t: number): void
   /** 마을 사람. 자세와 빛은 folk.ts가 정한다 */
   addFolk(body: FolkBody, y: number): void
+  /** 받은 모형을 그릴 층을 만든다. 셰이더를 엮은 뒤 `wearSkins`를 불러야 몸이 입는다 */
+  addSkins(models: readonly SkinModel[]): void
+  wearSkins(models: readonly SkinModel[]): void
   /** 맞은 적의 상체가 때린 쪽으로 꺾인다 */
   flinch(target: EntityRef, dirX: number, dirZ: number, strength: number): void
   /**
@@ -318,6 +323,7 @@ export function createActors(
   let readable = firstReadable
   const pool = createPartPool(scene, shared, ACCENT, readable, contour)
   const corpses = createCorpses(scene, shared, pool.bases)
+  const wardrobe = createWardrobe()
   const look: ActorLook = {
     entity: 0,
     upper: ALBEDO.playerCloth,
@@ -621,7 +627,7 @@ export function createActors(
       }
       lastNow = now
       const state = isFreed ? 'freed' : view.wedgeInHand ? 'carrying' : 'plain'
-      const visual = wear(bodyOf(job, view.head, state))
+      const visual = wardrobe.player(wear(bodyOf(job, view.head, state)), job)
       playerBody.visual = visual
       player.act.head = view.head
       player.update(visual, view, tick, now, x, z, shownFacing, fresh)
@@ -706,11 +712,13 @@ export function createActors(
         slot.region = isRegional(view.id) ? (delveRegion ?? regionAt(x, z)) : null
         slot.body.id = view.id
         slot.lampOut = view.lamp === 'broken'
-        slot.body.visual = eliteVisual(
-          visualIn(view.id, slot.region, lookOf(index, view.gen)),
+        const variant = lookOf(index, view.gen)
+        const bare = eliteVisual(
+          visualIn(view.id, slot.region, variant),
           ...([view.id, view.elite, view.elite2] as const),
           view.bounty !== undefined,
         )
+        slot.body.visual = wardrobe.foe(bare, view.id, variant, slot.region)
       }
       if (slot.region) {
         look.upper = SHAMBLER_REGIONS[slot.region].shell
@@ -868,7 +876,7 @@ export function createActors(
       look.outlinePx = 0
       look.plates = 0
       look.size = folk.size
-      pool.add(folk.visual, pose, def.x, y, def.z, facing, look)
+      pool.add(wardrobe.folk(folk.visual, def.id), pose, def.x, y, def.z, facing, look)
     },
     flinch(target, dirX, dirZ, strength) {
       const slot = seen(target)
@@ -906,6 +914,13 @@ export function createActors(
     hurt(tick, strength) {
       pain.tick = tick
       pain.strength = strength
+    },
+    addSkins(models) {
+      pool.addSkins(models)
+      corpses.addSkins(models)
+    },
+    wearSkins(models) {
+      wardrobe.open(models.map(({ id, header }) => [id, header]))
     },
     ghost: (tick) => corpses.ghost(playerBody, tick),
     finish(now) {

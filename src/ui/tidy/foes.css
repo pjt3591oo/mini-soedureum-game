@@ -41,23 +41,20 @@
 }
 
 .foe-list span {
+  position: relative;
   display: grid;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--black);
   aspect-ratio: 1;
 }
 
-.foe-list .met {
-  box-shadow:
-    0 0 0 1px var(--black),
-    0 0 0 2px var(--bronze-low);
-}
-
-.foe-list .met.boss-foe {
-  box-shadow:
-    0 0 0 1px var(--black),
-    0 0 0 2px var(--bronze-lit);
+/* 만난 도편수는 밑에 금빛 줄이 선다 */
+.foe-list .met.boss-foe::after {
+  position: absolute;
+  right: 18%;
+  bottom: 0;
+  left: 18%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gilt) 30% 70%, transparent);
+  content: "";
 }
 
 .tidy .foe-tip h3 {
@@ -74,11 +71,9 @@
 
 .foe-tip > .art {
   display: block;
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 8px;
-  border: 5px solid transparent;
-  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 4px;
 }
 
 .foe-list .art {

@@ -22,6 +22,14 @@ flat in vec4 vState;
 in vec3 vLocal;
 in vec3 vLocalNormal;
 in float vAbove;
+#ifdef SKIN
+centroid in vec2 vUv;
+in vec4 vCoat;
+uniform sampler2D tSkin;
+uniform sampler2D tDetail;
+// 칠의 밝기, 밝은 주황이 스스로 타는 세기
+uniform vec4 uSkin;
+#endif
 #ifdef SHATTER
 flat in float vAge;
 flat in float vSince;
@@ -155,16 +163,26 @@ vec3 contourLight(vec3 color, vec3 n, vec3 moon, vec3 sky, vec3 bell, float f, v
   return color + line * base * (4.0 * cold * moonHue + 3.4 * warm * fireHue);
 }
 
+
 void main() {
 #ifdef SHATTER
   // 마지막 18틱에 화소를 솎아 지운다
   if (hash01(ivec2(gl_FragCoord.xy), 911u) < smoothstep(0.625, 1.0, vAge)) discard;
   if (!gl_FrontFacing) {
+#ifdef SKIN
+    // 모형의 얇은 자락은 속면이 겉으로 비친다. 갈라진 뒤에만 속이 보인다
+    if (vSince <= 0.0) discard;
+#endif
     // 깨진 속. 아직 붉게 달아 있다가 검게 식는다
     float vein = smoothstep(0.42, 0.85, valueNoise(vLocal.xy * 17.0 + vLocal.z * 11.0, 31u));
     // 섬광 시계가 허락하지 않은 처치는 속이 어둡게만 탄다
     float ember = exp(-vSince * SHATTER_COOL) * (0.1 + 0.9 * vein) * mix(0.4, 1.0, vState.z);
-    vec3 cold = vAlbedo.rgb * (0.10 * dot(vBaked.xyz, vec3(1.0)) + 0.05);
+#ifdef SKIN
+    vec3 inner = vec3(0.12, 0.11, 0.1);
+#else
+    vec3 inner = vAlbedo.rgb;
+#endif
+    vec3 cold = inner * (0.10 * dot(vBaked.xyz, vec3(1.0)) + 0.05);
     // 터지는 순간에는 속이 황열로 비쳤다가 적열로 내려앉는다
     float burst = SHATTER_COOL > 2.5 ? exp(-vSince * 11.0) : 0.0;
     outColor = vec4(cold + mix(uCrack, uScale[1], 0.7 * burst) * (1.7 + 1.2 * burst) * ember, 1.0);
@@ -181,13 +199,46 @@ void main() {
   vec3 toBell = normalize(uBellPos.xyz - vWorld);
 
   // 거칠기가 천(0.8~)과 쇠(~0.62)를 가른다
-  float rough = vAlbedo.a;
-  float metal = 1.0 - smoothstep(0.64, 0.76, rough);
+  vec4 paint = vAlbedo;
+  float torn = vGlow;
   vec4 grain = castGrain();
+  vec3 own = vec3(0.0);
+#ifdef SKIN
+  paint.rgb = texture(tSkin, vUv).rgb;
+  vec3 detail = texture(tDetail, vUv).xyz;
+  n = bumped(n, detail.xy * 2.0 - 1.0, vWorld, vUv);
+  float steel = 1.0 - smoothstep(0.44, 0.52, detail.z);
+  // 용암과 등불. 밝고 붉은 칠만 스스로 탄다
+  own = paint.rgb * uSkin.y * smoothstep(0.12, 0.45, paint.r - 1.6 * paint.b) * smoothstep(0.2, 0.55, paint.r);
+  paint.rgb *= uSkin.x * vAlbedo.rgb;
+  float level = dot(paint.rgb, LUMA);
+  paint.rgb = mix(paint.rgb, vCoat.rgb * (0.35 + 5.0 * level), vCoat.a);
+  steel = max(steel, vCoat.a * 0.9);
+  paint.a = mix(0.72 + 0.28 * clamp((detail.z - 0.55) / 0.45, 0.0, 1.0), 0.5 + 0.12 * clamp(detail.z / 0.4, 0.0, 1.0), steel);
+  // 다친 금. 결의 골을 따라 가늘게 열린다
+  // 금이 화소보다 가늘면 옅어질 뿐 번지지 않는다
+  float vein = abs(grain.a + 0.35 * grain.b);
+  float open_ = max(vState.x, vBaked.w > 0.5 ? 0.85 : 0.0);
+  float width = 0.012 + 0.035 * open_ * open_;
+  float soft = max(fwidth(vein), 0.01);
+  float line = (1.0 - smoothstep(width, width + soft, vein)) * min(width / soft, 1.0);
+  float patch_ = smoothstep(0.62 - 0.5 * open_, 0.95 - 0.35 * open_, 0.5 + 0.5 * grain.r);
+  torn = vState.w > 0.001 && vState.w < 0.61 && open_ > 0.02 ? line * patch_ : 0.0;
+#endif
+  float rough = paint.a;
+  float metal = 1.0 - smoothstep(0.64, 0.76, rough);
+#ifdef SKIN
+  metal *= 0.62;
+#endif
   // 주물의 겉은 거칠고, 산화한 껍질과 녹이 옅게 얼룩져 앉았다
   float scab = smoothstep(-0.05, 0.4, grain.a) * metal;
+#ifdef SKIN
+  // 얼룩과 녹은 칠에 이미 있다
+  scab = 0.0;
+  grain *= 0.25;
+#endif
   vec3 worn = vec3(max(1.0 + mix(0.35, 1.0, metal) * grain.b, 0.2)) * mix(vec3(1.0), vec3(0.6, 0.5, 0.42), scab);
-  vec3 albedo = vAlbedo.rgb * worn;
+  vec3 albedo = paint.rgb * worn;
   // 재 매질의 다리. 무릎 아래와 위를 본 면에만 재가 얼룩져 앉는다
   float dust = max(0.8 * (1.0 - smoothstep(0.2, 0.62, vAbove)), smoothstep(0.55, 0.95, n.y) * (1.0 - smoothstep(0.7, 1.0, vAbove)));
 #ifdef SHATTER
@@ -199,6 +250,9 @@ void main() {
   // 담금장이의 옷. 골은 어둡고, 그을음과 때가 얼룩지며, 아랫단과 겨드랑이가 검다
   float cloth = vState.w < 0.001 ? smoothstep(0.88, 0.915, vAlbedo.a) : 0.0;
   if (folk) cloth = 0.6 * smoothstep(0.88, 0.915, vAlbedo.a);
+#ifdef SKIN
+  cloth = 0.0;
+#endif
   if (cloth > 0.0) {
     vec2 fold = clothFold();
     float valley = smoothstep(-0.42, 0.12, fold.x + 0.5 * fold.y);
@@ -212,6 +266,9 @@ void main() {
   // 흐르다 식으며 접힌 주름. 골은 검고 등은 둥글다
   // 벼린 쇠(종메와 왼팔, 거칠기 0.42)에는 없다
   float unforged = smoothstep(0.43, 0.49, vAlbedo.a);
+#ifdef SKIN
+  unforged = 0.0;
+#endif
   float crease = abs(grain.a + 0.1 * grain.b);
   // 멀리서는 골이 화소보다 가늘어 자글거린다. 화소의 폭만큼 풀어 준다
   float fold = mix(1.0, smoothstep(0.0, 0.14 + 1.0 * fwidth(crease), crease + 0.3 * fwidth(crease)), metal * unforged);
@@ -240,8 +297,10 @@ void main() {
   light += pointLightOn(vWorld, n, 0.55);
 #ifndef HOT_TOOL
   // 성한 몸에는 균열이 없다. 다칠수록 결을 따라 번져 열린다
+#ifndef SKIN
   if (vGlow > 0.9 && vState.x < 0.35 + 0.35 * grain.a) discard;
-  albedo *= 1.0 - 0.5 * vGlow;
+#endif
+  albedo *= 1.0 - 0.5 * torn;
 #endif
   // 적의 쇠는 거친 겉이 받은 빛을 조금 흩는다. 빛이 온 쪽이 이것으로 읽힌다
   vec3 color = albedo * light * mix(1.0 - 0.9 * metal, 0.09 * grime * (0.4 + 0.6 * fold), slag * (1.0 - uReadable));
@@ -345,8 +404,9 @@ void main() {
   // 갈라진 틈의 불은 섬광 위에서도 보인다
   bool ready = vBaked.w > 0.5;
   float pulse = vState.y > 0.0 ? 1.0 : uBell.w;
-  if (folk) color += vGlow * 1.5 * uLampColor / max(dot(uLampColor, LUMA), 1e-4) * mix(0.45, 0.75, facing);
-  else color += vGlow * (ready ? uSignal * pulse : uCrack * vState.x);
+  color += own;
+  if (folk) color += torn * 1.5 * uLampColor / max(dot(uLampColor, LUMA), 1e-4) * mix(0.45, 0.75, facing);
+  else color += torn * (ready ? uSignal * pulse : uCrack * vState.x);
 #ifdef SHATTER
   // 방패는 네 쪽으로 갈라진다. 갈라진 가장자리가 1.5초에 걸쳐 식는다
   if (SHATTER_COOL < 2.5) {

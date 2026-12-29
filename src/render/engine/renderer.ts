@@ -19,6 +19,8 @@ import { createActors } from '../actors/actors.ts'
 import { createContourPass } from '../actors/contourPass.ts'
 import { createMoths } from '../actors/moths.ts'
 import { regionAt } from '../actors/regionLooks.ts'
+import type { SkinId } from '../actors/skins/skinList.ts'
+import { loadSkins, type SkinModel } from '../actors/skins/skinStore.ts'
 import { FAR, FOV_DEGREES, NEAR } from '../frame/camera.ts'
 import { createEndingStage } from '../frame/endingStage.ts'
 import { createFrame, type Frame } from '../frame/frame.ts'
@@ -87,6 +89,8 @@ const SLOW_LOOK = { saturation: 0.6, seconds: 0.06 }
 /** 굴을 지은 뒤 이만큼 그려 버퍼와 텍스처를 올릴 때까지 app이 덮은 채 기다린다 */
 const DELVE_SETTLE_FRAMES = 3
 /** 거리를 짓는 데 한 프레임에 쓰는 시간(ms) [가설]. 골짜기를 걷는 동안과, 다 지을 때까지 화면이 덮인 동안 */
+/** 모형을 기다리는 시간(ms). 느린 망에서는 먼저 시작하고 받는 대로 새로 나는 몸부터 입는다 */
+const SKIN_WAIT = 12000
 const STREET_WORK = { ahead: 2, covered: 24 }
 
 export function createRenderer(
@@ -320,7 +324,30 @@ export function createRenderer(
   }
   for (const { material } of litMeshes()) material.defines.POINTS = POINT_COUNT[settings.quality]
 
+  /** 입힐 수 있게 된 모형. 직업 고르기의 무대도 읽는다 */
+  const skins = new Map<SkinId, SkinModel>()
+  let isWarm = false
+  let isGone = false
+  const dressUp = async () => {
+    const models = await loadSkins()
+    if (isGone || models.length === 0) return
+    actors.addSkins(models)
+    for (const { material } of litMeshes()) material.defines.POINTS = POINT_COUNT[quality]
+    await Promise.all([gl.compileAsync(scene, camera), gl.compileAsync(contour.scene, camera)])
+    if (isGone) return
+    for (const model of models) {
+      gl.initTexture(model.color)
+      gl.initTexture(model.detail)
+      skins.set(model.id, model)
+    }
+    actors.wearSkins(models)
+    isWarm = false
+  }
+  // 하나도 못 입혀도 게임은 돌아간다
+  const dressed = dressUp().catch(() => {})
+
   const prepare = async () => {
+    await Promise.race([dressed, new Promise((done) => setTimeout(done, SKIN_WAIT))])
     // 순간 이동한 뒤에는 아직 그리지 않은 새 자리의 둘레를 기다린다
     if (!underneath()) await streamed?.ready(() => lastView?.player ?? start)
     await Promise.all([gl.compileAsync(scene, camera), gl.compileAsync(contour.scene, camera)])
@@ -401,7 +428,6 @@ export function createRenderer(
     render()
     for (const each of undo) each()
   }
-  let isWarm = false
 
   let drained = 0
   let drainedAt: number | null = null
@@ -530,7 +556,7 @@ export function createRenderer(
     },
     openJobs(options) {
       jobs?.close()
-      jobs = openJobStage(gl, pipeline, uniforms, options, () => {
+      jobs = openJobStage(gl, pipeline, uniforms, options, skins, () => {
         jobs = null
       })
       return jobs
@@ -574,6 +600,11 @@ export function createRenderer(
     },
     dispose() {
       turn = Number.POSITIVE_INFINITY
+      isGone = true
+      for (const { color, detail } of skins.values()) {
+        color.dispose()
+        detail.dispose()
+      }
       jobs?.close()
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)

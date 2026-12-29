@@ -5,6 +5,7 @@ import type { ShapeId } from '../../build/partMesh.ts'
 import type { Rgb } from '../../post/toneMap.ts'
 import type { Act, Stages } from '../motion.ts'
 import { type Bone, type Frame3, POSE_AT, type Pose, writeTurn } from '../skeleton.ts'
+import type { SkinFit } from '../skins/fit.ts'
 import type { SkirtSpec } from '../skirt.ts'
 
 export interface RigPart {
@@ -39,6 +40,8 @@ export interface Visual {
   readonly parts: readonly RigPart[]
   /** 다리를 덮는 자락의 모양 */
   readonly skirt?: SkirtSpec
+  /** 입힌 모형. 있으면 `parts`에는 손에 든 것만 남는다 */
+  readonly skin?: SkinFit
   /** 한 틀에서 찍은 몸. 개체마다 다른 자세와 두리번거림이 없다 */
   readonly drilled?: boolean
   /** 걸음 한 바퀴에 나아가는 거리(m) */

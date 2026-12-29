@@ -232,25 +232,23 @@
   position: relative;
   width: 40px;
   height: 40px;
-  padding: 3px;
-  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%) padding-box;
+  padding: 5px;
+  border: 0;
+  background: none;
 }
 
 .map-tab .map-kinds .chosen {
-  border-image-source: var(--frame-chosen);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 50%, transparent);
+  background: var(--picked-glow);
 }
 
-/* 고른 것의 왼쪽 위에 물린 쐐기. 색을 못 가려도 보인다 */
+/* 고른 것의 밑줄과 쐐기. 색을 못 가려도 보인다 */
 .map-tab .map-kinds .chosen::before {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  background: var(--ink-bright);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
+  right: 3px;
+  bottom: -2px;
+  left: 3px;
+  height: 8px;
+  background: var(--picked-line);
   content: "";
 }
 
@@ -336,22 +334,49 @@
   pointer-events: none;
 }
 
-/* 두꺼운 주철 테와 황동 모서리쇠. 지도는 그 안으로 한 단 내려앉는다 */
+/* 테는 가는 청동 줄 둘이다. 네 귀만 굵게 물고, 땅은 가장자리로 갈수록 가라앉는다 */
 .mini-map .mini-frame {
   position: relative;
   width: var(--side);
   height: var(--side);
   background: var(--black);
-  box-shadow: 0 8px 18px rgb(0 0 0 / 60%);
+  box-shadow:
+    0 0 0 1px var(--bronze-low),
+    0 0 0 4px rgb(0 0 0 / 70%),
+    0 6px 18px 4px rgb(0 0 0 / 45%);
 }
 
 .mini-map .mini-frame::after {
+  --bite: linear-gradient(var(--bronze-lit), var(--bronze-lit));
+
   position: absolute;
-  inset: -9px;
-  border: 10px solid transparent;
-  border-image: var(--frame-map) var(--cut-map) / 16px / 0 stretch;
-  background: radial-gradient(circle, transparent 58%, rgb(0 0 0 / 55%)) padding-box;
+  inset: -2px;
+  background:
+    var(--bite) 0 0 / 16px 2px,
+    var(--bite) 0 0 / 2px 16px,
+    var(--bite) 100% 0 / 16px 2px,
+    var(--bite) 100% 0 / 2px 16px,
+    var(--bite) 0 100% / 16px 2px,
+    var(--bite) 0 100% / 2px 16px,
+    var(--bite) 100% 100% / 16px 2px,
+    var(--bite) 100% 100% / 2px 16px,
+    radial-gradient(circle, transparent 60%, rgb(0 0 0 / 50%));
+  background-repeat: no-repeat;
   content: "";
+}
+
+.mini-map .mini-north {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 7px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.2;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
 }
 
 .mini-map canvas {
@@ -359,26 +384,27 @@
   width: 100%;
   height: 100%;
   background: var(--black);
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
-/* 아래 테에 걸린 이름판 */
+/* 지역의 이름. 판 없이 지도 아래에 글로만 선다 */
 .mini-map figcaption {
   position: relative;
   box-sizing: border-box;
   width: fit-content;
   min-width: 84px;
   min-height: 27px;
-  margin: -8px auto 0;
-  padding: 0 10px;
-  border: 5px solid transparent;
-  border-image: var(--frame-hud) var(--cut-hud) / 11px / 0 stretch;
-  background: var(--ground-iron) 0 0 / 256px padding-box;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 17px;
+  margin: 3px auto 0;
+  padding: 0 22px;
+  background: linear-gradient(90deg, transparent, rgb(0 0 0 / 62%) 25% 75%, transparent);
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 17px;
+  line-height: 25px;
   text-align: center;
-  text-shadow: 0 1px 2px #000;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 3px #000;
 }
 
 /* 저장 표시는 작은 지도의 아래로 비켜선다. 크기는 miniMap.tsx의 `--side`와 같다 */

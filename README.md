@@ -38,6 +38,7 @@ _Soedureum is a dark, isometric 3D action RPG that runs in the browser. Strike t
 git clone https://github.com/pjt3591oo/mini-soedureum-game.git
 cd mini-soedureum-game
 pnpm install
+node tools/models/build.ts   # 캐릭터 모형 만들기. 한 번만, 크롬 필요
 pnpm build
 pnpm preview
 ```

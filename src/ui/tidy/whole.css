@@ -1,0 +1,1285 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 정비 화면에서만 tidy.css의 칸과 판을 덮는다. 탭마다 묶어 적는 편이 읽기 쉽다 */
+/* 창을 통째로 쓰는 정비 화면의 배치(04의 14.4절). 위에 탭 줄, 아래에 발 줄, 그 사이의 판은 창의 가장자리에 붙는다.
+   판에는 테를 두르지 않는다. 테는 고른 것과 누를 것에만 남긴다. 크기의 셈은 frameSize.ts에 있다 */
+.tidy.whole {
+  --side-ink: color-mix(in srgb, var(--black) 90%, transparent);
+  --rule: linear-gradient(90deg, var(--bronze-low), transparent);
+
+  grid-template-rows: 58px minmax(0, 1fr) 42px;
+  row-gap: 0;
+}
+
+.screen.tidy-screen:has(.whole) {
+  background: color-mix(in srgb, var(--black) 72%, transparent);
+}
+
+/* ── 탭 줄. 상자가 없고, 고른 탭만 아래에 달군 쇠를 문다 ── */
+.tidy.whole .tidy-tabs {
+  padding: 0 20px;
+  border: 0;
+  background: linear-gradient(var(--black), color-mix(in srgb, var(--black) 92%, transparent));
+  box-shadow: 0 1px 0 var(--bronze-low);
+}
+
+.tidy.whole .tidy-tabs button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-dim);
+  font-size: 18px;
+}
+
+.tidy.whole .tidy-tabs button small {
+  color: var(--bronze);
+  font-size: 13px;
+}
+
+.tidy.whole .tidy-tabs button:hover {
+  color: var(--ink-bright);
+}
+
+.tidy.whole .tidy-tabs button[aria-current="page"] {
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 100%,
+    color-mix(in srgb, var(--ember-low) 62%, transparent),
+    transparent
+  );
+  color: var(--ink-bright);
+}
+
+.tidy.whole .tidy-tabs button[aria-current="page"]::after {
+  position: absolute;
+  right: 6px;
+  bottom: -1px;
+  left: 6px;
+  height: 8px;
+  background:
+    linear-gradient(90deg, transparent, var(--ember-lit) 25% 75%, transparent) bottom / 100% 2px
+    no-repeat;
+  content: "";
+}
+
+/* 밑줄 가운데의 쐐기. 색을 못 가려도 고른 탭이 보인다 */
+.tidy.whole .tidy-tabs button[aria-current="page"]::before {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--ember-ink);
+  content: "";
+}
+
+.tidy.whole .tidy-tabs .purse {
+  margin-left: 14px;
+  padding-right: 0;
+  color: var(--ink-bright);
+  font-size: 18px;
+}
+
+/* ── 판. 창의 가장자리에 붙은 어둠이고, 사이는 위아래로 사그라드는 줄 하나로 가른다 ── */
+.tidy.whole .tidy-body {
+  column-gap: 0;
+  grid-template-columns: 340px minmax(0, 1fr) 340px;
+}
+
+.tidy.whole .pane {
+  height: auto;
+  min-height: 0;
+  padding: 20px 24px 18px;
+  border: 0;
+  outline: 0;
+  background: var(--side-ink);
+  box-shadow: none;
+}
+
+.tidy.whole .pane + .pane::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(transparent, var(--bronze-low) 14% 80%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+/* 판의 제목은 제목 서체로 크게, 갈래의 제목은 작고 바래게 */
+.tidy.whole .pane > h3,
+.tidy.whole .card > h3 {
+  align-items: baseline;
+  margin-bottom: 12px;
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.tidy.whole .pane > h3 > span + span {
+  color: var(--gilt);
+  font-family: "Gowun Batang", serif;
+  font-size: 16px;
+}
+
+.tidy.whole h4 {
+  color: var(--bronze-lit);
+  font-size: 15px;
+}
+
+.tidy.whole h4::after {
+  height: 1px;
+  background: var(--rule);
+  box-shadow: none;
+}
+
+.tidy.whole .card-head {
+  padding-bottom: 14px;
+  gap: 16px;
+}
+
+.tidy.whole .card-head h3 {
+  font-family: "Song Myung", serif;
+  font-size: 27px;
+}
+
+.tidy.whole .card {
+  gap: 8px;
+}
+
+.tidy.whole .changes {
+  padding: 8px 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.tidy.whole .changes :is(dt, dd) {
+  font-size: 15px;
+}
+
+/* ── 단추. 큰 일은 테를 두르고, 고르는 것은 밑줄만 둔다 ── */
+.tidy.whole .acts button,
+.tidy.whole .side .wide {
+  min-height: 42px;
+}
+
+.tidy.whole .store-head .plain,
+.tidy.whole .filters .plain,
+.tidy.whole .store-foot .plain,
+.tidy.whole .choices-row .plain {
+  border: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 12%);
+  color: var(--ink-soft);
+}
+
+.tidy.whole :is(.store-head, .filters, .store-foot, .choices-row) .plain:hover {
+  background: rgb(255 255 255 / 6%);
+  color: var(--ink-bright);
+}
+
+.tidy.whole
+  :is(.store-head, .filters, .store-foot, .choices-row)
+  .plain:is([aria-current="true"], [aria-pressed="true"]) {
+  background: linear-gradient(
+    transparent 30%,
+    color-mix(in srgb, var(--ember-dark) 75%, transparent)
+  );
+  box-shadow: 0 2px 0 var(--ember-lit);
+  color: var(--ink-bright);
+}
+
+/* ── 발 줄 ── */
+.tidy.whole .tidy-foot {
+  padding: 0 24px;
+  background: var(--black);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--bronze-low) 60%, transparent);
+}
+
+.tidy.whole .tidy-foot p {
+  font-size: 15px;
+}
+
+.tidy.whole .tidy-close {
+  min-height: 34px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tidy.whole .tidy-close:hover {
+  color: var(--ink-bright);
+}
+
+/* ── 장비. 가운데를 비워 뒤의 내 몸이 보이고, 낀 것이 그 양옆에 선다 ── */
+.tidy.whole .tidy-body.on-gear {
+  grid-template-areas: "side rail store";
+  grid-template-columns: 372px minmax(0, 1fr) 396px;
+}
+
+.on-gear > .side {
+  grid-area: side;
+}
+
+.on-gear > .store {
+  grid-area: store;
+}
+
+.tidy.whole .store-head {
+  align-items: center;
+}
+
+.tidy.whole .filters {
+  gap: 0;
+}
+
+/* 펼친 가죽 두루마리. 자리는 가로로 지나는 바느질 두 줄 사이이고, 빈 자리는 눌린 자국만 남는다 */
+.tidy.whole .grid {
+  position: relative;
+  border-radius: 5px 9px 6px 10px;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 40%, rgb(0 0 0 / 62%)),
+    linear-gradient(rgb(0 0 0 / 22%), rgb(0 0 0 / 22%)),
+    var(--ground-leather) 0 0 / 220px;
+  box-shadow:
+    0 -5px 0 -1px color-mix(in srgb, var(--bronze-low) 45%, var(--black)),
+    0 6px 0 -1px color-mix(in srgb, var(--bronze-low) 30%, var(--black)),
+    0 12px 16px rgb(0 0 0 / 70%);
+}
+
+.tidy.whole .grid::before {
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed color-mix(in srgb, var(--bronze) 42%, transparent);
+  border-width: 1px 0;
+  content: "";
+  pointer-events: none;
+}
+
+.tidy.whole .grid.of-bag {
+  margin: 6px -12px 0;
+  padding: 14px 12px 16px;
+  gap: 6px;
+  grid-template-columns: repeat(6, 53px);
+}
+
+.tidy.whole .grid.of-bag .cell {
+  --cell: 53px;
+}
+
+.tidy.whole .grid.of-stash {
+  margin: 6px -12px 0;
+  padding: 14px 12px 16px;
+  gap: 4px;
+  grid-template-columns: repeat(8, 40px);
+}
+
+.tidy.whole .grid.of-stash .cell {
+  --cell: 40px;
+}
+
+.tidy.whole .store-foot {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tidy.whole .goods h4 {
+  margin-top: 16px;
+}
+
+.tidy.whole .materials {
+  gap: 14px;
+}
+
+.tidy.whole .usable {
+  gap: 14px 8px;
+}
+
+/* ── 능력치. 갈래마다 첫 수를 크게 세우고 나머지는 줄로 받친다 ── */
+.tidy.whole .tidy-body.on-attributes {
+  grid-template-columns: 384px minmax(0, 1fr) 286px;
+}
+
+.tidy.whole .xp-line {
+  margin: -4px 0 8px;
+}
+
+.tidy.whole .points-pane .point-row {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: 88px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 7%);
+  column-gap: 8px;
+  grid-template-columns: 58px 1fr 30px 46px 30px;
+}
+
+.tidy.whole .points-pane .point-row .glyph {
+  width: 58px;
+  height: 58px;
+}
+
+.tidy.whole .point-row b {
+  color: var(--ink-bright);
+  font-size: 19px;
+}
+
+.tidy.whole .point-row span {
+  line-height: 1.25;
+}
+
+.tidy.whole .point-row strong {
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 32px;
+}
+
+.tidy.whole .point-row small {
+  font-family: "Gowun Batang", serif;
+}
+
+.tidy.whole .sheet-pane {
+  align-content: space-evenly;
+  padding-right: 28px;
+  padding-left: 28px;
+}
+
+.tidy.whole .sheet-group {
+  padding: 0;
+  gap: 0 18px;
+  grid-template-columns: 136px 1fr 1fr;
+}
+
+.tidy.whole .sheet-pane .sheet-group button {
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 9%);
+  font-size: 15px;
+}
+
+.tidy.whole .sheet-group b {
+  color: var(--ink-bright);
+  font-size: 18px;
+}
+
+.tidy.whole .sheet-pane .sheet-group button:first-of-type {
+  align-content: center;
+  align-items: center;
+  box-shadow: none;
+  color: var(--ink-soft);
+  grid-row: 2 / span 3;
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.tidy.whole .sheet-group button:first-of-type b {
+  font-family: "Song Myung", serif;
+  font-size: 46px;
+  line-height: 1.05;
+  grid-row: 1;
+}
+
+.tidy.whole .sheet-pane .sheet-group button:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.tidy.whole .sheet-pane .sheet-group button[aria-pressed="true"] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ember-dark) 80%, transparent),
+    transparent
+  );
+  box-shadow: 3px 0 0 var(--ember-lit) inset;
+}
+
+.tidy.whole .parts > div {
+  padding: 5px 0;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+/* ── 스킬 ── */
+.tidy.whole .tidy-body.on-skills:has(.skill-side) {
+  grid-template-columns: 290px minmax(0, 1fr) 452px;
+}
+
+.tidy.whole .worn-skill {
+  flex: 1;
+  height: auto;
+  max-height: 118px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 7%);
+  gap: 14px;
+}
+
+.tidy.whole .worn-skill .cell {
+  --cell: 78px;
+}
+
+.tidy.whole .worn-skill kbd {
+  top: calc(50% - 46px);
+  left: -8px;
+}
+
+.tidy.whole .worn-skill b {
+  color: var(--ink-bright);
+  font-size: 18px;
+}
+
+.tidy.whole .worn-skill .plain {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 18%);
+  color: var(--ink-soft);
+}
+
+.tidy.whole .worn-skill .plain:hover {
+  color: var(--ink-bright);
+}
+
+.tidy.whole .worn-skills .acts .wide {
+  padding-inline: 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.tidy.whole .shelf {
+  justify-content: space-between;
+}
+
+.tidy.whole .shelf-row {
+  margin: 0;
+  grid-template-columns: repeat(6, 74px);
+}
+
+.tidy.whole .shelf .cell {
+  --cell: 74px;
+
+  margin-top: 5px;
+}
+
+.tidy.whole .shelf h4 {
+  margin: 0;
+}
+
+.tidy.whole .own-job {
+  height: 74px;
+}
+
+/* 줄마다 벽에 건 쇠막대와 갈고리. 스킬은 거기에 걸린 연장이다 */
+.tidy.whole .shelf-row {
+  position: relative;
+}
+
+.tidy.whole .shelf-row::before {
+  position: absolute;
+  top: -3px;
+  right: 6px;
+  left: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--edge), var(--iron-dark));
+  box-shadow: 0 2px 3px rgb(0 0 0 / 80%);
+  content: "";
+}
+
+.tidy.whole .own-row::before {
+  right: 50%;
+}
+
+.tidy.whole .shelf-cell {
+  position: relative;
+}
+
+.tidy.whole .shelf-cell::before {
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 13px;
+  border: solid var(--edge);
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 6px;
+  content: "";
+}
+
+/* 갈래 셋은 스킬에서 뻗은 가지다. 고른 가지만 달궈진다 */
+.tidy.whole .branch-row {
+  position: relative;
+  gap: 5px;
+  padding-left: 24px;
+  grid-template-columns: 1fr;
+}
+
+.tidy.whole .branch-row::before {
+  position: absolute;
+  top: -4px;
+  bottom: 35px;
+  left: 8px;
+  width: 2px;
+  background: linear-gradient(transparent, var(--bronze-low) 20%);
+  content: "";
+}
+
+.tidy.whole .skill-side .branch {
+  position: relative;
+  align-content: center;
+  min-height: 70px;
+  padding: 3px 10px 3px 4px;
+  gap: 1px 14px;
+  grid-template-columns: 66px 1fr;
+  justify-items: start;
+  text-align: left;
+}
+
+.tidy.whole .skill-side .branch:hover {
+  background: linear-gradient(90deg, rgb(255 255 255 / 9%), transparent);
+}
+
+.tidy.whole .skill-side .branch[aria-disabled="true"] {
+  outline: 0;
+  background: none;
+}
+
+.tidy.whole .skill-side .branch[aria-pressed="true"] {
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--ember) 60%, transparent), transparent)
+    -8px 50% / 90px 90px no-repeat,
+    radial-gradient(
+      ellipse 62% 50% at 30% 50%,
+      color-mix(in srgb, var(--ember-dark) 75%, transparent),
+      transparent
+    );
+}
+
+.tidy.whole .skill-side .branch::before {
+  position: absolute;
+  top: 50%;
+  left: -16px;
+  width: 16px;
+  height: 2px;
+  border: 0;
+  background: var(--bronze-low);
+  content: "";
+}
+
+.tidy.whole .skill-side .branch[aria-pressed="true"]::before {
+  height: 3px;
+  background: var(--ember-lit);
+}
+
+.tidy.whole .skill-side .branch .art {
+  width: 66px;
+  height: 66px;
+  grid-row: 1 / 3;
+}
+
+.tidy.whole .skill-side .branch b {
+  align-self: end;
+  color: var(--ink-bright);
+  font-size: 18px;
+}
+
+.tidy.whole .skill-side .branch[aria-disabled="true"] b {
+  color: var(--ink-soft);
+}
+
+.tidy.whole .skill-side .card-glyph {
+  width: 84px;
+  height: 84px;
+}
+
+/* ── 문양과 방울. 가운데 줄기에 레벨을 꿰고 두 문양이 양옆으로 갈린다 ── */
+.tidy.whole .tidy-body.on-engravings {
+  grid-template-columns: 316px minmax(0, 1fr) 316px;
+}
+
+.tidy.whole .tiers {
+  gap: 0;
+}
+
+.tidy.whole .tier {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: 90px;
+  gap: 0;
+  grid-template-columns: 1fr 64px 1fr;
+}
+
+.tidy.whole .tier::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--bronze-low);
+  content: "";
+}
+
+.tidy.whole .tier-level {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bronze-low);
+  border-radius: 50%;
+  background: var(--pit);
+  font-family: "Song Myung", serif;
+  font-size: 22px;
+  grid-area: 1 / 2;
+  line-height: 1;
+}
+
+.tidy.whole .tier-level > .glyph {
+  width: 13px;
+  height: 13px;
+}
+
+.tidy.whole .tier .engraving {
+  margin: 5px 0;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  column-gap: 14px;
+  grid-row: 1;
+  grid-template-columns: 1fr 58px;
+  text-align: right;
+}
+
+.tidy.whole .tier .engraving:last-child {
+  grid-template-columns: 58px 1fr;
+  text-align: left;
+}
+
+.tidy.whole .tier .engraving > .art {
+  width: 58px;
+  height: 58px;
+  grid-area: 1 / 2 / 3;
+}
+
+.tidy.whole .tier .engraving:last-child > .art {
+  grid-column: 1;
+}
+
+.tidy.whole .tier .engraving > :is(b, span) {
+  grid-column: 1;
+}
+
+.tidy.whole .tier .engraving:last-child > :is(b, span) {
+  grid-column: 2;
+}
+
+.tidy.whole .tier .engraving > b {
+  align-self: end;
+  font-size: 18px;
+}
+
+.tidy.whole .tier .engraving > span {
+  line-height: 1.25;
+}
+
+.tidy.whole .tier .engraving.engraved {
+  background: radial-gradient(
+    ellipse 66% 56% at 82% 50%,
+    color-mix(in srgb, var(--ember-dark) 92%, transparent),
+    transparent
+  );
+}
+
+.tidy.whole .tier .engraving.engraved:last-child {
+  background: radial-gradient(
+    ellipse 66% 56% at 18% 50%,
+    color-mix(in srgb, var(--ember-dark) 92%, transparent),
+    transparent
+  );
+}
+
+.tidy.whole .tier .engraving.engraved > b {
+  color: var(--ink-bright);
+}
+
+.tidy.whole .tier .engraving.engraved > .art {
+  filter: drop-shadow(0 0 5px var(--ember)) brightness(1.12);
+}
+
+.tidy.whole .tier .engraved::before {
+  display: none;
+}
+
+.tidy.whole .tier .engraving[aria-pressed="true"] {
+  outline: 1px solid var(--ember-ink);
+}
+
+.tidy.whole .engraving.passed {
+  opacity: 0.62;
+}
+
+.tidy.whole .rattles .cell {
+  --cell: 54px;
+}
+
+.tidy.whole .ring {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+.tidy.whole .ring b {
+  color: var(--ink-bright);
+  font-size: 18px;
+}
+
+/* ── 지도. 땅이 창을 채우고 옆의 판만 겹친다 ── */
+.tidy.whole .tidy-body.on-map {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.whole .map-tab {
+  --map-side: 320px;
+
+  gap: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) var(--map-side);
+}
+
+.whole .map-sheet {
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+}
+
+.whole .map-sheet::after {
+  inset: 0;
+  border: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 62%, rgb(0 0 0 / 60%));
+}
+
+.whole .map-sheet canvas,
+.whole .map-tab .map-face {
+  width: 100%;
+  height: 100%;
+}
+
+/* 왼쪽 위에 지금 있는 곳과 진행. 판 없이 모서리의 어둠에 얹는다 */
+.whole .map-head {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 20px 170px 80px 30px;
+  background: radial-gradient(ellipse 100% 100% at 0 0, rgb(6 6 5 / 94%) 50%, transparent 92%);
+  pointer-events: none;
+}
+
+.whole .map-head small {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.whole .map-tab .map-head h3 {
+  margin: 0 0 4px;
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+.whole .map-head .map-summary {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-lit);
+  font-size: 15px;
+  transform: none;
+}
+
+/* 보는 법을 바꾸는 단추는 왼쪽 아래. 북쪽과 축척은 오른쪽 두 귀에 캔버스가 그린다 */
+.whole .map-tools {
+  top: auto;
+  bottom: 20px;
+  left: 24px;
+}
+
+.whole .map-tab .map-tools button {
+  min-width: 42px;
+  height: 40px;
+  border: 1px solid var(--bronze-low);
+  border-image-source: none;
+  background: rgb(8 8 7 / 86%);
+  box-shadow: none;
+}
+
+.whole .map-tab .map-tools button:hover {
+  border-color: var(--bronze-lit);
+  color: var(--ink-bright);
+}
+
+.whole .map-tools kbd {
+  margin-left: 4px;
+}
+
+.whole .map-legend .land {
+  flex: none;
+  max-width: 20px;
+}
+
+/* 지도 전체를 두르는 초점의 테는 네 귀만 문다. 가운데의 십자가 고를 자리를 알린다 */
+.whole .map-tab .map-face:focus-visible::after {
+  --bite: linear-gradient(var(--ember-lit), var(--ember-lit));
+
+  z-index: 2;
+  inset: 5px;
+  border: 0;
+  background:
+    var(--bite) 0 0 / 30px 3px,
+    var(--bite) 0 0 / 3px 30px,
+    var(--bite) 100% 0 / 30px 3px,
+    var(--bite) 100% 0 / 3px 30px,
+    var(--bite) 0 100% / 30px 3px,
+    var(--bite) 0 100% / 3px 30px,
+    var(--bite) 100% 100% / 30px 3px,
+    var(--bite) 100% 100% / 3px 30px;
+  background-repeat: no-repeat;
+}
+
+.whole .map-side {
+  gap: 0;
+  background: var(--side-ink);
+  box-shadow: -1px 0 0 var(--bronze-low);
+}
+
+.whole .map-side section {
+  padding: 18px 22px 14px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.whole .map-side section + section {
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 9%);
+}
+
+.whole .map-tab h3 {
+  margin-bottom: 6px;
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+}
+
+.whole .map-bells {
+  gap: 0;
+}
+
+.whole .map-tab .map-line {
+  min-height: 38px;
+  align-items: center;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.whole .map-bells .map-line {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.whole .map-bells .map-glyph {
+  width: 22px;
+  height: 22px;
+  color: var(--bronze-lit);
+}
+
+.whole .map-bells small {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.whole .map-bells .dim {
+  margin-left: auto;
+}
+
+.whole .map-tab .map-line:hover {
+  background: linear-gradient(90deg, rgb(255 255 255 / 10%), transparent);
+  color: var(--ink-bright);
+}
+
+.whole .map-side > .map-line {
+  min-height: 44px;
+  padding: 0 28px;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 9%);
+}
+
+/* ── 기록. 회차의 수를 크게, 모은 것은 칸 없이 그림만 늘어놓는다 ── */
+.tidy.whole .tidy-body.on-records {
+  grid-template-columns: 372px minmax(0, 1fr) 404px;
+}
+
+.tidy.whole .totals.folded {
+  gap: 0 24px;
+}
+
+.tidy.whole .totals.folded > div {
+  align-items: baseline;
+  padding: 3px 0;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+.tidy.whole .totals.folded dt {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.tidy.whole .totals.folded dd {
+  color: var(--ink-bright);
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+/* 걸린 시간과 레벨이 이 회차의 이름이다 */
+.tidy.whole .totals.folded > div:nth-child(-n + 2) {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+
+.tidy.whole .totals.folded > div:nth-child(-n + 2) dd {
+  font-family: "Song Myung", serif;
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+.tidy.whole .foe-homes {
+  gap: 4px 18px;
+}
+
+.tidy.whole .foe-homes section > div {
+  gap: 2px;
+  grid-template-columns: repeat(5, 29px);
+}
+
+.tidy.whole .foe-homes .broad > div {
+  gap: 3px;
+  grid-template-columns: repeat(8, 36px);
+}
+
+.tidy.whole .foe-list .unmet {
+  box-shadow: none;
+}
+
+.tidy.whole .foe-list .unmet .art {
+  filter: brightness(0.42) grayscale(1);
+}
+
+.tidy.whole .goals-pane {
+  padding-right: 34px;
+  padding-left: 34px;
+}
+
+.tidy.whole .goals-pane > h3:not(:first-child) {
+  margin-top: 18px;
+}
+
+.tidy.whole .foremen-gives > li {
+  padding: 7px 0 8px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+.tidy.whole .foremen-gives b {
+  color: var(--ink-bright);
+  font-size: 20px;
+}
+
+.tidy.whole .gives > span {
+  background: none;
+  box-shadow: none;
+}
+
+.tidy.whole .gives > .has {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--bronze) 48%, transparent),
+    transparent 72%
+  );
+}
+
+.tidy.whole .foremen-gives .gives .glyph {
+  width: 34px;
+  height: 34px;
+}
+
+.tidy.whole .foremen-gives .gives .other .glyph {
+  width: 25px;
+  height: 25px;
+}
+
+.tidy.whole .uniques-by .gives .glyph {
+  width: 40px;
+  height: 40px;
+}
+
+.tidy.whole .uniques-by .gives {
+  gap: 3px;
+}
+
+/* 없는 것은 그림자로만 남긴다 */
+.tidy.whole :is(.uniques-by, .codex-sets) .gives span:not(.has) > .art {
+  filter: brightness(0.3) grayscale(1);
+}
+
+/* ── 공적. 상자 대신 줄로 읽는다 ── */
+.tidy.whole .tidy-body.on-feats {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.whole .feats {
+  gap: 0;
+  min-height: 0;
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+
+.tidy.whole .feat-groups {
+  padding: 14px 0;
+}
+
+.tidy.whole .feat-groups button {
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 17px;
+  gap: 12px;
+}
+
+.tidy.whole .feat-groups button:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.tidy.whole .feat-groups button[aria-pressed="true"] {
+  background: linear-gradient(90deg, var(--ember-dark), transparent);
+  box-shadow: 3px 0 0 var(--ember-lit) inset;
+  color: var(--ink-bright);
+}
+
+.tidy.whole .feat-body {
+  padding: 14px 30px 6px;
+}
+
+.tidy.whole .feat-body > h4 {
+  align-items: baseline;
+  margin-bottom: 8px;
+  color: var(--ink-bright);
+  font-family: "Song Myung", serif;
+  font-size: 26px;
+  gap: 16px;
+}
+
+.tidy.whole .feat-body > h4 small {
+  font-family: "Gowun Batang", serif;
+}
+
+.tidy.whole .feat-list {
+  flex: 1;
+  gap: 0 36px;
+  grid-auto-rows: minmax(76px, 1fr);
+  grid-template-columns: 1fr 1fr;
+}
+
+.tidy.whole .feat {
+  align-items: center;
+  min-height: 0;
+  padding: 4px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 9%) inset;
+  gap: 14px;
+}
+
+.tidy.whole .feat.done {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bronze) 26%, transparent),
+    transparent 60%
+  );
+}
+
+.tidy.whole .feat > .art {
+  width: 52px;
+  height: 52px;
+}
+
+.tidy.whole .feat b {
+  font-size: 18px;
+}
+
+.tidy.whole .feat > div {
+  display: grid;
+  align-items: center;
+  column-gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 176px;
+}
+
+/* 왼쪽에 이름과 하는 일과 받는 것, 오른쪽에 단계와 얼마나 찼는지 */
+.tidy.whole .feat:not(.veiled) b {
+  display: contents;
+}
+
+.tidy.whole .feat .pips {
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.tidy.whole .feat .pips i {
+  width: 9px;
+  height: 9px;
+}
+
+.tidy.whole .feat p {
+  grid-column: 1;
+}
+
+/* 받는 것은 하는 일의 아래 한 줄을 끝까지 쓴다 */
+.tidy.whole .feat .gives {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+}
+
+.tidy.whole .feat :is(.count, .all) {
+  justify-content: flex-end;
+  text-align: right;
+  grid-area: 2 / 2;
+}
+
+.tidy.whole :is(.feat-titles, .feat-glows) button {
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+.tidy.whole :is(.feat-titles, .feat-glows) button:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.tidy.whole :is(.feat-titles, .feat-glows) button[aria-pressed="true"] {
+  background: linear-gradient(90deg, var(--ember-dark), transparent);
+  box-shadow: 3px 0 0 var(--ember-lit) inset;
+}
+
+.tidy.whole .feat-titles b {
+  font-size: 18px;
+}
+
+.tidy.whole .feat-records {
+  gap: 40px;
+}
+
+.tidy.whole .feat-records section {
+  padding: 10px 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tidy.whole .feat-records h5 {
+  font-size: 19px;
+}
+
+.tidy.whole .feat-records dd {
+  font-size: 19px;
+}
+
+.tidy.whole .feat-records .big {
+  font-family: "Song Myung", serif;
+  font-size: 40px;
+}
+
+/* ── 되울림 ── */
+.tidy.whole .tidy-body.on-echo {
+  grid-template-columns: 380px minmax(0, 1fr) 380px;
+}
+
+.tidy.whole .tiers-grid {
+  gap: 8px;
+}
+
+.tidy.whole .tiers-grid button {
+  height: 56px;
+}
+
+.tidy.whole .tiers-grid b {
+  font-family: "Song Myung", serif;
+  font-size: 28px;
+}
+
+.tidy.whole .echo-facts :is(dt, dd) {
+  font-size: 16px;
+}
+
+.tidy.whole .echo-foes {
+  gap: 0 20px;
+}
+
+.tidy.whole .echo-foes li {
+  padding: 8px 0 9px;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+.tidy.whole .echo-foes b {
+  color: var(--ink-bright);
+  font-size: 19px;
+}
+
+.tidy.whole .echo-foes .beaten b {
+  color: var(--ink-dim);
+}
+
+.tidy.whole .echo-deal > div {
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 7%);
+}
+
+.tidy.whole .mastery-pane .point-row {
+  max-height: 84px;
+  grid-template-columns: 54px 1fr 48px 32px;
+}
+
+.tidy.whole .mastery-pane .point-row .glyph {
+  width: 54px;
+  height: 54px;
+}
+
+/* ── 직업 바꾸기 ── */
+.tidy.whole .job-pane .job-cards {
+  flex: 1;
+  min-height: 0;
+}
+
+.tidy.whole .job-pane .job-card {
+  align-content: start;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.tidy.whole .job-pane .portrait {
+  height: 100%;
+}
+
+.tidy.whole .job-pane .job-card b {
+  font-family: "Song Myung", serif;
+  font-size: 26px;
+}
+
+.tidy.whole .job-pane > h3 .plain {
+  font-family: "Gowun Batang", serif;
+}

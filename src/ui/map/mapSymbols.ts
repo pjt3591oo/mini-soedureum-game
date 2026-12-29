@@ -599,6 +599,29 @@ export function drawArrow(
   ink.restore()
 }
 
+/** 내가 보는 쪽의 부채꼴. 화살표 아래에 깔아 어디를 보는지 멀리서도 읽힌다 */
+export function drawSight(
+  ink: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  far: number,
+  angle: number,
+): void {
+  ink.save()
+  ink.translate(x, y)
+  ink.rotate(angle - Math.PI / 2)
+  const light = ink.createRadialGradient(0, 0, 4, 0, 0, far)
+  light.addColorStop(0, 'rgb(235 226 207 / 30%)')
+  light.addColorStop(1, 'rgb(235 226 207 / 0%)')
+  ink.fillStyle = light
+  ink.beginPath()
+  ink.moveTo(0, 0)
+  ink.arc(0, 0, far, -0.55, 0.55)
+  ink.closePath()
+  ink.fill()
+  ink.restore()
+}
+
 const toPath = (points: readonly Point[], closed: boolean) =>
   `${points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${(x * 40 + 24).toFixed(1)} ${(y * 40 + 24).toFixed(1)}`).join(' ')}${closed ? ' Z' : ''}`
 

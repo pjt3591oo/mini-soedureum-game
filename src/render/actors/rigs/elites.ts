@@ -137,7 +137,11 @@ const LINKS: RigPart[] = Array.from({ length: MOST }, (_, i) =>
 )
 
 const chainFor = (base: Visual): Visual[] =>
-  Array.from({ length: MOST + 1 }, (_, count) => ({ ...base, parts: LINKS.slice(0, count) }))
+  Array.from({ length: MOST + 1 }, (_, count) => ({
+    ...base,
+    skin: undefined,
+    parts: LINKS.slice(0, count),
+  }))
 let chains: Visual[] | null = null
 
 /** 몸과 상관없이 허리 높이에 곧게 놓는 자세 */

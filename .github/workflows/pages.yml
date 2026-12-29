@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,6 +29,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome ci .
+      # 몸에 입힐 모형은 라이선스 때문에 저장소에 없다. 받아서 줄이고, 만드는 법이 그대로면 지난 것을 쓴다
+      - id: skins
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: public/skins
+          key: skins-${{ hashFiles('tools/models/**', 'src/render/actors/skins/skinList.ts') }}
+      - if: steps.skins.outputs.cache-hit != 'true'
+        run: node tools/models/build.ts
       - run: pnpm build
       - run: node tools/checks/licenses.ts && node tools/checks/titleGlyphs.ts && node tools/checks/release.ts
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

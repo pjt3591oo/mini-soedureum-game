@@ -13,12 +13,14 @@ import { EXTRA_SLOT_IDS } from '../../shared/growthIds.ts'
 import { itemName, lookOf } from '../gear.ts'
 import { GOOD_GLYPHS } from '../growthIcons.tsx'
 import { HoldButton } from '../holdButton.tsx'
+import { jobOf } from '../jobs.tsx'
 import { opened } from '../openTabs.ts'
 import { GearGlyph, LockGlyph } from '../pondIcons.tsx'
 import { say } from '../pondStrings.ko.ts'
 import { setShift } from '../sets.tsx'
 import { tapSound } from '../tapSound.ts'
 import type { GearTabProps } from '../tidyTypes.ts'
+import { BodyRail } from './bodyRail.tsx'
 import { Card } from './card.tsx'
 import { CarriedAt } from './carried.tsx'
 import { GoodCell, ItemCell } from './cells.tsx'
@@ -33,7 +35,6 @@ import {
   costText,
   FILTERS,
   type Filter,
-  GEAR_SLOT_IDS,
   goodCost,
   goodLimit,
   headChanges,
@@ -132,6 +133,13 @@ export function GearTab(props: GearTabProps) {
     Digit4: () => setQuick(3),
   })
 
+  /** 몸에서 비출 부위. 끄는 동안에는 끄는 것의 자리다 */
+  const from = dragging?.from
+  const held =
+    from && 'index' in from && from.in !== 'quick' && from.in !== 'skillSlot' ? from : null
+  const lit =
+    (held && itemOf(held)?.slot) ?? (picked.in === 'worn' ? picked.slot : (item?.slot ?? null))
+
   const stashAll = () => {
     const free = (growth?.stash ?? []).flatMap((each, i) => (each ? [] : [i]))
     bag.forEach((each, index) => {
@@ -144,15 +152,15 @@ export function GearTab(props: GearTabProps) {
 
   return (
     <>
-      <section class="pane rail" aria-label={say('gear.rail')}>
-        {GEAR_SLOT_IDS.map((slot) => {
+      <BodyRail
+        player={props.player}
+        job={jobOf(run)}
+        lit={lit}
+        slotOf={(slot) => {
           const worn = wornAt(run, slot)
           const spot = { in: 'worn', slot } as const
           return (
-            <div
-              key={slot}
-              class={picked.in !== 'worn' && item?.slot === slot ? 'hung against' : 'hung'}
-            >
+            <>
               <ItemCell
                 item={worn}
                 slot={slot}
@@ -168,10 +176,10 @@ export function GearTab(props: GearTabProps) {
                   {worn ? say('bag.itemLevel', say(slot), worn.itemLevel) : say('gear.vacant')}
                 </span>
               </p>
-            </div>
+            </>
           )
-        })}
-      </section>
+        }}
+      />
 
       <section class="pane store">
         <div class="store-head">

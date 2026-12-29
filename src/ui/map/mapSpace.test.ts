@@ -7,6 +7,7 @@ import {
   placeLabel,
   pullToEdge,
   SCALES,
+  scaleBar,
   toScreen,
   toWorld,
   zoomAt,
@@ -61,7 +62,7 @@ test('밖에 있는 것만 가장자리로 당긴다', () => {
   expect(out?.y).toBeCloseTo(0, 6)
 })
 
-test('이름은 놓인 것과 겹치지 않는 첫 자리에 놓고, 다 겹치면 첫 자리에 둔다', () => {
+test('이름은 놓인 것과 겹치지 않는 첫 자리에 놓고, 다 겹치면 가장 덜 겹치는 자리에 둔다', () => {
   const size = { width: 40, height: 16 }
   const taken = [{ x: 0, y: 24, width: 20, height: 20 }]
   const spots = [
@@ -71,4 +72,13 @@ test('이름은 놓인 것과 겹치지 않는 첫 자리에 놓고, 다 겹치�
   expect(placeLabel(taken, size, spots)).toMatchObject({ x: 0, y: -24 })
   expect(taken).toHaveLength(2)
   expect(placeLabel(taken, size, spots)).toMatchObject({ x: 0, y: 24 })
+})
+
+test('축척 자는 정한 길이를 넘지 않고, 가까이 볼수록 짧은 거리를 적는다', () => {
+  for (const scale of [...SCALES, 0.3, 0.12]) {
+    const { far, long } = scaleBar(scale, 110)
+    expect(long).toBeLessThanOrEqual(110)
+    expect(long * scale).toBeCloseTo(far, 6)
+  }
+  expect(scaleBar(SCALES[0], 110).far).toBeGreaterThan(scaleBar(1, 110).far)
 })

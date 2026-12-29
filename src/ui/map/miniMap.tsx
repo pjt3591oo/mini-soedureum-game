@@ -14,7 +14,7 @@ import './map.css'
 import { paintDelve, paintDelveMarks } from './delveMap.tsx'
 import { createLandPainter, type LandPainter, landKey, landOf, regionAt } from './mapDraw.ts'
 import { facingOnMap, type MapView, pullToEdge, toScreen, turnToScreen } from './mapSpace.ts'
-import { placeName } from './mapStrings.ko.ts'
+import { placeName, sayMap } from './mapStrings.ko.ts'
 import {
   drawArrow,
   drawDrop,
@@ -24,6 +24,7 @@ import {
   drawMark,
   drawPoi,
   drawQuest,
+  drawSight,
   isOnMap,
   MAP_POIS,
 } from './mapSymbols.ts'
@@ -94,6 +95,13 @@ function drawAim(ink: CanvasRenderingContext2D, at: MapView, goal: Readonly<Vec2
   else drawGoal(ink, x, y, 14)
 }
 
+/** 가운데의 나. 보는 쪽에 옅은 부채꼴을 깐다 */
+function drawMe(ink: CanvasRenderingContext2D, side: number, facing: number): void {
+  const angle = facingOnMap(facing)
+  drawSight(ink, side / 2, side / 2, 38, angle)
+  drawArrow(ink, side / 2, side / 2, 14, angle)
+}
+
 function drawDelve(
   ink: CanvasRenderingContext2D,
   delve: DelveView,
@@ -109,7 +117,7 @@ function drawDelve(
   drawFoes(ink, enemies, at, ({ x, y }) => x > 2 && y > 2 && x < side - 2 && y < side - 2)
   drawLoot(ink, at, view, side)
   if (goal) drawAim(ink, at, goal, side)
-  drawArrow(ink, side / 2, side / 2, 12, facingOnMap(player.facing))
+  drawMe(ink, side, player.facing)
 }
 
 /** 맡은 일. 지도 밖이면 가장자리에 붙는다. 다 온 뒤에는 기호가 나를 가리지 않게 비킨다 */
@@ -141,7 +149,7 @@ function drawStreet(
   drawLoot(ink, at, view, side)
   drawQuests(ink, at, run, side)
   if (goal) drawAim(ink, at, goal, side)
-  drawArrow(ink, side / 2, side / 2, 12, facingOnMap(player.facing))
+  drawMe(ink, side, player.facing)
 }
 
 export interface MiniMap {
@@ -254,7 +262,7 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
     drawLoot(ink, at, view, side)
     drawQuests(ink, at, run, side)
     if (goal) drawAim(ink, at, goal, side)
-    drawArrow(ink, side / 2, side / 2, 12, facingOnMap(player.facing))
+    drawMe(ink, side, player.facing)
   }
 
   return {
@@ -292,6 +300,8 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
         >
           <div class="mini-frame">
             <canvas ref={own} />
+            {/* 지도는 북동이 위라 북쪽은 왼쪽 위 모서리다 */}
+            <i class="mini-north">{sayMap('map.north')}</i>
           </div>
           <figcaption>
             {inDelve.value

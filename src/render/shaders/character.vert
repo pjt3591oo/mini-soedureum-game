@@ -13,6 +13,15 @@ out vec3 vLocalNormal;
 in float iFoot;
 #endif
 out float vAbove;
+#ifdef SKIN
+in vec2 aUv;
+centroid out vec2 vUv;
+// 부위에 덧입힌 색과 덮는 몫. 끼운 장비와 굳은 왼팔이다
+out vec4 vCoat;
+vec4 coatAt(float bone) {
+  return texelFetch(tBones, ivec2(int(bone + 0.5) * 4 + 3, int(instanceMatrix[3].x + 0.5)), 0);
+}
+#endif
 
 const float TINT_RANGE = 1.25;
 
@@ -29,11 +38,18 @@ void main() {
   vLocalNormal = aNormal.xyz;
   vNormal = actorNormal(aNormal.xyz);
   // 어두운 값의 단계를 늘리려고 제곱근으로 담았다
+#ifdef SKIN
+  vUv = aUv;
+  vCoat = coatAt(aJoints.x) * aWeights.x + coatAt(aJoints.y) * aWeights.y;
+  vCoat /= max(aWeights.x + aWeights.y, 1e-3);
+  vAlbedo = vec4(iColor.rgb * iColor.rgb, 0.0);
+#else
   vec3 own = aColor.rgb * aColor.rgb;
   vec3 tint = iColor.rgb * iColor.rgb;
   float amount = aNormal.w;
   vAlbedo.rgb = amount > 0.99 ? own * TINT_RANGE * tint : mix(own, tint, amount);
   vAlbedo.a = mix(aColor.a, iColor.a, amount);
+#endif
   vBaked = iBaked;
   vGlow = aSmooth.w;
   vState = iState;

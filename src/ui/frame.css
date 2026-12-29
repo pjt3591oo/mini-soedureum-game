@@ -183,3 +183,26 @@
   background: var(--divider) center / 100% 100% no-repeat;
   content: "";
 }
+
+/* 칸 대신 쓰는 것들. 네모를 두르지 않고 그림의 둘레와 밑에 빛을 둔다(04의 14.1절) */
+:root {
+  /* 고른 것의 밑줄. 가운데에 쐐기가 서 색을 못 가려도 보인다 */
+  --picked-line:
+    conic-gradient(from 135deg at 50% 0, var(--ember-ink) 90deg, transparent 0) 50% 0 / 12px 6px
+    no-repeat,
+    linear-gradient(90deg, transparent, var(--ember-lit) 22% 78%, transparent) 0 100% / 100% 2px
+    no-repeat;
+  /* 고른 것의 뒤에 고인 잉걸빛 */
+  --picked-glow: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ember) 52%, transparent),
+    color-mix(in srgb, var(--ember-dark) 46%, transparent) 55%,
+    transparent
+  );
+  /* 네모 바탕까지 칠한 그림의 가장자리를 어둠에 스미게 한다 */
+  --melt: radial-gradient(closest-side, #000 66%, transparent 99%);
+}
+
+.art.baked {
+  mask-image: var(--melt);
+}

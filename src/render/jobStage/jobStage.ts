@@ -21,10 +21,14 @@ import type { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import type { JobSpot, JobStage, JobStageOptions } from '../../shared/jobStage.ts'
 import { JOB_IDS, type JobId } from '../../shared/jobs.ts'
 import { clamp01, smooth } from '../actors/motion.ts'
+import type { SkinId } from '../actors/skins/skinList.ts'
+import type { SkinModel } from '../actors/skins/skinStore.ts'
+import { JOB_SKINS } from '../actors/skins/wardrobe.ts'
 import type { PartMeshData } from '../build/partBuilder.ts'
 import type { SharedUniforms } from '../frame/uniforms.ts'
 import { createShaderMaterial } from '../materials/shaderSource.ts'
 import type { Pipeline } from '../post/composer.ts'
+import bump from '../shaders/bump.glsl?raw'
 import air from './air.glsl?raw'
 import depthFrag from './depth.frag?raw'
 import { createFigure, type Figure, PARTS } from './figure.ts'
@@ -98,6 +102,7 @@ export function openJobStage(
   pipeline: Pipeline,
   shared: SharedUniforms,
   options: JobStageOptions,
+  skins: ReadonlyMap<SkinId, SkinModel>,
   closed: () => void,
 ): OpenJobs {
   const { calm } = options
@@ -125,7 +130,7 @@ export function openJobStage(
     more: Record<string, IUniform>,
     parameters: ShaderMaterialParameters = {},
   ) => createShaderMaterial({} as SharedUniforms, { ...own, ...more }, vertex, fragment, parameters)
-  const stageLook = `${air}\n${stageFrag}`
+  const stageLook = `${air}\n${stageFrag}`.replace('//:bump', bump)
 
   // ── 무대 ──
   const still = material(stageVert, stageLook, {})
@@ -169,18 +174,22 @@ export function openJobStage(
   // ── 네 사람 ──
   const actors = JOB_IDS.map((job, i): Actor => {
     const lit = new Vector3()
-    const figure = createFigure(job, (rows) => {
-      const defines = { FIGURE: '', PARTS }
-      return material(
+    const skin = skins.get(JOB_SKINS[job]) ?? null
+    const figure = createFigure(job, skin, (rows, worn) =>
+      material(
         stageVert,
         stageLook,
-        { uParts: { value: rows }, uLit: { value: lit } },
-        { defines },
-      )
-    })
+        {
+          uParts: { value: rows },
+          uLit: { value: lit },
+          ...(worn && { tSkin: { value: worn.color }, tDetail: { value: worn.detail } }),
+        },
+        { defines: { FIGURE: '', PARTS, ...(worn && { SKIN: '' }) } },
+      ),
+    )
     for (const mesh of figure.meshes) {
-      const { uParts } = (mesh.material as ShaderMaterial).uniforms
-      casters.set(mesh, depthOf({ uParts }, { FIGURE: '', PARTS }))
+      const { uniforms, defines } = mesh.material as ShaderMaterial
+      casters.set(mesh, depthOf({ uParts: uniforms.uParts }, { ...defines }))
       scene.add(mesh)
     }
     const { x, z } = PLACES[job].rest

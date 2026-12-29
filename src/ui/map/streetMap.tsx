@@ -6,13 +6,17 @@ import type { PlayerView, StreetView } from '../../sim/view.ts'
 import { Art } from '../art.tsx'
 import { HoldButton } from '../holdButton.tsx'
 import { type PondKey, say } from '../pondStrings.ko.ts'
+import { type FrameSize, useSheetSize } from '../tidy/frameSize.ts'
 import type { MapTabProps } from '../tidyTypes.ts'
+import { drawBearings } from './mapDraw.ts'
 import { facingOnMap, type MapView, toScreen, worldTransform } from './mapSpace.ts'
+import { sayMap } from './mapStrings.ko.ts'
 import {
   drawArrow,
   drawGoal,
   drawPoi,
   drawQuest,
+  drawSight,
   type SymbolId,
   symbolPaths,
 } from './mapSymbols.ts'
@@ -115,12 +119,10 @@ export function paintStreetMarks(
   })
 }
 
-const WIDTH = 860
-const HEIGHT = 512
-const fitOf = ({ map: { area } }: StreetView): MapView => {
+const fitOf = ({ map: { area } }: StreetView, { width, height }: FrameSize): MapView => {
   const wide = (area.halfX + area.halfZ) * Math.SQRT2
-  const scale = Math.max(wide / (WIDTH - 40), wide / (HEIGHT - 40), 0.12)
-  return { center: { x: area.x, z: area.z }, scale, width: WIDTH, height: HEIGHT }
+  const scale = Math.max(wide / (width - 40), wide / (height - 40), 0.12)
+  return { center: { x: area.x, z: area.z }, scale, width, height }
 }
 
 /** 정비 화면의 지도 탭을 거리 안에서 갈음한다 */
@@ -133,16 +135,17 @@ export function StreetMapTab({
 }: Pick<MapTabProps, 'run' | 'send' | 'revision'> & { street: StreetView; player: PlayerView }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [asked, ask] = useState(false)
+  const { width, height } = useSheetSize()
   useEffect(() => {
     const target = canvas.current
     const ink = target?.getContext('2d')
     if (!target || !ink) return
     const paint = () => {
-      const shown = target.getBoundingClientRect().width / WIDTH || 1
+      const shown = target.getBoundingClientRect().width / width || 1
       const ratio = Math.min(shown * window.devicePixelRatio, 3)
-      target.width = Math.round(WIDTH * ratio)
-      target.height = Math.round(HEIGHT * ratio)
-      const view = fitOf(street)
+      target.width = Math.round(width * ratio)
+      target.height = Math.round(height * ratio)
+      const view = fitOf(street, { width, height })
       paintStreet(ink, view, street, ratio)
       ink.setTransform(ratio, 0, 0, ratio, 0, 0)
       paintStreetMarks(ink, view, street, player, 20)
@@ -156,7 +159,9 @@ export function StreetMapTab({
         drawGoal(ink, at.x, at.y - 24, 18)
       }
       const me = toScreen(view, player)
-      drawArrow(ink, me.x, me.y, 15, facingOnMap(player.facing))
+      drawSight(ink, me.x, me.y, 52, facingOnMap(player.facing))
+      drawArrow(ink, me.x, me.y, 19, facingOnMap(player.facing))
+      drawBearings(ink, view, sayMap('map.north'))
     }
     paint()
     window.addEventListener('resize', paint)

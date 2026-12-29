@@ -1,6 +1,6 @@
 .effect {
   --edge: var(--ink);
-  --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --shape: circle(50%);
   --inner: var(--shape);
 
   position: relative;
@@ -59,6 +59,11 @@
 
 .effect.harmful .glyph:not(.art) {
   margin-bottom: 5px;
+}
+
+/* 판의 모양이 가장자리를 자른다 */
+.effect .art.baked {
+  mask-image: none;
 }
 
 /* 칠한 그림은 판을 가득 채운다. 지난 시간만큼 위에서부터 어두워진다 */

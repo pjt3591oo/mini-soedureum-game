@@ -79,6 +79,12 @@ vec3 heatRamp(float t) {
   return mix(c, vec3(3.1, 1.9, 0.85), smoothstep(0.82, 1.0, t));
 }
 
+#ifdef SKIN
+in vec2 vUv;
+uniform sampler2D tSkin;
+uniform sampler2D tDetail;
+#endif
+//:bump
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -88,8 +94,19 @@ void main() {
   vec4 wide = grainAt(0.9);
   vec4 fine = grainAt(0.21);
   vec3 albedo = vAlbedo.rgb;
+#ifdef SKIN
+  // 어두운 옷감이 많아 물러선 사람이 검은 그림자로만 남는다
+  albedo = min(texture(tSkin, vUv).rgb * 1.5, vec3(0.8));
+  vec3 detail = texture(tDetail, vUv).xyz;
+  n = bumped(n, detail.xy * 2.0 - 1.0, vWorld, vUv);
+  metal = 1.0 - smoothstep(0.44, 0.52, detail.z);
+  rough = mix(clamp((detail.z - 0.55) / 0.45, 0.45, 1.0), clamp(detail.z / 0.4, 0.3, 1.0), metal);
+  cloth = 0.0;
+#endif
   float gray = dot(albedo, LUMA);
-#ifdef FIGURE
+#ifdef SKIN
+  // 접힘과 때는 칠에 이미 있다
+#elif defined(FIGURE)
   // 가까이서 본 천: 굵은 접힘, 올, 때. 쇠와 가죽: 긁힌 자국과 얼룩
   float turn = atan(vLocal.z, vLocal.x) / 6.2831853;
   float fold = textureLod(tGrain, vec2(turn * 2.0, vLocal.y * 0.35 + 0.2), 2.5).b * 2.0 - 1.0;

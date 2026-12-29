@@ -26,6 +26,8 @@ export interface ContourPass {
   readonly scene: Scene
   /** 인스턴스 자료는 몸과 나눠 쓰고, 정점은 윤곽이 1 px 안에서 맞는 따로 만든 메시의 것을 쓴다 */
   add(mesh: InstancedMesh, trace: BufferAttribute): void
+  /** 뼈를 따라 휘는 모형. 정점은 몸의 것을 그대로 쓴다 */
+  addSkin(mesh: InstancedMesh, bones: Texture): void
   resize(width: number, height: number): void
   render(gl: WebGLRenderer, camera: PerspectiveCamera): void
   setEnabled(next: boolean): void
@@ -45,25 +47,41 @@ export function createContourPass(first: boolean): ContourPass {
   })
   const scene = new Scene()
   scene.matrixWorldAutoUpdate = false
-  const material = new ShaderMaterial({
-    glslVersion: GLSL3,
-    vertexShader: `${character}\n${vertex}`,
-    fragmentShader: fragment,
-    blending: NoBlending,
-  })
+  const make = (bones: Texture | null) =>
+    new ShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: `${character}\n${vertex}`,
+      fragmentShader: fragment,
+      blending: NoBlending,
+      ...(bones && { defines: { SKIN: 1 }, uniforms: { tBones: { value: bones } } }),
+    })
+  const material = make(null)
+  let skinned: ShaderMaterial | null = null
   const twins: [body: InstancedMesh, twin: InstancedMesh][] = []
+  const pair = (body: InstancedMesh, geometry: BufferGeometry, own: ShaderMaterial) => {
+    geometry.setAttribute('iState', body.geometry.getAttribute('iState'))
+    const twin = new InstancedMesh(geometry, own, 0)
+    twin.instanceMatrix = body.instanceMatrix
+    twin.frustumCulled = false
+    scene.add(twin)
+    twins.push([body, twin])
+  }
   return {
     texture: target.texture,
     scene,
     add(body, trace) {
       const geometry = new BufferGeometry()
       geometry.setAttribute('position', trace)
-      geometry.setAttribute('iState', body.geometry.getAttribute('iState'))
-      const twin = new InstancedMesh(geometry, material, 0)
-      twin.instanceMatrix = body.instanceMatrix
-      twin.frustumCulled = false
-      scene.add(twin)
-      twins.push([body, twin])
+      pair(body, geometry, material)
+    },
+    addSkin(body, bones) {
+      skinned ??= make(bones)
+      const geometry = new BufferGeometry()
+      for (const name of ['position', 'aJoints', 'aWeights']) {
+        geometry.setAttribute(name, body.geometry.getAttribute(name))
+      }
+      geometry.setIndex(body.geometry.getIndex())
+      pair(body, geometry, skinned)
     },
     resize(width, height) {
       size.width = width
@@ -89,6 +107,7 @@ export function createContourPass(first: boolean): ContourPass {
     dispose() {
       target.dispose()
       material.dispose()
+      skinned?.dispose()
       for (const [, twin] of twins) {
         twin.geometry.dispose()
         scene.remove(twin)

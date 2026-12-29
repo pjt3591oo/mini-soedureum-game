@@ -1,4 +1,4 @@
-/* 아래 가운데의 조작부. 두 그릇이 쇠 작업대의 양 끝을 문다. 배율은 ui.css의 .hud를 따른다 */
+/* 아래 가운데의 조작부. 두 그릇이 쇠 선반의 양 끝을 문다. 배율은 ui.css의 .hud를 따른다 */
 .deck {
   position: absolute;
   bottom: calc(var(--deck-rise) - 40px);
@@ -17,15 +17,34 @@
   justify-content: space-between;
   height: 114px;
   margin: 0 -26px;
-  padding: 3px 24px 1px;
-  border: 9px solid transparent;
-  border-width: 9px 12px 7px;
-  border-image: var(--frame-hud) var(--cut-hud) / 14px / 0 stretch;
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 70%), transparent 12%, transparent 88%, rgb(0 0 0 / 70%))
-    padding-box,
-    color-mix(in srgb, var(--black) 78%, transparent) padding-box;
-  box-shadow: 0 5px 12px rgb(0 0 0 / 45%);
+  padding: 12px 36px 8px;
+  isolation: isolate;
+}
+
+/* 선반 뒤의 그늘. 둘레가 없다 */
+.bench::before {
+  position: absolute;
+  inset: -4px 0;
+  z-index: -1;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--black) 74%, transparent) 24% 80%,
+    transparent
+  );
+  content: "";
+  mask-image: linear-gradient(90deg, transparent, #000 6% 94%, transparent);
+}
+
+/* 연장이 놓인 가는 쇠 선반. 칸을 나누지 않고 한 줄로 받친다 */
+.cells-row::before {
+  position: absolute;
+  top: 51px;
+  right: -14px;
+  left: -14px;
+  height: 4px;
+  background: linear-gradient(var(--edge-lit), var(--iron-mid) 30%, var(--iron-deep));
+  box-shadow: 0 3px 4px rgb(0 0 0 / 80%);
+  content: "";
 }
 
 /* 작업대의 어깨 위, 두 그릇의 전 사이. 걸린 효과가 놓인다 */
@@ -63,7 +82,9 @@
   display: grid;
   width: 100%;
   height: 54px;
-  box-shadow: 0 3px 6px rgb(0 0 0 / 60%);
+  border: 0;
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 85%), transparent) 50% 100% / 100% 24% no-repeat;
   color: var(--ink-bright);
   place-items: center;
 }
@@ -110,11 +131,11 @@
     0 1px 3px #000;
 }
 
-/* 아직 없는 것의 빈 홈 */
+/* 아직 없는 것. 선반에 옅은 자국만 있다 */
 .slot-cell.vacant .cut {
-  border-image-source: var(--frame-vacant);
-  background: linear-gradient(var(--black), var(--iron-deep)) padding-box;
-  box-shadow: none;
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 60%), transparent) 50% 100% / 80% 30% no-repeat;
+  opacity: 0.7;
 }
 
 .slot-cell.vacant > kbd {

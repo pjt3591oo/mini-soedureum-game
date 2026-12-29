@@ -17,24 +17,31 @@
   justify-items: center;
   height: 48px;
   padding: 0;
-  border: 5px solid transparent;
-  border-image: var(--frame-slot) var(--cut-slot) / 8px / 0 stretch;
-  background: radial-gradient(circle at 50% 35%, var(--iron-mid), var(--pit) 82%) padding-box;
+  border: 0;
+  background: none;
   color: var(--ink-bright);
 }
 
 .tidy .tiers-grid button:hover {
-  background: radial-gradient(circle at 50% 35%, var(--iron-lit), var(--iron-deep) 82%) padding-box;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 12%), transparent);
 }
 
 .tidy .tiers-grid button[aria-pressed="true"] {
-  border-image-source: var(--frame-chosen);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 45%, transparent);
+  background: var(--picked-glow);
+}
+
+.tiers-grid button[aria-pressed="true"]::before {
+  position: absolute;
+  right: 14%;
+  bottom: -2px;
+  left: 14%;
+  height: 8px;
+  background: var(--picked-line);
+  content: "";
 }
 
 .tidy .tiers-grid .here {
-  background: radial-gradient(circle at 50% 35%, var(--ember-low), var(--ember-pit) 82%) padding-box;
-  color: var(--ink-bright);
+  color: var(--gilt);
 }
 
 .tidy .tiers-grid b {
@@ -142,14 +149,15 @@
 
 .gives > span {
   display: grid;
-  border-radius: 4px;
-  background: radial-gradient(circle at 50% 35%, var(--iron), var(--pit) 80%);
-  box-shadow: 0 0 0 1px var(--black);
   place-items: center;
 }
 
 .gives > .has {
-  box-shadow: 0 0 0 1px var(--bronze-lit);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--bronze) 48%, transparent),
+    transparent
+  );
 }
 
 .tidy .gives .glyph {

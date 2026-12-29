@@ -7,9 +7,12 @@ import { delveNow, delveSpot, endName } from '../delve/delveNow.ts'
 import { Boons } from '../endless/blessingScreen.tsx'
 import { HoldButton } from '../holdButton.tsx'
 import { say } from '../pondStrings.ko.ts'
+import { type FrameSize, useSheetSize } from '../tidy/frameSize.ts'
 import type { MapTabProps } from '../tidyTypes.ts'
+import { drawBearings } from './mapDraw.ts'
 import { facingOnMap, type MapView, toScreen, worldTransform } from './mapSpace.ts'
-import { drawArrow, drawGoal } from './mapSymbols.ts'
+import { sayMap } from './mapStrings.ko.ts'
+import { drawArrow, drawGoal, drawSight } from './mapSymbols.ts'
 
 const GROUND = '#0b0a09'
 const LINE = '#8f7850'
@@ -161,13 +164,11 @@ export function paintDelveMarks(
   }
 }
 
-const WIDTH = 860
-const HEIGHT = 512
 /** 굴이 틀에 들어오는 배율. 방 이름이 놓일 자리를 남긴다 */
-const fitOf = ({ map: { area } }: DelveView): MapView => {
+const fitOf = ({ map: { area } }: DelveView, { width, height }: FrameSize): MapView => {
   const wide = (area.halfX + area.halfZ) * Math.SQRT2
-  const scale = Math.max(wide / (WIDTH - 60), wide / (HEIGHT - 60), 0.12)
-  return { center: { x: area.x, z: area.z }, scale, width: WIDTH, height: HEIGHT }
+  const scale = Math.max(wide / (width - 60), wide / (height - 60), 0.12)
+  return { center: { x: area.x, z: area.z }, scale, width, height }
 }
 
 /** 정비 화면의 지도 탭을 굴 안에서 갈음한다 */
@@ -179,16 +180,17 @@ export function DelveMapTab({
 }: Pick<MapTabProps, 'send' | 'revision'> & { delve: DelveView; player: PlayerView }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [asked, ask] = useState(false)
+  const { width, height } = useSheetSize()
   useEffect(() => {
     const target = canvas.current
     const ink = target?.getContext('2d')
     if (!target || !ink) return
     const paint = () => {
-      const shown = target.getBoundingClientRect().width / WIDTH || 1
+      const shown = target.getBoundingClientRect().width / width || 1
       const ratio = Math.min(shown * window.devicePixelRatio, 3)
-      target.width = Math.round(WIDTH * ratio)
-      target.height = Math.round(HEIGHT * ratio)
-      const view = fitOf(delve)
+      target.width = Math.round(width * ratio)
+      target.height = Math.round(height * ratio)
+      const view = fitOf(delve, { width, height })
       paintDelve(ink, view, delve, ratio)
       ink.setTransform(ratio, 0, 0, ratio, 0, 0)
       paintDelveMarks(ink, view, delve, 20)
@@ -198,7 +200,9 @@ export function DelveMapTab({
         drawGoal(ink, at.x, at.y, 20)
       }
       const me = toScreen(view, player)
-      drawArrow(ink, me.x, me.y, 15, facingOnMap(player.facing))
+      drawSight(ink, me.x, me.y, 52, facingOnMap(player.facing))
+      drawArrow(ink, me.x, me.y, 19, facingOnMap(player.facing))
+      drawBearings(ink, view, sayMap('map.north'))
     }
     paint()
     window.addEventListener('resize', paint)

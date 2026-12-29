@@ -67,6 +67,7 @@ export const MAP_STRINGS = {
   'map.goal': { text: '할 일' },
   'map.legend': { text: '기호 보기' },
   'map.legendClose': { text: '기호 접기' },
+  'map.north': { text: '북' },
   'map.toMe': { text: '나에게로' },
   'map.closer': { text: '가까이' },
   'map.farther': { text: '멀리' },

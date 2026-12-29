@@ -1,10 +1,47 @@
 // 인물의 정점 자료. 몸, 외곽선, 실루엣이 함께 쓴다
 in vec4 aNormal;
+#ifdef SKIN
+// 뼈를 따라 휘는 모형(actors/skins). 개체의 뼈 행렬은 그림의 한 줄에 있고 줄 번호는 instanceMatrix[3].x다
+in vec4 aJoints;
+#ifdef SHATTER
+// 정점 자료의 칸이 모자라 두 뼈만 따르고 무게를 뼈 번호 곁에 싣는다(actors/skins/shards.ts)
+#define aWeights (vec4(aJoints.z, 255.0 - aJoints.z, 0.0, 0.0) / 255.0)
+#else
+in vec4 aWeights;
+#endif
+uniform highp sampler2D tBones;
+const vec4 aColor = vec4(0.0);
+#define aSmooth vec4(aNormal.xyz, 0.0)
+#else
 in vec4 aColor;
 in vec4 aSmooth;
+#endif
 in vec4 iColor;
 in vec4 iState;
 in vec4 iBaked;
+
+#ifdef SKIN
+mat4 boneAt(int bone) {
+  int row = int(instanceMatrix[3].x + 0.5);
+  vec4 a = texelFetch(tBones, ivec2(bone * 4, row), 0);
+  vec4 b = texelFetch(tBones, ivec2(bone * 4 + 1, row), 0);
+  vec4 c = texelFetch(tBones, ivec2(bone * 4 + 2, row), 0);
+  return mat4(vec4(a.x, b.x, c.x, 0.0), vec4(a.y, b.y, c.y, 0.0), vec4(a.z, b.z, c.z, 0.0), vec4(a.w, b.w, c.w, 1.0));
+}
+mat4 rig;
+bool isRigged = false;
+mat4 placed() {
+  if (isRigged) return rig;
+  rig = boneAt(int(aJoints.x + 0.5)) * aWeights.x;
+  if (aWeights.y > 0.0) rig += boneAt(int(aJoints.y + 0.5)) * aWeights.y;
+  if (aWeights.z > 0.0) rig += boneAt(int(aJoints.z + 0.5)) * aWeights.z;
+  if (aWeights.w > 0.0) rig += boneAt(int(aJoints.w + 0.5)) * aWeights.w;
+  isRigged = true;
+  return rig;
+}
+#elif !defined(SHATTER)
+#define placed() instanceMatrix
+#endif
 
 #ifdef SHATTER
 // 부서지는 주물(05의 11.6절). 죽을 때의 행렬은 그대로 두고 덩이마다 따로 날린다.
@@ -17,8 +54,18 @@ in vec4 iOrigin;
 uniform vec4 uBell;
 // 정점 자료는 16칸이 한도다. 통째로 옮겨지는 거리 xyz는 행렬의 빈 마지막 줄에 얹어 온다. 0이면 그 자리에서 쓰러진다
 #define iThrow vec4(instanceMatrix[0].w, instanceMatrix[1].w, instanceMatrix[2].w, iOrigin.w)
+#ifndef SKIN
 mat4 placed() {
   return mat4(vec4(instanceMatrix[0].xyz, 0.0), vec4(instanceMatrix[1].xyz, 0.0), vec4(instanceMatrix[2].xyz, 0.0), instanceMatrix[3]);
+}
+#endif
+// 덩이의 중심. 모형은 덩이마다 한 뼈만 따른다. 난수의 정수부가 그 뼈다
+vec3 chunkCenter() {
+#ifdef SKIN
+  return (modelMatrix * boneAt(int(aChunk.w)) * vec4(aChunk.xyz, 1.0)).xyz;
+#else
+  return (modelMatrix * placed() * vec4(aChunk.xyz, 1.0)).xyz;
+#endif
 }
 // 산 시간 0~1
 flat out float vAge;
@@ -174,7 +221,7 @@ vec4 actorWorld() {
   whole.xyz = carry(whole.xyz, s);
   if (isWay(CHAR)) broken -= 0.24 * rnd.y;
   if (broken <= 0.0) return whole;
-  vec3 center = carry((modelMatrix * placed() * vec4(aChunk.xyz, 1.0)).xyz, s);
+  vec3 center = carry(chunkCenter(), s);
   vec4 flight = chunkFlight(way, center, rnd, broken);
   float landed = smoothstep(0.0, 0.16, broken - flight.w);
   vec3 arm = whole.xyz - center;
@@ -185,12 +232,12 @@ vec4 actorWorld() {
 }
 #else
 vec4 actorWorld() {
-  return modelMatrix * instanceMatrix * vec4(position, 1.0);
+  return modelMatrix * placed() * vec4(position, 1.0);
 }
 #endif
 // 늘인 파트의 법선은 늘인 만큼 되돌린다
 vec3 actorNormal(vec3 n) {
-  mat3 m = mat3(instanceMatrix);
+  mat3 m = mat3(placed());
   vec3 stretch = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
   n = normalize(m * (n / stretch));
 #ifdef SHATTER
@@ -202,7 +249,7 @@ vec3 actorNormal(vec3 n) {
   float broken = since(t);
   if (isWay(CHAR)) broken -= 0.24 * rnd.y;
   if (t > 0.0 && broken > 0.0) {
-    vec3 center = carry((modelMatrix * placed() * vec4(aChunk.xyz, 1.0)).xyz, s);
+    vec3 center = carry(chunkCenter(), s);
     n = turnAround(n, chunkAxis(rnd), chunkTurn(way, rnd, broken, chunkFlight(way, center, rnd, broken).w));
     // 납작하게 퍼진 것은 위를 본다
     n = normalize(n + vec3(0.0, 1.6 * way.squash, 0.0));
