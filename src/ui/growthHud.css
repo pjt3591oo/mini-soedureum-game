@@ -91,7 +91,7 @@
 }
 
 .quick > kbd {
-  top: 3px;
+  top: -5px;
 }
 
 .quick .count {

@@ -131,15 +131,21 @@
     0 1px 3px #000;
 }
 
-/* 아직 없는 것. 선반에 옅은 자국만 있다 */
+/* 아직 없는 것. 연장이 걸릴 빈 쇠고리가 선반 위에 남아 자리가 비었음을 알린다 */
 .slot-cell.vacant .cut {
   background:
-    radial-gradient(closest-side, rgb(0 0 0 / 60%), transparent) 50% 100% / 80% 30% no-repeat;
-  opacity: 0.7;
+    radial-gradient(
+      closest-side,
+      rgb(0 0 0 / 72%) 78%,
+      var(--bronze-low) 82% 90%,
+      rgb(0 0 0 / 60%) 94%,
+      transparent
+    )
+    50% 72% / 34px 34px no-repeat;
 }
 
 .slot-cell.vacant > kbd {
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 .slot-cell.empty :is(.count, small) {

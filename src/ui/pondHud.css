@@ -374,11 +374,23 @@
   }
 }
 
-/* 배율을 키운 좁은 창에서는 바로가기가 조작부의 위로 올라선다 */
+/* 폭이 모자라면 바로가기가 두 줄로 접혀 구석을 지킨다 */
 @container hud (max-width: 1290px) {
+  .shortcuts {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 132px;
+    row-gap: 18px;
+  }
+}
+
+/* 두 줄도 들어가지 않는 창에서만 한 줄로 조작부의 위로 올라선다 */
+@container hud (max-width: 1110px) {
   .shortcuts {
     right: 0;
     bottom: calc(var(--deck) + var(--deck-rise) - 40px + 8px);
+    flex-wrap: nowrap;
+    width: auto;
   }
 
   .notices {
