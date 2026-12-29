@@ -26,18 +26,25 @@ _Soedureum is a dark, isometric 3D action RPG that runs in the browser. Strike t
 | 5   | 가라앉은 거리 | 쇳물에 반쯤 묻힌 옛 도시. 계단 아래에 거리가 더 있다 | 등불 마을     | 옛 종지기 |
 | 6   | 대주조당      | 성벽과 용광로가 늘어선 폐허. 한가운데에 먼동종       | 문앞 마을     | 종의 혀   |
 
+|                                                            |                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| ![물목 마을](docs/assets/screens/village-pond.jpg)         | ![숯막 마을](docs/assets/screens/village-charWood.jpg)      |
+| 못골의 물목 마을                                           | 숯막 숲의 숯막 마을                                         |
+| ![더미 마을](docs/assets/screens/village-slagFlat.jpg)     | ![바람막이 마을](docs/assets/screens/village-coldRidge.jpg) |
+| 찌끼벌의 더미 마을                                         | 식은 능선의 바람막이 마을                                   |
+| ![등불 마을](docs/assets/screens/village-sunkenStreet.jpg) | ![문앞 마을](docs/assets/screens/village-greatFoundry.jpg)  |
+| 가라앉은 거리의 등불 마을                                  | 대주조당의 문앞 마을                                        |
+
 ![대장간에서 직업 넷 가운데 하나를 고르는 화면](docs/assets/screens/jobs.jpg)
 
-|                                                  |                                                   |
-| ------------------------------------------------ | ------------------------------------------------- |
-| ![가라앉은 거리](docs/assets/screens/street.jpg) | ![옛 종지기](docs/assets/screens/ringer.jpg)      |
-| 가라앉은 거리                                    | 보스 옛 종지기                                    |
-| ![숯어미](docs/assets/screens/charMother.jpg)    | ![솥지기](docs/assets/screens/cauldronKeeper.jpg) |
-| 보스 숯어미                                      | 보스 솥지기                                       |
-| ![물목 마을](docs/assets/screens/village.jpg)    | ![의뢰판](docs/assets/screens/board.jpg)          |
-| 물목 마을                                        | 의뢰판                                            |
-
-![바닥 없는 거푸집에서 덕 고르기](docs/assets/screens/endless.jpg)
+|                                                     |                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| ![계단 아래의 거리](docs/assets/screens/street.jpg) | ![옛 종지기](docs/assets/screens/ringer.jpg)                       |
+| 계단 아래의 거리                                    | 보스 옛 종지기                                                     |
+| ![숯어미](docs/assets/screens/charMother.jpg)       | ![솥지기](docs/assets/screens/cauldronKeeper.jpg)                  |
+| 보스 숯어미                                         | 보스 솥지기                                                        |
+| ![의뢰판](docs/assets/screens/board.jpg)            | ![바닥 없는 거푸집에서 덕 고르기](docs/assets/screens/endless.jpg) |
+| 의뢰판                                              | 바닥 없는 거푸집의 덕                                              |
 
 ## 실행하기
 
