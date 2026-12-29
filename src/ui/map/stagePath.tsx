@@ -74,7 +74,7 @@ export function StagePath({
           <button
             type="button"
             key={id}
-            class={`stage-spot ${mark}${picked === id ? ' chosen' : ''}`}
+            class={`stage-spot mark-${mark}${picked === id ? ' chosen' : ''}`}
             style={{ '--x': `${SPOTS[i].x}%`, '--y': `${SPOTS[i].y}%` }}
             aria-pressed={picked === id}
             aria-current={mark === 'now' ? 'location' : undefined}

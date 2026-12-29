@@ -105,24 +105,24 @@
   font-size: 13px;
 }
 
-.stage-spot.cleared .stage-name small {
+.stage-spot.mark-cleared .stage-name small {
   color: var(--bronze-lit);
 }
 
-.stage-spot.open .stage-name {
+.stage-spot.mark-open .stage-name {
   color: var(--ink-bright);
 }
 
-.stage-spot.locked .stage-glyph {
+.stage-spot.mark-locked .stage-glyph {
   filter: grayscale(1) brightness(0.42);
 }
 
-.stage-spot.locked .stage-name {
+.stage-spot.mark-locked .stage-name {
   color: var(--ink-dim);
 }
 
 /* 지금 있는 곳만 불빛이 밴다 */
-.stage-spot.now .stage-emblem::before {
+.stage-spot.mark-now .stage-emblem::before {
   inset: -14px;
   background: radial-gradient(
     closest-side,
@@ -132,8 +132,8 @@
   );
 }
 
-.stage-spot.now .stage-name,
-.stage-spot.now .stage-name small {
+.stage-spot.mark-now .stage-name,
+.stage-spot.mark-now .stage-name small {
   color: var(--ember-lit);
 }
 
