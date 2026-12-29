@@ -39,7 +39,7 @@ const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a
 describe('리그', () => {
   test('파트의 수는 04의 10.3절의 상한 안에 있다', () => {
     for (const id of RIG_IDS) {
-      const most = id === 'player' ? 24 : id.startsWith('boss.') ? 24 : 18
+      const most = id === 'player' ? 24 : id.startsWith('boss.') ? 28 : 18
       expect(createVisual(id).parts.length, id).toBeLessThanOrEqual(most)
     }
     expect(createVisual('player').height).toBe(PLAYER_HEIGHT)

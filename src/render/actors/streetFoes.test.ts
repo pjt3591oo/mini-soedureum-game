@@ -114,6 +114,27 @@ describe('옛 종지기', () => {
     expect(tilt(toll(1, 0.999))).toBeGreaterThan(0.5)
     expect(toll(1, 0.7)('chest')[1]).toBeGreaterThan(toll(1, 0.999)('chest')[1] + 0.3)
   })
+  test('뽑은 종의 사슬은 오른손에서 종까지 이어지고, 멍에를 멘 동안 추는 종마다 다르게 기운다', () => {
+    const visual = createVisual('boss.oldRinger')
+    const pose = createPose()
+    const bones = new Float32Array(BONES.length * BONE_STRIDE)
+    visual.pose(createAct('attack.bellCast.strike', 6, 12), pose)
+    solveSkeleton(visual.frame, pose, bones)
+    const chain = visual.parts.find((p) => p.shape === 'ringerChain')
+    const long = 1 + pose[chain?.stretch ?? 0]
+    const spot = (bone: Bone, up: number) => {
+      const o = BONE_INDEX[bone] * BONE_STRIDE
+      return [0, 1, 2].map((k) => bones[o + 9 + k] + up * bones[o + 3 + k])
+    }
+    const [top, wrist] = [spot('spine', long), spot('lowerArmR', -visual.frame.lowerArm)]
+    expect(Math.hypot(...top.map((v, k) => v - wrist[k]))).toBeLessThan(0.02)
+    const at = read('boss.oldRinger', 'walk', 10, 0, { phase: 0.2, cycle: 2.15, speed: 2.5 })
+    const tilts = (['spine', 'tool', 'handR'] as const).map((bone, i) => {
+      const bell = (['drape', 'hang', 'tail'] as const)[i]
+      return Math.hypot(...at(bone, -1).map((v, k) => v - at(bell, -1)[k])).toFixed(2)
+    })
+    expect(new Set(tilts).size).toBe(3)
+  })
   test('던진 종은 띠의 끝 가까이 가고 어느 종도 땅에 묻히지 않는다', () => {
     const { length } = RINGER_ATTACKS['attack.bellCast'].shape
     const [reach, , side] = read('boss.oldRinger', 'attack.bellCast.strike', 4, 12)('drape', -0.9)

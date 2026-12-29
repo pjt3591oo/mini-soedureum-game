@@ -19,6 +19,7 @@ import { JOB_HOT, JOB_SHAPES } from './jobMesh.ts'
 import { LUMP_SHAPES } from './lumpMesh.ts'
 import { NATIVE_FOE_SHAPES } from './nativeFoesMesh.ts'
 import { NEEDLER_SHAPES } from './needlerMesh.ts'
+import { OLD_RINGER_SHAPES } from './oldRingerMesh.ts'
 import { OUTFIT_SHAPES } from './outfitMesh.ts'
 import { type Detail, type Finish, PartBuilder, type PartMeshData } from './partBuilder.ts'
 import { REGION_BEAST_SHAPES } from './regionBeastsMesh.ts'
@@ -405,6 +406,7 @@ const SHAPES = {
   ...NATIVE_FOE_SHAPES,
   ...WILD_FOE_SHAPES,
   ...STREET_FOE_SHAPES,
+  ...OLD_RINGER_SHAPES,
   ...DELVE_FOE_SHAPES,
   ...DELVE_BOSS_SHAPES,
   // ── 종의 혀 ──────────────────────────────────

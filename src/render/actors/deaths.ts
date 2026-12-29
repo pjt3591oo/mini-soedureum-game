@@ -182,14 +182,46 @@ export const DEATHS: Record<EnemyId | BossId, Death> = {
     ...{ stuff: 'cloth', way: WAY.cloth },
     parts: { sheetPole: WAY.whole, sheetHem: WAY.char },
   },
-  'boss.charMother': IRON,
-  'boss.cauldronKeeper': IRON,
+  // 숯이 된 위는 바스러지고 재 자락은 날려 가라앉는다
+  'boss.charMother': {
+    ...IRON,
+    parts: {
+      ...{ charSkirt: WAY.char, charWaist: WAY.char, charHead: WAY.char, charShred: WAY.char },
+      ...{ charVeil: WAY.cloth, charHem: WAY.cloth, charMantle: WAY.cloth },
+      ...{ charTrain: WAY.cloth, charTail: WAY.cloth, charCrown: WAY.whole },
+    },
+  },
+  // 솥은 깨지지 않고 구른다
+  'boss.cauldronKeeper': {
+    ...IRON,
+    parts: {
+      ...{ keeperPot: WAY.whole, keeperLadle: WAY.whole, keeperTackle: WAY.whole },
+      keeperApron: WAY.cloth,
+    },
+  },
   'boss.greatBellows': IRON,
   'boss.bellTongue': IRON,
-  'boss.anvilBack': IRON,
-  'boss.millWheel': IRON,
-  // 종 셋은 깨지지 않고 구른다
-  'boss.oldRinger': { ...IRON, parts: { ringerBell: WAY.whole, ringerMallet: WAY.whole } },
+  // 몸은 덩이로 부서지고 모루는 깨지지 않은 채 떨어져 눕는다
+  'boss.anvilBack': {
+    ...IRON,
+    parts: { anvilBlock: WAY.whole, anvilTether: WAY.whole, anvilTail: WAY.whole },
+  },
+  // 테가 여덟 조각으로 벌어져 저마다 눕고, 꿰였던 몸만 부서진다
+  'boss.millWheel': {
+    ...IRON,
+    parts: {
+      ...{ millRim: WAY.whole, millRimSplit: WAY.whole, millRimClad: WAY.whole },
+      ...{ millHub: WAY.whole, millDrag: WAY.cloth },
+    },
+  },
+  // 종 셋과 추는 깨지지 않고 구르고, 자락은 찢겨 날린다
+  'boss.oldRinger': {
+    ...IRON,
+    parts: {
+      ...{ ringerBell: WAY.whole, ringerClapper: WAY.whole, ringerMallet: WAY.whole },
+      ringerHem: WAY.cloth,
+    },
+  },
 }
 
 /** 부서지는 덩이를 나누는 법. 없으면 고른 격자다 */
@@ -219,10 +251,16 @@ export const CHUNK_CUTS: Partial<Record<ShapeId, 'whole' | 'solids' | number>> =
   lampPole: 'whole',
   bearerLamp: 'whole',
   sweepBrush: 'whole',
+  charCrown: 0.5,
+  keeperPot: 'whole',
+  keeperLadle: 'whole',
+  keeperTackle: 'whole',
   ringerBell: 'whole',
+  ringerClapper: 'whole',
   ringerMallet: 'whole',
   handPalm: 0.4,
   ringerCoat: 0.5,
+  ringerHem: 0.5,
   ringerYoke: 0.6,
   casterBody: 0.36,
   netRoll: 'whole',
@@ -233,6 +271,12 @@ export const CHUNK_CUTS: Partial<Record<ShapeId, 'whole' | 'solids' | number>> =
   moldLeft: 0.5,
   moldChain: 'whole',
   sheetPole: 'whole',
+  anvilBlock: 'whole',
+  anvilTether: 'whole',
+  millRim: 'whole',
+  millRimSplit: 'whole',
+  millRimClad: 'whole',
+  millHub: 'whole',
 }
 
 export const deathOf = (id: string): Death => DEATHS[id as EnemyId] ?? IRON

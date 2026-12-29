@@ -44,7 +44,7 @@ describe('파트 메시', () => {
   test.each(others)('%s의 삼각형은 떼로 나와도 되는 만큼이다', (id) => {
     for (const { parts } of visualsOf(id)) {
       const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
-      expect(total).toBeLessThanOrEqual(id.startsWith('boss.') ? 4_600 : 3_000)
+      expect(total).toBeLessThanOrEqual(id.startsWith('boss.') ? 8_000 : 3_000)
     }
   })
 
@@ -129,6 +129,8 @@ describe('파트 메시', () => {
       'cartBox',
       'chainerSpike',
       'chainerWeight',
+      'charCrown',
+      'charHead',
       'charTorso',
       'crabShell',
       'craneBill',

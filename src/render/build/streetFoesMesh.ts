@@ -1,24 +1,12 @@
-// 가라앉은 거리의 적 넷과 옛 종지기(04의 10.8절). 모두 그을음에 묻혔던 몸이라 어둡고, 위에서 본 윤곽으로 갈린다:
+// 가라앉은 거리의 적 넷(04의 10.8절). 옛 종지기는 oldRingerMesh.ts에 있다. 모두 그을음에 묻혔던 몸이라 어둡고, 위에서 본 윤곽으로 갈린다:
 // 도가니쥐는 속이 벌건 작은 고리, 등지기는 높은 모자와 앞으로 뻗은 장대 끝의 등, 벽손은 바닥에서 솟은 다섯 손가락,
-// 그을음꾼은 등에 진 가시 돋친 바퀴, 종지기는 가로로 긴 멍에와 종 셋이다. 치수는 m, +x가 앞, +z가 오른쪽이다.
+// 그을음꾼은 등에 진 가시 돋친 바퀴다. 치수는 m, +x가 앞, +z가 오른쪽이다.
 import { nextFloat } from '../../shared/rng.ts'
 import { hull } from './delveFoesMesh.ts'
 import { CRACK_WIDTH, crackOf, times } from './finishes.ts'
 import type { Point } from './meshBuilder.ts'
 import { fold, links, plank } from './nativeFoesMesh.ts'
-import type { Finish } from './partBuilder.ts'
 import { beam, grime, lump, matte, mix, vat, type Workshop } from './regionFoesMesh.ts'
-
-/** 위가 열린 종 하나. 매단 자리가 원점이고 아래로 1 m다 */
-const BELL: readonly (readonly [y: number, r: number])[] = [
-  [-1, 0.5],
-  [-0.94, 0.5],
-  [-0.84, 0.44],
-  [-0.62, 0.345],
-  [-0.34, 0.3],
-  [-0.2, 0.24],
-  [-0.14, 0.1],
-]
 
 export const STREET_FOE_SHAPES = {
   // ── 도가니쥐 ─────────────────────────────────
@@ -720,151 +708,6 @@ export const STREET_FOE_SHAPES = {
         part.spike([0.04 * c, 0.08, 0.04 * s], [long * c, 0.26, long * s], 0.05, 3)
       }
     })
-  },
-
-  // ── 옛 종지기 ────────────────────────────────
-  /** 굽은 등과 발목까지 끌리는 외투. 가슴에 쇠사슬을 감았다 */
-  ringerCoat({ part, colors, rng }: Workshop) {
-    part.weather = grime({ soot: [-1.5, 0.2], rust: 0.35, wear: 0.2 })
-    const { coat, ash } = colors.foes
-    const cloth = matte(times(coat, 1.1), 0.95)
-    vat(
-      part,
-      12,
-      [
-        { y: -1.35, x: -0.1, rx: 0.62, rz: 0.72, finish: matte(times(coat, 0.55), 0.95) },
-        { y: -0.8, x: -0.05, rx: 0.46, rz: 0.56, finish: cloth },
-        { y: -0.25, rx: 0.36, rz: 0.46, finish: cloth },
-        { y: 0.25, x: 0.0, rx: 0.4, rz: 0.56, finish: cloth },
-        { y: 0.6, x: -0.08, rx: 0.36, rz: 0.52, finish: cloth, tone: 1.15 },
-        { y: 0.82, x: -0.04, rx: 0.18, rz: 0.26, finish: cloth },
-      ],
-      rng,
-    )
-    part.use(matte(mix(times(coat, 1.2), ash, 0.14), 0.95))
-    part.curtain(rng, {
-      ...{ y: 0.66, x: -0.08, rx: 0.36, rz: 0.5, teeth: 9, drop: [0.5, 0.95], out: 0.13, gap: 0.5 },
-    })
-    part.use(crackOf(colors))
-    part.crack(
-      [
-        [2, 0.42, 0.2],
-        [2, 0.2, 0.02],
-        [2, -0.05, 0.1],
-        [2, -0.4, -0.08],
-      ],
-      [-1, 0, 0],
-      CRACK_WIDTH,
-      rng,
-    )
-  },
-  /** 숙인 머리. 두건 밑으로 쇠줄 같은 수염이 늘어졌다 */
-  ringerHead({ part, colors, rng }: Workshop) {
-    part.weather = grime({ soot: [0.5, 0.1], rust: 0.3, wear: 0.15 })
-    const { coat, ash } = colors.foes
-    const hood = matte(times(coat, 1.2), 0.95)
-    vat(
-      part,
-      8,
-      [
-        { y: -0.16, x: 0.04, rx: 0.17, rz: 0.18, finish: matte(times(coat, 0.35), 0.95) },
-        { y: 0.1, x: 0.06, rx: 0.24, rz: 0.22, finish: hood },
-        { y: 0.32, x: 0.0, rx: 0.24, rz: 0.22, finish: hood },
-        { y: 0.5, x: -0.1, rx: 0.1, rz: 0.1, finish: hood },
-      ],
-      rng,
-    )
-    part.use(matte(times(ash, 0.9), 0.95))
-    for (const [z, long] of [
-      [-0.1, 0.42],
-      [-0.03, 0.62],
-      [0.05, 0.56],
-      [0.11, 0.38],
-    ]) {
-      part.spike([0.19, -0.04, z], [0.24, -0.04 - long, z * 1.1], 0.06, 3)
-    }
-    part.use(crackOf(colors))
-    for (const z of [-0.09, 0.09]) beam(part, [0.25, 0.1, z], [0.31, 0.09, z], 0.03)
-  },
-  /** 어깨에 멘 멍에. 양 끝에 종 하나씩, 등 뒤로 솟은 틀에 큰 종 하나가 걸린다 */
-  ringerYoke({ part, colors }: Workshop) {
-    part.weather = grime({ soot: [2, 0.4], rust: 0.7, wear: 0.4 })
-    const { slag } = colors.foes
-    const wood = matte(times(colors.wood, 0.42), 0.9, 1.4)
-    const iron = matte(times(slag, 0.85), 0.8, 1.5)
-    part.use(wood)
-    beam(part, [-0.14, 0.86, -1.72], [-0.14, 0.86, 1.72], 0.12)
-    for (const z of [-0.5, 0.5]) beam(part, [-0.2, 0.8, z], [-0.62, 1.98, z * 0.9], 0.085)
-    beam(part, [-0.62, 1.94, -0.72], [-0.62, 1.94, 0.72], 0.1)
-    part.use(iron)
-    for (const z of [-1.5, -0.52, 0.52, 1.5]) {
-      beam(part, [-0.14, 0.86, z - 0.07], [-0.14, 0.86, z + 0.07], 0.15)
-    }
-    beam(part, [-0.62, 1.94, -0.12], [-0.62, 1.94, 0.12], 0.135)
-  },
-  /** 검게 그을은 청동 종. 입술만 닳아 밝고 허리의 금이 달아오른다. 매단 자리에서 아래로 1 m, 지름 1 m다 */
-  ringerBell({ part, colors, rng }: Workshop) {
-    part.weather = grime({ soot: [-0.1, -0.8], rust: 0.35, wear: 0.5 })
-    const { bronze, patina } = colors.foes
-    const skin = matte(times(bronze, 0.95), 0.62)
-    const lip = matte(times(bronze, 1.7), 0.55)
-    const band = matte(mix(times(bronze, 0.55), patina, 0.35), 0.8)
-    const finishes: Finish[] = [lip, lip, skin, band, skin, skin, band]
-    vat(
-      part,
-      12,
-      BELL.map(([y, r], i) => ({
-        ...{ y, rx: r, rz: r, finish: finishes[i], tone: 1 },
-        fine: i === 1,
-      })),
-      rng,
-    )
-    part.use(matte(times(colors.foes.slag, 0.7), 0.8))
-    beam(part, [0, -0.16, 0], [0, 0.04, 0], 0.05)
-    part.use(crackOf(colors))
-    for (const [x, z] of [
-      [1, 0],
-      [-0.5, 0.87],
-      [-0.5, -0.87],
-    ]) {
-      const side = (y: number, k: number): Point => [2 * x - k * z, y, 2 * z + k * x]
-      part.crack([side(-0.88, 0.03), side(-0.6, -0.04), side(-0.34, 0.02)], [-x, 0, -z], 0.045, rng)
-    }
-  },
-  /** 종을 치던 나무 메. 쥔 자리에서 +y로 1.1 m다 */
-  ringerMallet({ part, colors }: Workshop) {
-    part.weather = grime({ soot: [-0.5, 1.2], rust: 0.5, wear: 0.5 })
-    const { slag } = colors.foes
-    part.use(matte(times(colors.wood, 0.5), 0.9, 1.4))
-    hull(part, [
-      { y: -0.45, hx: 0.05, hz: 0.05, cut: 0.02 },
-      { y: 1.1, hx: 0.055, hz: 0.055, cut: 0.02 },
-    ])
-    part.at([0, 1.1, 0], [0, Math.PI / 2, 0], () => {
-      hull(part, [
-        { y: -0.42, hx: 0.2, hz: 0.2, cut: 0.07 },
-        { y: 0.42, hx: 0.2, hz: 0.2, cut: 0.07 },
-      ])
-      part.use(matte(times(slag, 0.9), 0.75, 1.5))
-      for (const y of [-0.34, 0.34]) {
-        hull(part, [
-          { y: y - 0.05, hx: 0.22, hz: 0.22, cut: 0.07 },
-          { y: y + 0.05, hx: 0.22, hz: 0.22, cut: 0.07 },
-        ])
-      }
-    })
-  },
-  /** 내던진 종을 문 사슬. 아래(−y)로 1 m고 길이는 뼈가 늘인다 */
-  ringerChain({ part, colors }: Workshop) {
-    part.weather = grime({ soot: [-1, 0], rust: 0.6, wear: 0.4 })
-    part.use(matte(times(colors.foes.slag, 0.9), 0.75, 1.5))
-    for (let i = 0; i < 8; i++) {
-      const y = -(i + 0.5) / 8
-      hull(part, [
-        { y: y - 0.068, hx: i % 2 ? 0.11 : 0.04, hz: i % 2 ? 0.04 : 0.11, cut: 0.01 },
-        { y: y + 0.068, hx: i % 2 ? 0.11 : 0.04, hz: i % 2 ? 0.04 : 0.11, cut: 0.01 },
-      ])
-    }
   },
 
   // ── 현상범과 비틀쇠의 조각 ─────────────────────────
