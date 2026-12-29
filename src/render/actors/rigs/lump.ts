@@ -13,7 +13,8 @@ import {
   track,
 } from '../motion.ts'
 import { type Frame3, mixPose, POSE_AT, type Pose, pose } from '../skeleton.ts'
-import { attackOf, limbs, part, type RigPart, turned, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, turned, type Visual } from './visual.ts'
 
 const FRAME: Frame3 = {
   hipHalf: 0.29,
@@ -21,7 +22,7 @@ const FRAME: Frame3 = {
   shin: 0.33,
   spineAt: 0.1,
   chestAt: 0.12,
-  neck: [0.4, 0.92],
+  neck: [0.46, 1.03],
   shoulder: [0, 0.76, 0.7],
   upperArm: 0.62,
   lowerArm: 0.56,
@@ -46,15 +47,22 @@ const PLATES: RigPart[] = (
 )
 const PARTS: RigPart[] = [
   part('lumpHips', 'hips', 'lower'),
-  part('jointCover', 'spine', 'lower', true, { scale: [2.2, 1.3, 2.3] }),
   part('lumpChest', 'chest', 'none', true),
-  part('lumpHead', 'head', 'none', true),
-  ...limbs({
-    upperArm: [2.1, 2, 2.1],
-    lowerArm: [2.2, 2, 2.2],
-    hand: [1, 1, 1],
-    leg: [2, 0.86, 1.9],
-  }).map((each): RigPart => (each.shape === 'hand' ? { ...each, shape: 'lumpFist' } : each)),
+  part('lumpHead', 'head', 'none', true, { scale: [1.3, 1.35, 1.25] }),
+  ...joints({
+    arm: [
+      [1.75, 0.62],
+      [1.85, 0.56],
+    ],
+    leg: [
+      [1.75, 0.36],
+      [1.9, 0.33],
+    ],
+    foot: 1.55,
+    kind: 'lump',
+  }),
+  part('lumpMaul', 'handR', 'none', true),
+  part('lumpMaul', 'handL', 'none', true),
   ...PLATES,
 ]
 
@@ -106,14 +114,31 @@ const SUNK = pose(SMASH, {
   handR: [1.6, 0.46, 0.38],
   handL: [1.6, 0.46, -0.38],
 })
+/** 들기에 앞서 두 주먹을 땅에 끌며 주저앉는다 */
+const SQUAT = pose(STAND, {
+  hips: [0.02, 0.64, 0, 0, 0.24, 0],
+  chest: [0, 0.16, 0],
+  head: [0, 0.1, 0],
+  handR: [0.5, 0.52, 0.72],
+  handL: [0.5, 0.52, -0.72],
+})
+/** 박힌 주먹에 체중을 실어 몸부터 일으킨다 */
+const HEAVE = pose(SUNK, {
+  hips: [0.0, 0.62, 0, 0.1, 0.3, 0.07],
+  chest: [0.1, 0.14, 0.05],
+  handR: [1.1, 0.56, 0.6],
+  handL: [1.36, 0.46, -0.46],
+})
 const SLAM = track(
   [
     { at: 0, pose: STAND, ease: 'even' },
+    { at: 0.2, pose: SQUAT, ease: 'soft' },
     { at: 0.62, pose: HOIST, ease: 'soft' },
     { at: 0.88, pose: HOIST_DEEP, ease: 'soft' },
     { at: 1, pose: SMASH, ease: 'in' },
     { at: 1.8, pose: SUNK, ease: 'out' },
-    { at: 2.45, pose: SUNK, ease: 'even' },
+    { at: 2.25, pose: SUNK, ease: 'even' },
+    { at: 2.62, pose: HEAVE, ease: 'soft' },
     { at: 3, pose: STAND, ease: 'soft' },
   ],
   true,
@@ -150,11 +175,19 @@ const SPENT = pose(ACROSS, {
   handR: [1.0, 0.86, -1.2],
   handL: [-0.86, 0.96, -0.4],
 })
+/** 감기 전에 반대로 한 번 흔들린다 */
+const ROCK = pose(STAND, {
+  hips: [0.02, 0.72, 0, -0.16, 0.06, -0.07],
+  chest: [-0.14, 0.06, -0.05],
+  handR: [0.44, 0.6, 0.82],
+  handL: [-0.1, 0.7, -0.94],
+})
 const SWEEP = track(
   [
     { at: 0, pose: STAND, ease: 'even' },
-    { at: 0.6, pose: WOUND, ease: 'soft' },
-    { at: 0.82, pose: WOUND, ease: 'even' },
+    { at: 0.2, pose: ROCK, ease: 'soft' },
+    { at: 0.64, pose: WOUND, ease: 'soft' },
+    { at: 0.88, pose: WOUND, ease: 'even' },
     { at: 1, pose: ACROSS, ease: 'in' },
     { at: 1.9, pose: SPENT, ease: 'out' },
     { at: 2.4, pose: SPENT, ease: 'even' },
@@ -224,6 +257,12 @@ export const lump: Visual = {
       out[POSE_AT.chest + 2] += 0.02 * breath(clock, 7.1)
       out[POSE_AT.handR + 1] += 0.02 * breath(clock - 0.5, 3.9)
       out[POSE_AT.handL + 1] += 0.02 * breath(clock - 0.9, 3.9)
+      out[POSE_AT.hips + 2] += 0.03 * breath(clock, 7.1)
+      // 이따금 한쪽 어깨를 들썩여 무게를 추스른다
+      const shrug = smooth(clamp01(4 * breath(clock, 9.3) - 3))
+      out[POSE_AT.chest + 2] += 0.1 * shrug
+      out[POSE_AT.handR + 1] += 0.14 * shrug
+      out[POSE_AT.head + 2] -= 0.16 * shrug
       return
     }
     // 발이 닿는 순간 가장 낮고, 천천히 다시 일어선다
@@ -235,8 +274,13 @@ export const lump: Visual = {
     out[POSE_AT.hips + 1] += 0.02 - 0.1 * drop
     out[POSE_AT.hips + 5] += 0.1 * lean
     out[POSE_AT.hips + 3] -= 0.14 * Math.cos(turn)
+    out[POSE_AT.hips + 2] += 0.05 * lean
+    // 가슴은 골반과 엇갈려 늦게 돌고, 머리는 디딜 때마다 어깨에 파묻힌다
+    out[POSE_AT.chest] += 0.18 * Math.cos(turn - 0.6)
     out[POSE_AT.chest + 1] += 0.09 * drop
-    out[POSE_AT.chest + 2] -= 0.04 * Math.sin(turn - 0.4)
+    out[POSE_AT.chest + 2] -= 0.06 * Math.sin(turn - 0.4)
+    out[POSE_AT.head + 1] += 0.16 * drop
+    out[POSE_AT.head + 2] += 0.05 * Math.sin(turn - 1.1)
     out[POSE_AT.handR] -= 0.2 * Math.cos(turn - 0.3)
     out[POSE_AT.handL] += 0.2 * Math.cos(turn - 0.3)
     out[POSE_AT.handR + 1] -= 0.07 * drop

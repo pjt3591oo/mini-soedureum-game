@@ -117,6 +117,7 @@ const PARTS: RigPart[] = [
   ),
   part('ringerChain', 'spine', 'none', true, { stretch: LONG }),
   ...joints({
+    kind: 'iron',
     arm: [
       [2, 0.72],
       [1.9, 0.74],

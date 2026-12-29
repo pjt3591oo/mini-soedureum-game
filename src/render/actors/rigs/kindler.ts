@@ -16,7 +16,8 @@ import {
   track,
 } from '../motion.ts'
 import { type Frame3, pose } from '../skeleton.ts'
-import { attackOf, limbs, part, type RigPart, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, type Visual } from './visual.ts'
 
 const FRAME: Frame3 = {
   hipHalf: 0.1,
@@ -39,11 +40,17 @@ const PARTS: RigPart[] = [
   part('kindlerHead', 'head', 'none', true),
   part('kindlerCan', 'chest', 'none', true, { at: [-0.3, 0.02, 0], scale: [1.05, 1, 1.05] }),
   part('kindlerPoker', 'tool', 'none', true),
-  ...limbs({
-    upperArm: [0.72, 1.26, 0.72],
-    lowerArm: [0.76, 1.36, 0.76],
-    hand: [0.85, 1, 0.85],
-    leg: [0.74, 1.13, 0.74],
+  ...joints({
+    arm: [
+      [0.68, 0.38],
+      [0.74, 0.38],
+    ],
+    leg: [
+      [0.74, 0.48],
+      [0.8, 0.47],
+    ],
+    fist: 0.8,
+    foot: 0.92,
   }),
 ]
 
@@ -92,12 +99,29 @@ const THRUST = pose(STAND, {
   footL: [0.44, ANKLE, -0.14, -0.1],
   tool: [0, 0, 0, 0.0, 1.68, 0],
 })
+/** 찌르기에 앞서 부지깽이를 앞으로 툭 내민다 */
+const FEINT = pose(STAND, {
+  hips: [0.05, 0.98, 0, -0.08, 0.18, 0],
+  chest: [-0.08, 0.16, 0],
+  handR: [0.48, 1.1, 0.34],
+  tool: [0, 0, 0, 0, 0.45, 0],
+})
+/** 찌른 끝이 무게에 끌려 바닥에 닿는다 */
+const DROOP = pose(THRUST, {
+  hips: [0.16, 0.82, 0, -0.3, 0.38, -0.05],
+  chest: [-0.36, 0.26, 0],
+  head: [0.36, -0.1, 0],
+  handR: [0.66, 0.94, 0.06],
+  tool: [0, 0, 0, 0, 1.95, 0],
+})
 const POKE = track([
   { at: 0, pose: STAND, ease: 'even' },
+  { at: 0.18, pose: FEINT, ease: 'soft' },
   { at: 0.65, pose: LOAD, ease: 'soft' },
-  { at: 0.86, pose: LOAD, ease: 'even' },
+  { at: 0.88, pose: LOAD, ease: 'even' },
   { at: 1, pose: THRUST, ease: 'in' },
-  { at: 2.2, pose: THRUST, ease: 'even' },
+  { at: 1.9, pose: THRUST, ease: 'even' },
+  { at: 2.35, pose: DROOP, ease: 'soft' },
   { at: 3, pose: STAND, ease: 'soft' },
 ])
 const STAGGER = pose(STAND, {
@@ -142,13 +166,26 @@ export const kindler: Visual = {
       out[POSE_AT.tool + 4] += 0.16 * Math.cos(wind)
       out[POSE_AT.chest + 2] += 0.05 * Math.sin(wind)
       out[POSE_AT.hips + 1] += 0.012 * breath(clock, 1.7)
+      out[POSE_AT.hips + 5] += 0.035 * breath(clock, 4.9)
+      out[POSE_AT.hips + 2] += 0.03 * breath(clock, 4.9)
+      // 젓다 말고 굴뚝의 불을 돌아본다
+      const glance = smooth(clamp01(4 * breath(clock, 6.7) - 3))
+      out[POSE_AT.head] -= 0.7 * glance
+      out[POSE_AT.head + 1] -= 0.12 * glance
       out[HEAT] = 0.86 + 0.12 * Math.sin(wind)
       return
     }
     out.set(STAND)
     out[POSE_AT.hips + 1] += 0.02 * Math.cos(2 * turn) - 0.02
     out[POSE_AT.hips + 3] = -0.12 * Math.cos(turn)
-    out[POSE_AT.chest + 2] += 0.05 * Math.sin(turn - 0.5)
+    // 키가 커 등짐이 위에서 크게 흔들린다. 어깨는 골반과 엇갈리고 머리는 끝에 따라온다
+    out[POSE_AT.hips + 2] += 0.03 * Math.sin(turn)
+    out[POSE_AT.hips + 5] += 0.07 * Math.sin(turn)
+    out[POSE_AT.chest] += 0.18 * Math.cos(turn - 0.6)
+    out[POSE_AT.chest + 2] -= 0.08 * Math.sin(turn - 0.7)
+    out[POSE_AT.chest + 1] += 0.05 * Math.cos(2 * turn - 0.8)
+    out[POSE_AT.head + 1] += 0.06 * Math.cos(2 * turn - 1.6)
+    out[POSE_AT.head + 2] += 0.05 * Math.sin(turn - 1.4)
     // 지팡이처럼 짚는다
     out[POSE_AT.handR] += 0.14 * Math.cos(turn)
     out[POSE_AT.handR + 1] += 0.06 * Math.max(Math.sin(turn), 0)

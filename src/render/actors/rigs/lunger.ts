@@ -1,8 +1,10 @@
 // 튐쇠: 네 다리로 낮게 기는 쇠. 두 손이 앞발이고 가슴이 앞몸통이다(04의 10.1절, 12.3절)
+import type { ShapeId } from '../../build/partMesh.ts'
 import {
   type Act,
   ANKLE,
   breath,
+  clamp01,
   type Gait,
   sampleTrack,
   smooth,
@@ -11,7 +13,8 @@ import {
   track,
 } from '../motion.ts'
 import { type Frame3, mixPose, POSE_AT, type Pose, pose } from '../skeleton.ts'
-import { attackOf, part, type RigPart, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, turned, type Visual } from './visual.ts'
 
 /** 등뼈가 누워 있다. 뼈의 +y가 앞이고 +x가 배 쪽이다 */
 const FRAME: Frame3 = {
@@ -28,23 +31,27 @@ const FRAME: Frame3 = {
   hangAt: 0,
   toolFree: true,
 }
-const PARTS: RigPart[] = [
+const ELBOW = turned(Math.PI)
+/** 벌마다 머리와 등의 셋이 바뀐다. 등은 뒤로 갈수록 높다 */
+const partsOf = (head: ShapeId, back: ShapeId): RigPart[] => [
   part('lungerRear', 'hips', 'lower'),
   part('lungerFore', 'chest', 'upper', true),
-  part('lungerHead', 'head', 'upper', true),
+  part(head, 'head', 'upper', true),
   ...(['R', 'L'] as const).flatMap((side) => [
-    part('upperArm', `upperArm${side}`, 'upper', true, { scale: [1.1, 1.4, 1.1] }),
-    part('lowerArm', `lowerArm${side}`, 'upper', true, { scale: [1.05, 1.6, 1.05] }),
-    part('thigh', `thigh${side}`, 'lower', false, { scale: [1.15, 0.95, 1.15] }),
-    part('shin', `shin${side}`, 'lower', false, { scale: [0.9, 0.976, 0.9] }),
+    part('beastUpper', `upperArm${side}`, 'upper', true, { scale: [0.9, 0.42, 0.9] }),
+    part('lungerPaw', `lowerArm${side}`, 'upper', true, { basis: ELBOW }),
   ]),
-  // 등에 비스듬히 박힌 주물 판 셋. 뒤로 갈수록 높다
-  part('lungerPlate', 'chest', 'upper', true, { at: [-0.13, 0.14, 0], scale: [0.72, 0.8, 0.78] }),
-  part('lungerPlate', 'spine', 'upper', true, {
-    at: [-0.15, 0.1, 0.03],
-    scale: [0.95, 0.95, 0.95],
+  ...joints({
+    leg: [
+      [1.15, 0.4],
+      [1.02, 0.41],
+    ],
+    foot: 0.95,
+    kind: 'beast',
   }),
-  part('lungerPlate', 'hips', 'upper', true, { at: [-0.13, -0.1, -0.02], scale: [1, 0.9, 0.8] }),
+  part(back, 'chest', 'upper', true, { at: [-0.16, 0.12, 0], scale: [0.72, 0.8, 0.78] }),
+  part(back, 'spine', 'upper', true, { at: [-0.13, 0.12, 0.02], scale: [0.95, 0.95, 0.95] }),
+  part(back, 'hips', 'upper', true, { at: [-0.13, -0.08, -0.02], scale: [1, 0.9, 0.8] }),
   part('lungerTail', 'drape', 'lower'),
 ]
 
@@ -148,13 +155,23 @@ const STAGGER = pose(CRAWL, {
   drape: [-0.3, 0.3],
 })
 
+/** 발톱을 들기 전 가슴을 땅에 붙인다 */
+const CLAW_DIP = pose(CRAWL, {
+  hips: [-0.42, 0.62, 0, -0.08, 1.52, 0.04],
+  chest: [-0.08, 0.14, 0],
+  head: [0.1, -0.2, 0],
+  handR: [0.56, PAW, 0.36],
+  drape: [0.3, 0],
+})
 const CLAW = track(
   [
     { at: 0, pose: CRAWL, ease: 'even' },
-    { at: 0.6, pose: CLAW_LOAD, ease: 'out' },
-    { at: 0.82, pose: CLAW_LOAD, ease: 'even' },
+    { at: 0.2, pose: CLAW_DIP, ease: 'soft' },
+    { at: 0.64, pose: CLAW_LOAD, ease: 'out' },
+    { at: 0.86, pose: CLAW_LOAD, ease: 'even' },
     { at: 1, pose: CLAW_HIT, ease: 'in' },
     { at: 1.8, pose: CLAW_FOLLOW, ease: 'out' },
+    { at: 2.3, pose: CLAW_FOLLOW, ease: 'even' },
     { at: 3, pose: CRAWL, ease: 'soft' },
   ],
   true,
@@ -179,13 +196,17 @@ const GAIT: Gait = { stance: 0.4, lift: 0.16, drag: 1, mid: 0 }
 const FORE: Gait = { ...GAIT, mid: 0.52 }
 const HIND: Gait = { ...GAIT, mid: -0.44 }
 
-export const lunger: Visual = {
+/** `wave`는 등이 옆으로 물결치는 각, `bound`는 앞뒤로 출렁이는 각, `low`는 낮게 기는 깊이다 */
+const lungerOf = (
+  shapes: readonly [head: ShapeId, back: ShapeId],
+  { stride, wave, bound, low }: { stride: number; wave: number; bound: number; low: number },
+): Visual => ({
   height: 1.3,
   frame: FRAME,
-  parts: PARTS,
-  cycle: () => 1.35,
+  parts: partsOf(...shapes),
+  cycle: () => stride,
   pose(act: Act, out: Pose) {
-    const { motion, tick, ticks } = act
+    const { motion, tick, ticks, clock } = act
     const attack = attackOf(act)
     if (attack) {
       sampleTrack(
@@ -196,7 +217,7 @@ export const lunger: Visual = {
         out,
       )
       if (attack.tick > attack.stages.windup + attack.stages.strike) {
-        out[POSE_AT.chest + 1] += 0.05 * breath(act.clock, 0.7)
+        out[POSE_AT.chest + 1] += 0.05 * breath(clock, 0.7)
       }
       return
     }
@@ -206,24 +227,43 @@ export const lunger: Visual = {
     }
     out.set(CRAWL)
     if (motion !== 'walk') {
-      out[POSE_AT.chest + 1] += 0.03 * breath(act.clock, 1.7)
-      out[POSE_AT.head] += 0.3 * breath(act.clock, 4.1) ** 3
-      out[POSE_AT.drape + 1] += 0.16 * breath(act.clock, 2.9)
-      out[POSE_AT.hips + 1] += 0.014 * breath(act.clock, 2.3)
+      out[POSE_AT.chest + 1] += 0.03 * breath(clock, 1.7)
+      out[POSE_AT.head] += 0.3 * breath(clock, 4.1) ** 3
+      out[POSE_AT.drape + 1] += 0.16 * breath(clock, 2.9)
+      out[POSE_AT.hips + 1] += 0.014 * breath(clock, 2.3)
+      out[POSE_AT.hips + 2] += 0.02 * breath(clock, 3.3)
+      // 이따금 오른 앞발로 바닥을 두 번 긁는다
+      const itch = smooth(clamp01(4 * breath(clock, 6.1) - 3))
+      const rake = Math.sin(clock * 9)
+      out[POSE_AT.handR] += 0.14 * itch * rake
+      out[POSE_AT.handR + 1] += 0.09 * itch * Math.max(Math.cos(clock * 9), 0)
+      out[POSE_AT.head + 1] -= 0.16 * itch
       return
     }
-    // 마주 보는 두 발이 함께 나간다. 등이 앞뒤로 물결치고 꼬리는 반대로 쓸린다
+    // 마주 보는 두 발이 함께 나간다. 물결이 골반에서 가슴, 머리로 한 박자씩 늦게 옮겨 가고 꼬리는 반대로 쓸린다
     const turn = TAU * act.phase
-    out[POSE_AT.hips + 1] += 0.03 * Math.cos(2 * turn) - 0.05
-    out[POSE_AT.hips + 4] += 0.05 * Math.sin(2 * turn)
-    out[POSE_AT.hips + 3] += 0.1 * Math.sin(turn)
-    out[POSE_AT.chest] -= 0.2 * Math.sin(turn - 0.5)
-    out[POSE_AT.chest + 1] -= 0.07 * Math.sin(2 * turn - 0.6)
-    out[POSE_AT.head] += 0.14 * Math.sin(turn - 0.9)
-    out[POSE_AT.drape + 1] += 0.24 * Math.sin(turn - 1.6)
+    out[POSE_AT.hips + 1] += 0.03 * Math.cos(2 * turn) - low
+    out[POSE_AT.hips + 4] += bound * Math.sin(2 * turn)
+    out[POSE_AT.hips + 3] += 0.5 * wave * Math.sin(turn)
+    out[POSE_AT.hips + 5] += 0.07 * Math.cos(turn)
+    out[POSE_AT.chest] -= wave * Math.sin(turn - 0.5)
+    out[POSE_AT.chest + 1] -= 1.4 * bound * Math.sin(2 * turn - 0.6)
+    out[POSE_AT.chest + 2] -= 0.09 * Math.cos(turn - 0.4)
+    out[POSE_AT.head] += 0.7 * wave * Math.sin(turn - 0.9)
+    out[POSE_AT.head + 1] += 1.2 * bound * Math.sin(2 * turn - 1.3)
+    out[POSE_AT.drape + 1] += 0.28 * Math.sin(turn - 1.6)
+    out[POSE_AT.drape] += 0.1 * Math.cos(2 * turn - 1.2)
     step(out, POSE_AT.handR, act, 0.5, FORE, PAW)
     step(out, POSE_AT.handL, act, 0, FORE, PAW)
     step(out, POSE_AT.footR, act, 0, HIND, ANKLE)
     step(out, POSE_AT.footL, act, 0.5, HIND, ANKLE)
   },
-}
+})
+
+/** 세 벌. 첫째가 표준이다 */
+export const lungers: readonly Visual[] = [
+  lungerOf(['lungerHead', 'lungerPlate'], { stride: 1.35, wave: 0.2, bound: 0.05, low: 0.05 }),
+  lungerOf(['lungerPlow', 'lungerSprue'], { stride: 1.35, wave: 0.12, bound: 0.085, low: 0.03 }),
+  lungerOf(['lungerBeak', 'lungerScute'], { stride: 1.3, wave: 0.3, bound: 0.03, low: 0.08 }),
+]
+export const lunger = lungers[0]

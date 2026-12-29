@@ -59,6 +59,7 @@ const HOVERERS: ReadonlySet<string> = new Set([
   'enemy.frostBell',
   'enemy.galeKite',
   'enemy.craneHook',
+  'enemy.sootSheet',
 ])
 const MOTHS = 'enemy.sootMoths'
 /** 취소되거나 판정이 끝난 예고가 사라지는 틱(0.2초) */
@@ -489,6 +490,7 @@ export function createFrame(parts: FrameParts): Frame {
       }
     }
     actors.addLogs(view.hazards, t)
+    actors.addThrown(view, t)
     for (const body of folk) {
       const { def, lightAt } = body
       follow(body.baked, lightAt.x, lightAt.z, first ? 1 : rate)

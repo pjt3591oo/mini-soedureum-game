@@ -15,7 +15,7 @@ import { overlapsShape } from '../world/shapes.ts'
 import type { EnemyState } from './enemyState.ts'
 import { strengthOf } from './hazards.ts'
 
-/** 땅에서 뜬 높이(m). 그림에만 쓴다 */
+/** 땅에서 뜬 높이(m). 그림에만 쓴다. 구르는 덩이는 공격이 제 높이를 정한다 */
 const FLIGHT = 1.1
 
 /** 한 발을 쏜다. 부채면 줄기 모두가 함께 난다. 풀이 가득 찼으면 쏘지 않는다 */
@@ -45,7 +45,7 @@ export function launch(
   if (index < 0) return
   const shot = projectiles.items[index]
   const { level } = enemy
-  const y = (ctx.world.land?.heightAt(x, z) ?? 0) + FLIGHT
+  const y = (ctx.world.land?.heightAt(x, z) ?? 0) + (def.height ?? FLIGHT)
   const { radius } = def
   Object.assign(shot, { id: attack, radius, x, y, z, facing, px: x, py: y, pz: z })
   shot.pfacing = facing
@@ -72,13 +72,14 @@ export function moveShots(ctx: SimContext): void {
   const { state, world } = ctx
   for (const shot of state.projectiles.items) {
     if (!shot.alive || isOwnShot(shot)) continue
-    const step = (attackOf(shot.id as AttackId).projectile?.speed ?? 0) / TICKS_PER_SEC
+    const def = attackOf(shot.id as AttackId).projectile
+    const step = (def?.speed ?? 0) / TICKS_PER_SEC
     const dx = step * Math.cos(shot.facing)
     const dz = step * Math.sin(shot.facing)
     const share = castWalls(world, shot.x, shot.z, dx, dz, 0.05)
     shot.x += dx * share
     shot.z += dz * share
-    if (world.land) shot.y = world.land.heightAt(shot.x, shot.z) + FLIGHT
+    if (world.land) shot.y = world.land.heightAt(shot.x, shot.z) + (def?.height ?? FLIGHT)
     shot.left = share < 1 ? 0 : shot.left - 1
   }
 }

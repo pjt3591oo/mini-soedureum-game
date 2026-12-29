@@ -14,6 +14,7 @@ import {
   TAU,
 } from '../motion.ts'
 import { type Frame3, pose } from '../skeleton.ts'
+import { joints } from './region.ts'
 import { attackOf, part, type RigPart, SWELL, type Visual } from './visual.ts'
 
 const FRAME: Frame3 = {
@@ -36,12 +37,18 @@ const HEAT = POSE_AT.chain + 1
 const PARTS: RigPart[] = [
   part('sparkerBody', 'chest', 'upper', true),
   part('sparkerPouch', 'chest', 'none', true, { at: [-0.2, 0.22, 0], swells: true }),
-  ...(['R', 'L'] as const).flatMap((side) => [
-    part('scrapLimb', `upperArm${side}`, 'none', true, { scale: [0.8, 0.16, 0.8] }),
-    part('scrapLimb', `lowerArm${side}`, 'none', true, { scale: [0.8, 0.22, 0.8] }),
-    part('scrapLimb', `thigh${side}`, 'none', true, { scale: [1, 0.18, 1] }),
-    part('scrapLimb', `shin${side}`, 'none', true, { scale: [1, 0.26, 1] }),
-  ]),
+  ...joints({
+    arm: [
+      [0.5, 0.15],
+      [0.55, 0.16],
+    ],
+    leg: [
+      [0.62, 0.17],
+      [0.68, 0.17],
+    ],
+    foot: 0.62,
+    kind: 'beast',
+  }),
 ]
 
 const STAND = pose(null, {
@@ -114,6 +121,11 @@ export const sparker: Visual = {
       out[POSE_AT.hips + 1] += 0.012 * breath(clock, 1.3)
       // 가끔 고개를 갸웃한다
       out[POSE_AT.chest] += 0.35 * smooth(clamp01(3 * breath(clock, 3.1) - 1.6))
+      // 짐이 무거워 이따금 등을 추스른다
+      const hitch = smooth(clamp01(5 * breath(clock, 4.3) - 4))
+      out[POSE_AT.hips + 1] += 0.04 * hitch
+      out[POSE_AT.hips + 4] += 0.16 * hitch
+      out[POSE_AT.hips + 5] += 0.05 * breath(clock, 2.1)
       out[HEAT] = 0.72 + 0.06 * pulse
       out[SWELL] = 0.03 * pulse
       return
@@ -122,7 +134,14 @@ export const sparker: Visual = {
     const turn = TAU * act.phase
     out[POSE_AT.hips + 1] += 0.05 * Math.abs(Math.sin(turn))
     out[POSE_AT.hips + 5] += 0.16 * Math.sin(turn)
-    out[POSE_AT.chest] += 0.14 * Math.cos(turn)
+    // 등짐이 한 박자 늦게 반대로 쏠려 몸이 갈지자로 끌린다
+    out[POSE_AT.hips + 2] += 0.03 * Math.sin(turn)
+    out[POSE_AT.hips + 3] -= 0.18 * Math.cos(turn)
+    out[POSE_AT.chest] += 0.3 * Math.cos(turn - 0.6)
+    out[POSE_AT.chest + 2] -= 0.14 * Math.sin(turn - 0.9)
+    out[POSE_AT.chest + 1] += 0.09 * Math.cos(2 * turn - 0.8)
+    out[POSE_AT.handR] -= 0.07 * Math.cos(turn)
+    out[POSE_AT.handL] += 0.07 * Math.cos(turn)
     out[SWELL] = 0.05 * Math.abs(Math.cos(turn))
     out[HEAT] = 0.76 + 0.08 * pulse
     step(out, POSE_AT.footR, act, 0, GAIT, ANKLE)

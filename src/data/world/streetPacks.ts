@@ -21,6 +21,7 @@ const rats = (count = 12): Foe => ['enemy.crucibleRat', count, 'minor']
 const lamps = (count = 1): Foe => ['enemy.lampBearer', count]
 const hands = (count = 1): Foe => ['enemy.wallHand', count]
 const sweeps = (count: number): Foe => ['enemy.sootSweep', count, 'minor']
+const sheets = (count: number): Foe => ['enemy.sootSheet', count, 'minor']
 const husks = (count: number): Foe => ['enemy.shambler', count, 'minor']
 const lungers = (count: number): Foe => ['enemy.lunger', count, 'minor']
 const guards = (count: number): Foe => ['enemy.castGuard', count]
@@ -36,7 +37,13 @@ const CROWDS: readonly Crowd[] = [
     spread: 7,
     foes: [husks(6), rats(6), lamps(), guards(1)],
   },
-  { id: 'pack.streetWest', u: 21, v: 128, spread: 11, foes: [husks(6), sweeps(3), lamps()] },
+  {
+    id: 'pack.streetWest',
+    u: 21,
+    v: 128,
+    spread: 11,
+    foes: [husks(4), sweeps(3), lamps(), sheets(3)],
+  },
   { id: 'pack.streetWell', u: 46, v: 135, spread: 9, foes: [rats(), hands()] },
   {
     id: 'pack.streetPlate',
@@ -46,7 +53,7 @@ const CROWDS: readonly Crowd[] = [
     foes: [lamps(2), guards(2), husks(6), sweeps(2)],
   },
   {
-    ...{ id: 'pack.streetAsh', u: 60, v: 191, spread: 8, foes: [rats(), hands()] },
+    ...{ id: 'pack.streetAsh', u: 60, v: 191, spread: 8, foes: [rats(9), hands(), sheets(4)] },
     elite: ['enemy.castGuard', 'elite.echoing'],
   },
   {
@@ -54,33 +61,51 @@ const CROWDS: readonly Crowd[] = [
     u: 99,
     v: 141,
     spread: 9,
-    foes: [lungers(4), rats(6), sweeps(3), lamps()],
+    foes: [lungers(3), rats(6), sweeps(2), lamps(), sheets(3)],
   },
   // ── 대장장이 골목 ──
   { id: 'pack.smithNorth', u: 29, v: 81, spread: 9, foes: [guards(3), husks(8), lamps()] },
   { id: 'pack.smithSouth', u: 36, v: 102, spread: 9, foes: [rats(), hands(2)] },
-  { id: 'pack.smithLane', u: 60, v: 91, spread: 10, foes: [rats(8), sweeps(4)] },
+  { id: 'pack.smithLane', u: 60, v: 91, spread: 10, foes: [rats(7), sweeps(3), sheets(3)] },
   { id: 'pack.forgeLane', u: 29, v: 56, spread: 9, foes: [husks(6), lungers(2), hands()] },
   {
     ...{ id: 'pack.forgeCourt', u: 30, v: 28, spread: 11, foes: [rats(), guards(2), lamps()] },
     elite: ['enemy.sledger', 'elite.pulling'],
   },
-  { id: 'pack.roofLane', u: 74, v: 25, spread: 11, foes: [sweeps(5), rats(6), lamps()] },
+  { id: 'pack.roofLane', u: 74, v: 25, spread: 11, foes: [sweeps(3), rats(6), lamps(), sheets(4)] },
   { id: 'pack.chainLane', u: 65, v: 56, spread: 11, foes: [husks(8), hands(), lungers(2)] },
   {
-    ...{ id: 'pack.moldCourt', u: 85, v: 56, spread: 8, foes: [rats(10), sweeps(2)] },
+    ...{ id: 'pack.moldCourt', u: 85, v: 56, spread: 8, foes: [rats(8), sweeps(2), sheets(3)] },
     elite: ['enemy.lampBearer', 'elite.echoing'],
   },
   // ── 장터 ──
   { id: 'pack.marketWest', u: 91, v: 110, spread: 6, foes: [husks(8), guards(2), lamps()] },
-  { id: 'pack.marketEast', u: 122, v: 100, spread: 7, foes: [rats(), sweeps(2), lamps()] },
-  { id: 'pack.bakerLane', u: 103, v: 62, spread: 10, foes: [husks(6), lungers(3), hands()] },
+  {
+    id: 'pack.marketEast',
+    u: 122,
+    v: 100,
+    spread: 7,
+    foes: [rats(9), sweeps(2), lamps(), sheets(3)],
+  },
+  {
+    id: 'pack.bakerLane',
+    u: 103,
+    v: 62,
+    spread: 10,
+    foes: [husks(4), lungers(2), hands(), sheets(4)],
+  },
   {
     ...{ id: 'pack.bakerCourt', u: 107, v: 28, spread: 11, foes: [rats(14), lamps(2)] },
     elite: ['enemy.castGuard', 'elite.pulling'],
   },
   {
-    ...{ id: 'pack.cooperCourt', u: 142, v: 53, spread: 10, foes: [husks(7), sweeps(3), hands()] },
+    ...{
+      id: 'pack.cooperCourt',
+      u: 142,
+      v: 53,
+      spread: 10,
+      foes: [husks(4), sweeps(3), hands(), sheets(4)],
+    },
     elite: ['enemy.lidbearer', 'elite.chilling'],
   },
   { id: 'pack.eastRoad', u: 156, v: 97, spread: 9, foes: [rats(), guards(2), lamps(2)] },
@@ -99,13 +124,25 @@ const CROWDS: readonly Crowd[] = [
     spread: 14,
     foes: [guards(3), rats(10), lamps(2), hands()],
   },
-  { id: 'pack.netCourt', u: 167, v: 161, spread: 8, foes: [husks(6), sweeps(4), hands()] },
-  { id: 'pack.wallLane', u: 201, v: 104, spread: 10, foes: [husks(6), sweeps(3), lamps()] },
+  {
+    id: 'pack.netCourt',
+    u: 167,
+    v: 161,
+    spread: 8,
+    foes: [husks(4), sweeps(3), hands(), sheets(4)],
+  },
+  {
+    id: 'pack.wallLane',
+    u: 201,
+    v: 104,
+    spread: 10,
+    foes: [husks(4), sweeps(2), lamps(), sheets(4)],
+  },
   {
     ...{ id: 'pack.wallCourt', u: 222, v: 79, spread: 11, foes: [rats(), hands(2), sweeps(2)] },
     elite: ['enemy.sledger', 'elite.echoing'],
   },
-  { id: 'pack.sumpCourt', u: 223, v: 168, spread: 8, foes: [rats(), lamps(), hands()] },
+  { id: 'pack.sumpCourt', u: 223, v: 168, spread: 8, foes: [rats(8), lamps(), hands(), sheets(4)] },
   { id: 'pack.boatCourt', u: 126, v: 184, spread: 9, foes: [rats(10), guards(2), lamps()] },
 ]
 

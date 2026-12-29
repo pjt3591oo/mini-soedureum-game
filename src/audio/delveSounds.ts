@@ -51,6 +51,13 @@ export function delveSounds(event: SimEvent): readonly DelveSound[] | null {
     case 'attackStruck':
       return struckBy(event)
     case 'logThrown':
+      if (event.attack === 'attack.netThrow') {
+        // 젖은 그물이 무겁게 펼쳐지며 바람을 문다
+        return [
+          { variant: { cue: 'cue.swoosh', kind: 'roll' }, rate: 0.55, gain: 0.7 },
+          { variant: { cue: 'cue.chainPull', kind: 'drag' }, rate: 1.1, gain: 0.3, delay: 0.04 },
+        ]
+      }
       return [{ variant: { cue: 'cue.airBurst', heated: true }, rate: 1.25, gain: 0.35 }]
     case 'fieldEventStarted':
       return event.event === 'event.surge' ? [weight('quake', { least: 0.8 }), CALL] : [CALL]
@@ -153,6 +160,35 @@ function struckBy(
           variant: { cue: 'cue.chainPull', kind: 'drag' },
           ...{ rate: 0.75, gain: 0.55, delay: 0.06 },
         },
+      ]
+    case 'attack.netThrow':
+      // 추를 단 그물이 진흙을 덮는다
+      return [
+        { variant: { cue: 'cue.sloughFall', medium: 'water' }, rate: 0.7, gain: 0.7 },
+        weight('ram', { rate: 0.85, gain: 0.5 }),
+        {
+          variant: { cue: 'cue.chainPull', kind: 'drag' },
+          ...{ rate: 0.9, gain: 0.4, delay: 0.05 },
+        },
+      ]
+    case 'attack.hornCharge':
+      // 발굽이 땅을 울리고 뿔이 부딪쳐 꺾인다
+      return [
+        weight('quake', { rate: 1.2, gain: 0.7, least: 0.35 }),
+        weight('ram', { rate: 0.75, gain: 0.75 }),
+        weight('bounce', { rate: 1.15, gain: 0.4, delay: 0.06 }),
+      ]
+    case 'attack.stiltStab':
+      // 언 다리 둘이 잇달아 박힌다
+      return [
+        { variant: { cue: 'cue.shieldBlock', broken: true }, rate: 0.95, gain: 0.5 },
+        weight('ram', { rate: 1.1, gain: 0.55, delay: 0.02 }),
+      ]
+    case 'attack.moldSnap':
+      // 무거운 두 짝이 맞물린다
+      return [
+        weight('gateShut', { rate: 1.3, gain: 0.7, least: 0.3 }),
+        weight('anvil', { rate: 1.15, gain: 0.45, delay: 0.02 }),
       ]
     case 'foe.slagPuddle':
       return [weight('pop', { rate: 0.72, gain: 0.75 })]

@@ -1,10 +1,12 @@
-// 지역마다의 적 열다섯 종(02의 9.8절): 다가오는 모양, 잠복, 예고, 함께 찌르기, 잇는 내리침, 웅덩이.
+// 지역마다의 적 스무 종(02의 9.8절): 다가오는 모양, 잠복, 예고, 함께 찌르기, 잇는 내리침, 웅덩이, 그물, 돌진, 구르는 덩이.
 import { describe, expect, test } from 'vitest'
+import { AILMENT_FROM_LEVEL, AILMENT_OF } from '../../data/effects.ts'
 import { ATTACKS, type ReadyEnemyId, WAKE_TICKS } from '../../data/enemies.ts'
 import {
   HOP,
   LOG_FLIGHT_TICKS,
   LURK,
+  NET_FLIGHT_TICKS,
   RANKS,
   REGION_ENEMIES,
   SLAG_PUDDLE,
@@ -83,7 +85,7 @@ test.each(IDS)('%s: 다가와 예고를 다 보이고 플레이어를 친다', (
   const ticks = run(it, 600)
   const from = ticks.findIndex((each) => of(each, 'telegraphStarted').length > 0)
   // 쏘는 적은 날아간 줄기가 판정한다
-  const shoots = id === 'enemy.icicleBack'
+  const shoots = id === 'enemy.icicleBack' || id === 'enemy.slagRoller'
   const to = ticks.findIndex(
     (each) => of(each, shoots ? 'projectileFired' : 'attackStruck').length > 0,
   )
@@ -353,4 +355,129 @@ test('기중쇠: 떠올랐다가 예고의 가운데에 떨어지고, 맞은 플
     return
   }
   throw new Error('떨어지지 않았다')
+})
+
+test('그물꾼: 예고를 놓은 때의 플레이어 자리에 그물이 덮이고, 비켜서면 걸리지 않는다', () => {
+  const throwAt = (step: number) => {
+    const it = stage()
+    const foe = it.foe('enemy.netCaster', 6.5)
+    const { x, z } = it.player
+    let thrown = 0
+    for (let i = 0; i < 400; i++) {
+      const events = it.step()
+      const [mark] = of(events, 'telegraphStarted')
+      if (mark) {
+        expect(distance(mark, { x, z })).toBeLessThan(0.1)
+        expect(distance(foe, it.player)).toBeGreaterThan(3)
+        it.player.x -= step
+      }
+      const [net] = of(events, 'logThrown')
+      if (net) {
+        thrown = i
+        expect(net).toMatchObject({ attack: 'attack.netThrow', ticks: NET_FLIGHT_TICKS })
+        expect(distance({ x: net.toX, z: net.toZ }, { x, z })).toBeLessThan(0.1)
+      }
+      const [struck] = of(events, 'attackStruck')
+      if (!struck) continue
+      expect(Math.abs(i - thrown - NET_FLIGHT_TICKS)).toBeLessThanOrEqual(1)
+      return struck.hit
+    }
+    throw new Error('던지지 않았다')
+  }
+  expect(throwAt(0)).toBe(true)
+  expect(throwAt(3)).toBe(false)
+  // 못골의 레벨에서는 다른 상태처럼 걸리지 않는다
+  expect(AILMENT_OF['attack.netThrow']?.id).toBe('ailment.slow')
+  expect(AILMENT_FROM_LEVEL).toBeGreaterThan(2)
+})
+
+test('가지뿔이: 곧게 들이받고, 빗나가면 훨씬 오래 멈춘다', () => {
+  const charge = (dodge: boolean) => {
+    const it = stage()
+    const horn = it.foe('enemy.branchHorn', 6)
+    for (let i = 0; i < 400 && horn.mode !== 'windup'; i++) it.step()
+    const from = { x: horn.x, z: horn.z }
+    if (dodge) it.player.z += 4
+    let hit = false
+    let still = 0
+    for (let i = 0; i < 300 && horn.attack; i++) {
+      hit ||= of(it.step(), 'attackStruck').some((each) => each.hit)
+      if (horn.mode === 'recover') still += 1
+    }
+    return { hit, still, far: distance(horn, from) }
+  }
+  const [met, missed] = [charge(false), charge(true)]
+  expect(met.hit).toBe(true)
+  expect(missed.hit).toBe(false)
+  expect(missed.far).toBeGreaterThan(7)
+  expect(missed.still).toBeGreaterThan(1.8 * met.still)
+})
+
+test('찌끼굴림이: 덩이가 띠를 따라 느리게 나아가며 치고, 옆으로 비키면 지나간다', () => {
+  const roll = (dodge: boolean) => {
+    const it = stage()
+    const foe = it.foe('enemy.slagRoller', 6.5)
+    for (let i = 0; i < 400 && it.state.projectiles.items.every(({ alive }) => !alive); i++) {
+      it.step()
+    }
+    const [ball] = it.state.projectiles.items.filter(({ alive }) => alive)
+    expect(ball.id).toBe('attack.ballRoll')
+    if (dodge) it.player.z += 2.5
+    const away = distance(foe, it.player)
+    const { speed } = ATTACKS['attack.ballRoll'].projectile
+    let hurtAt = 0
+    let far = 0
+    for (let i = 1; i <= 90 && ball.alive; i++) {
+      const { x, z } = ball
+      const events = it.step()
+      if (of(events, 'playerHurt').length > 0) hurtAt = i
+      if (!ball.alive) break
+      expect(distance(ball, { x, z })).toBeCloseTo(speed / 60, 3)
+      far = distance(ball, foe)
+    }
+    return { hurtAt, far, away }
+  }
+  const { hurtAt, away } = roll(false)
+  // 판정은 덩이가 닿을 때다. 쏜 틱이 아니다
+  expect(hurtAt).toBeGreaterThan(((away - 1.4) / 9) * 60)
+  const passed = roll(true)
+  expect(passed.hurtAt).toBe(0)
+  expect(passed.far).toBeGreaterThan(9)
+})
+
+test('성에다리: 앞의 좁은 띠를 찍고, 맞으면 열기가 식는다', () => {
+  const stab = (aside: number) => {
+    const it = stage()
+    const foe = it.foe('enemy.rimeStilt', 3)
+    for (let i = 0; i < 300 && foe.mode !== 'windup'; i++) it.step()
+    it.player.z += aside
+    it.player.heat = 600
+    const [struck] = of(run(it, 60).flat(), 'attackStruck')
+    return { hit: struck.hit, heat: it.player.heat }
+  }
+  const hurt = stab(0)
+  expect(hurt.hit).toBe(true)
+  expect(hurt.heat).toBeLessThanOrEqual(600 - ATTACKS['attack.stiltStab'].chill)
+  expect(stab(1.4).hit).toBe(false)
+})
+
+test('입거푸집: 뛰는 동안만 나아가고, 덥석 문 자리는 몸의 앞이다', () => {
+  const it = stage()
+  const maw = it.foe('enemy.moldMaw', 9)
+  let peak = 0
+  for (let i = 0; i < 500; i++) {
+    const { x, z } = maw
+    const [struck] = of(it.step(), 'attackStruck')
+    if (maw.mode === 'chase' && maw.aloft01 === undefined) {
+      expect(distance(maw, { x, z })).toBeLessThan(0.02)
+    }
+    peak = Math.max(peak, maw.aloft01 ?? 0)
+    if (!struck) continue
+    expect(peak).toBeGreaterThan(0.9 * HOP.height)
+    expect(maw.aloft01).toBeUndefined()
+    expect(distance(maw, struck)).toBeCloseTo(ATTACKS['attack.moldSnap'].forward, 2)
+    expect(struck.hit).toBe(true)
+    return
+  }
+  throw new Error('물지 않았다')
 })

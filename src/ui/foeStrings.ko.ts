@@ -29,10 +29,16 @@ export const FOE_STRINGS = {
   'enemy.oilLeech': { text: '기름거머리' },
   'enemy.icicleBack': { text: '고드름등' },
   'enemy.craneHook': { text: '기중쇠' },
+  'enemy.netCaster': { text: '그물꾼' },
+  'enemy.branchHorn': { text: '가지뿔이' },
+  'enemy.slagRoller': { text: '찌끼굴림이' },
+  'enemy.rimeStilt': { text: '성에다리' },
+  'enemy.moldMaw': { text: '입거푸집' },
   'enemy.crucibleRat': { text: '도가니쥐' },
   'enemy.lampBearer': { text: '등지기' },
   'enemy.wallHand': { text: '벽손' },
   'enemy.sootSweep': { text: '그을음꾼' },
+  'enemy.sootSheet': { text: '그을음보' },
 
   'foes.title': { text: '만난 쇳것 {0}/{1}' },
   'foes.unknown': { text: '아직 만나지 않았다' },
@@ -105,6 +111,21 @@ export const FOE_STRINGS = {
   'enemy.craneHook.about': {
     text: '떠 있다가 서 있던 자리에 떨어진다. 맞으면 끌려간다. 원에서 벗어났다가 박힌 틈을 친다',
   },
+  'enemy.netCaster.about': {
+    text: '멀리서 젖은 그물을 서 있던 자리에 덮는다. 걸리면 걸음이 무겁다. 원에서 벗어나 다가간다',
+  },
+  'enemy.branchHorn.about': {
+    text: '뿔을 낮추고 곧게 들이받는다. 빗나가면 뿔이 박혀 오래 멈춘다. 비켜섰다가 그 틈을 친다',
+  },
+  'enemy.slagRoller.about': {
+    text: '달군 찌끼 덩이를 곧게 굴린다. 덩이는 느리니 옆으로 비켜서 다가가 쓰러뜨린다',
+  },
+  'enemy.rimeStilt.about': {
+    text: '긴 다리로 성큼 다가와 앞 다리 둘을 내리찍는다. 맞으면 열기가 식는다. 옆으로 돈다',
+  },
+  'enemy.moldMaw.about': {
+    text: '빈 거푸집이 뛰어와 앞을 덥석 문다. 벌린 입 앞에서 비켜섰다가 다물린 틈을 친다',
+  },
   'enemy.crucibleRat.about': {
     text: '떼로 몰려와 문다. 달린 자리에 불씨가 남으니 밟지 않고 쓸어 친다',
   },
@@ -116,6 +137,9 @@ export const FOE_STRINGS = {
   },
   'enemy.sootSweep.about': {
     text: '위에서 떨어져 그을음을 남긴다. 그을음 안에서는 열기가 식는다. 원 밖에서 맞는다',
+  },
+  'enemy.sootSheet.about': {
+    text: '느리게 떠오다가 가까우면 빨라져 둘레를 감싼다. 걸리면 걸음이 무겁다. 원 밖으로 물러선다',
   },
   'boss.charMother.about': { text: '숯막 숲의 도편수. 재 자락으로 휩쓸고 숯덩이를 던진다' },
   'boss.cauldronKeeper.about': { text: '찌끼벌의 도편수. 끓는 솥을 지고 기름을 쏟는다' },

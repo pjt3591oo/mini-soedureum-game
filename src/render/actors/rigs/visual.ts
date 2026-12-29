@@ -39,6 +39,8 @@ export interface Visual {
   readonly parts: readonly RigPart[]
   /** 다리를 덮는 자락의 모양 */
   readonly skirt?: SkirtSpec
+  /** 한 틀에서 찍은 몸. 개체마다 다른 자세와 두리번거림이 없다 */
+  readonly drilled?: boolean
   /** 걸음 한 바퀴에 나아가는 거리(m) */
   cycle(speed: number): number
   /** 동작과 진행을 자세로 바꿔 `out`에 쓴다. 객체를 만들지 않는다 */

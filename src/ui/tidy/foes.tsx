@@ -7,29 +7,44 @@ import './foes.css'
 
 /** 사는 곳마다 묶는다. 작은 바퀴는 굴림바퀴에 딸린 것이라 뺀다 */
 const HOMES = [
-  { at: 'region.pondVillage', foes: ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker'] },
+  {
+    at: 'region.pondVillage',
+    foes: ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker', 'enemy.netCaster'],
+  },
   {
     at: 'region.charWood',
-    foes: ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling', 'boss.charMother'],
+    foes: [
+      ...(['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling'] as const),
+      ...(['enemy.branchHorn', 'boss.charMother'] as const),
+    ],
   },
   {
     at: 'region.slagFlat',
-    foes: ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech', 'boss.cauldronKeeper'],
+    foes: [
+      ...(['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech'] as const),
+      ...(['enemy.slagRoller', 'boss.cauldronKeeper'] as const),
+    ],
   },
   {
     at: 'region.coldRidge',
-    foes: ['enemy.frostBell', 'enemy.galeKite', 'enemy.icicleBack', 'boss.greatBellows'],
+    foes: [
+      ...(['enemy.frostBell', 'enemy.galeKite', 'enemy.icicleBack'] as const),
+      ...(['enemy.rimeStilt', 'boss.greatBellows'] as const),
+    ],
   },
   {
     at: 'region.greatFoundry',
-    foes: ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook', 'boss.bellTongue'],
+    foes: [
+      ...(['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook'] as const),
+      ...(['enemy.moldMaw', 'boss.bellTongue'] as const),
+    ],
   },
   { at: 'foes.at.deep', foes: ['boss.anvilBack', 'boss.millWheel'] },
   {
     at: 'region.sunkenStreet',
     foes: [
       ...(['enemy.crucibleRat', 'enemy.lampBearer', 'enemy.wallHand'] as const),
-      ...(['enemy.sootSweep', 'boss.oldRinger'] as const),
+      ...(['enemy.sootSweep', 'enemy.sootSheet', 'boss.oldRinger'] as const),
     ],
   },
   {
@@ -56,7 +71,7 @@ export function FoeList({ met }: { met: readonly string[] }) {
       <h4>{say('foes.title', FOES.filter((id) => met.includes(id)).length, FOES.length)}</h4>
       <div class="foe-homes">
         {HOMES.map(({ at, foes }) => (
-          <section key={at} class={foes.length > 4 ? 'broad' : undefined}>
+          <section key={at} class={foes.length > 5 ? 'broad' : undefined}>
             <h5>{homeName(at)}</h5>
             <div>
               {foes.map((id) => {

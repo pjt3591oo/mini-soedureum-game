@@ -28,6 +28,9 @@ const HALF_WIDTH = 0.05
 /** 꼬리가 다 자라는 틱 */
 const TAIL_TICKS = 6
 
+/** 침 줄기로 그리지 않는 투사체 */
+const UNNEEDLED: ReadonlySet<string> = new Set(['attack.wheelSpark', 'attack.ballRoll'])
+
 export interface Needles {
   /** 이 프레임에 그린 수 */
   readonly count: number
@@ -82,8 +85,9 @@ export function createNeedles(scene: Scene, shared: SharedUniforms): Needles {
       count = 0
       for (let i = 0; i < projectiles.length && count < ROOM; i++) {
         const { alive, gen, id, x, y, z, px, py, pz, facing } = projectiles[i]
-        // 플레이어의 불똥과 굴림바퀴의 불똥은 vfx/castSparks.ts, 불덩이와 끌날은 vfx/jobFx.ts가 그린다
-        if (!alive || id.startsWith('skill.') || id === 'attack.wheelSpark') continue
+        // 플레이어의 불똥과 굴림바퀴의 불똥은 vfx/castSparks.ts, 불덩이와 끌날은 vfx/jobFx.ts가,
+        // 구르는 찌끼 공은 actors/thrown.ts가 그린다
+        if (!alive || id.startsWith('skill.') || UNNEEDLED.has(id)) continue
         if (born[i]?.gen !== gen) born[i] = { gen, at: now }
         // 땅에서 뜬 높이는 sim이 정한다
         at.setXYZW(count, px + (x - px) * t, py + (y - py) * t, pz + (z - pz) * t, HALF_WIDTH)

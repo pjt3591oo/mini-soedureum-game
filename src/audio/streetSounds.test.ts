@@ -20,9 +20,11 @@ const at = { tick: 10, x: 1, z: 1 }
 const made = JOB_IDS.map((job) => new Set(playVariants('head.broad', job).map(variantKey)))
 
 const EVENTS: readonly object[] = [
-  ...['ratNip', 'sootBrush', 'lampSweep', 'handGrab', 'handSlam', 'sweepDrop'].map((name) => ({
-    ...{ type: 'attackStruck', attack: `attack.${name}`, ground: true },
-  })),
+  ...['ratNip', 'sootBrush', 'lampSweep', 'handGrab', 'handSlam', 'sweepDrop', 'sheetWrap'].map(
+    (name) => ({
+      ...{ type: 'attackStruck', attack: `attack.${name}`, ground: true },
+    }),
+  ),
   ...['bellSwing', 'bellCast', 'bellFall', 'tollRing'].map((name) => ({
     ...{ type: 'attackStruck', attack: `attack.${name}`, ground: true, inner: 4.5 },
   })),

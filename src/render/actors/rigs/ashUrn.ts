@@ -16,7 +16,8 @@ import {
   track,
 } from '../motion.ts'
 import { type Frame3, pose } from '../skeleton.ts'
-import { attackOf, limbs, part, type RigPart, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, type Visual } from './visual.ts'
 
 const FRAME: Frame3 = {
   hipHalf: 0.24,
@@ -36,11 +37,18 @@ const FRAME: Frame3 = {
 const PARTS: RigPart[] = [
   part('urnBody', 'chest', 'none', true),
   part('urnLid', 'head', 'none', true),
-  ...limbs({
-    upperArm: [1.4, 1.26, 1.4],
-    lowerArm: [1.6, 1.28, 1.6],
-    hand: [1.5, 1.3, 1.5],
-    leg: [1.75, 0.55, 1.75],
+  ...joints({
+    arm: [
+      [1.2, 0.38],
+      [1.25, 0.36],
+    ],
+    leg: [
+      [1.5, 0.21],
+      [1.6, 0.2],
+    ],
+    fist: 1.25,
+    foot: 1.3,
+    kind: 'lump',
   }),
 ]
 
@@ -70,13 +78,27 @@ const BUTT = pose(STAND, {
   footR: [-0.14, ANKLE, 0.3, 0.4],
   footL: [0.24, ANKLE, -0.3, -0.4],
 })
+/** 들이받기 전에 앞으로 한 번 기우뚱한다 */
+const TIP = pose(STAND, {
+  hips: [0.05, 0.42, 0, 0, 0.14, 0.06],
+  head: [0, 0.1, 0.05],
+})
+/** 들이받은 뒤 제 배의 무게에 뒤로 되튄다 */
+const REBOUND = pose(STAND, {
+  hips: [-0.04, 0.45, 0, 0.08, -0.14, 0.1],
+  head: [0, -0.2, 0.1],
+  handR: [0.4, 1.1, 0.7],
+  handL: [0.4, 1.0, -0.7],
+})
 const BELLY = track(
   [
     { at: 0, pose: STAND, ease: 'even' },
+    { at: 0.2, pose: TIP, ease: 'soft' },
     { at: 0.66, pose: LEAN, ease: 'soft' },
     { at: 0.88, pose: LEAN, ease: 'even' },
     { at: 1, pose: BUTT, ease: 'in' },
-    { at: 2.1, pose: BUTT, ease: 'even' },
+    { at: 2.0, pose: BUTT, ease: 'even' },
+    { at: 2.5, pose: REBOUND, ease: 'soft' },
     { at: 3, pose: STAND, ease: 'soft' },
   ],
   true,
@@ -160,7 +182,13 @@ export const ashUrn: Visual = {
     out[POSE_AT.hips + 2] += 0.05 * Math.sin(turn)
     out[POSE_AT.hips + 1] += 0.03 * Math.cos(2 * turn)
     out[POSE_AT.hips + 3] -= 0.16 * Math.cos(turn)
+    out[POSE_AT.hips + 4] += 0.05 * Math.cos(2 * turn - 0.6)
+    out[POSE_AT.chest + 2] -= 0.05 * Math.sin(turn - 0.8)
     out[POSE_AT.head + 2] -= 0.2 * Math.sin(turn - 0.7)
+    out[POSE_AT.head + 1] += 0.09 * Math.cos(2 * turn - 1.4)
+    // 두 팔은 배를 안고 무게를 따라 쓸린다
+    out[POSE_AT.handR] -= 0.09 * Math.cos(turn - 0.5)
+    out[POSE_AT.handL] += 0.09 * Math.cos(turn - 0.5)
     out[POSE_AT.handR + 1] += 0.06 * Math.sin(turn)
     out[POSE_AT.handL + 1] -= 0.06 * Math.sin(turn)
     step(out, POSE_AT.footR, act, 0, GAIT, ANKLE)

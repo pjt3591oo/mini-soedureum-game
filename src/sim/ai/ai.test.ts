@@ -348,7 +348,7 @@ describe('감지와 화면 밖', () => {
     const far = melee.filter(({ pick }) => !isAlwaysSeen(pick.max + 0.8)).map(({ id }) => id)
     expect(far).toEqual([
       ...['attack.lungerDash', 'attack.cartCharge', 'attack.wheeletDash', 'attack.kiteSwoop'],
-      ...['attack.handGrab', 'attack.sweepDrop'],
+      ...['attack.hornCharge', 'attack.handGrab', 'attack.sweepDrop'],
     ])
   })
 })

@@ -1,9 +1,11 @@
 // 쇠침꾼의 파트 형상(04의 10.5절). 마르고 곧은 몸에 등의 긴 가시 하나와 오른팔의 침 다발이 솟았다.
 // 치수는 m, +x가 앞, +z가 오른쪽이다. 활이나 총으로 읽히지 않게 침은 팔에서 자라난 굳은 쇳물이다.
 import { nextFloat, type RngState } from '../../shared/rng.ts'
-import { CRACK_WIDTH, crackOf, crust, cut, scorched, times, tintedCrust } from './finishes.ts'
+import { coreOf, forge, ironOf, ragOf, ring, skinOf, tatter } from './commonFoesMesh.ts'
+import { CRACK_WIDTH, crackOf, crust, cut, TINTED, times } from './finishes.ts'
 import type { PartBuilder } from './partBuilder.ts'
 import type { PartPalette } from './partMesh.ts'
+import { beam } from './regionFoesMesh.ts'
 
 interface Workshop {
   part: PartBuilder
@@ -21,107 +23,179 @@ const NEEDLES = [
 ] as const
 
 export const NEEDLER_SHAPES = {
+  /** 좁은 골반과, 무릎까지 곧게 늘어진 헝겊. 몸이 세로로 읽힌다 */
+  needlerHips({ part }: Workshop) {
+    part.use(TINTED)
+    forge(part, [
+      ring(-0.14, 0.05, 0.075, 0, 0, 0.6),
+      ring(-0.02, 0.09, 0.125, 0, 0, 0.95),
+      ring(0.1, 0.08, 0.11, 0, 0, 1.1),
+    ])
+    for (const side of [-1, 1]) {
+      part.spike([0.02, 0.03, side * 0.09], [0.05, 0.12, side * 0.18], 0.045, 4, 1.2)
+    }
+    tatter(part, [0.075, 0.05, 0.01], 0.08, 0.5, 0.055, 0.05, 0.02, 0.85)
+    tatter(part, [-0.08, 0.05, -0.03], Math.PI + 0.15, 0.58, 0.07, 0.09, 0.03, 0.75)
+    tatter(part, [-0.02, 0.05, -0.12], -1.7, 0.4, 0.05, 0.1, 0, 0.8)
+  },
+  /** 한 줌인 허리 위로 갈비가 좁게 쌓인 긴 흉통. 처진 두 어깨가 등의 가시와 한 줄로 이어진다 */
   needlerChest({ part, colors, rng }: Workshop) {
-    // 좁고 긴 흉통. 어깨가 처져 가시와 한 줄로 이어진다
-    part.use(scorched(colors)).cast(
-      [
-        { y: -0.12, rx: 0.095, rz: 0.12 },
-        { y: 0.08, rx: 0.12, rz: 0.15 },
-        { y: 0.22, x: -0.01, rx: 0.125, rz: 0.175 },
-      ],
-      rng,
-      { sides: 9, lumps: 0.05, openTop: true, openBottom: true },
-    )
-    part.use(tintedCrust(colors)).cast(
-      [
-        { y: 0.17, x: -0.01, rx: 0.138, rz: 0.2 },
-        { y: 0.27, x: -0.01, rx: 0.125, rz: 0.185 },
-        { y: 0.36, rx: 0.07, rz: 0.08 },
-      ],
-      rng,
-      { sides: 9, lumps: 0.06, openBottom: true },
-    )
-    // 길게 흘러내린 줄기. 몸이 세로로 읽힌다
-    part.curtain(rng, {
-      y: 0.2,
-      rx: 0.125,
-      rz: 0.18,
-      teeth: 7,
-      drop: [0.18, 0.42],
-      out: 0.03,
-      gap: 0.45,
-    })
+    part.use(coreOf(colors))
+    forge(part, [
+      ring(-0.3, 0.055, 0.065),
+      ring(-0.12, 0.058, 0.075, 0.01, 0, 1.3),
+      ring(0.1, 0.085, 0.115),
+      ring(0.42, 0.06, 0.07, 0.01, 0, 1.2),
+    ])
+    part.use(skinOf(colors))
+    for (const [y, hx, hz, roll] of [
+      [-0.05, 0.088, 0.112, 0.05],
+      [0.045, 0.102, 0.135, 0],
+      [0.14, 0.114, 0.152, -0.06],
+    ]) {
+      part.at([0.004, y, 0], [0, 0.26, roll], () =>
+        forge(part, [ring(-0.028, hx, hz, 0, 0, 0.8), ring(0.026, hx + 0.012, hz + 0.012)]),
+      )
+    }
+    forge(part, [
+      ring(0.18, 0.105, 0.15, -0.01, 0, 0.75),
+      ring(0.27, 0.125, 0.185, -0.02),
+      ring(0.36, 0.075, 0.1, -0.015, 0, 1.15),
+    ])
+    for (const [z, low] of [
+      [0.19, 0.1],
+      [-0.2, 0.02],
+    ]) {
+      // 어깨에서 팔 위로 처진 긴 조각
+      forge(part, [
+        ring(low, 0.03, 0.026, 0, z * 1.14, 0.75),
+        ring(0.24, 0.062, 0.05, -0.005, z),
+        ring(0.33, 0.035, 0.034, -0.01, z * 0.8, 1.2),
+      ])
+    }
     // 등 가시가 박힌 뿌리. 몸에서 가장 뒤로 나온다
-    part.spike([-0.1, 0.2, 0], [-0.215, 0.25, 0], 0.06, 5)
+    part.spike([-0.09, 0.18, 0], [-0.22, 0.25, 0], 0.06, 5)
+    // 금보다 앞으로 맺힌 돌기
+    part.spike([0.08, 0.27, 0.06], [0.16, 0.2, 0.07], 0.04, 4, 1.15)
     part.use(crackOf(colors))
     part.crack(
       [
-        [1, 0.3, -0.06],
-        [1, 0.16, -0.12],
-        [1, 0.06, -0.07],
-        [1, -0.06, 0.03],
+        [1, 0.31, -0.06],
+        [1, 0.24, -0.1],
+        [1, 0.15, -0.05],
+        [1, 0.0, 0.03],
       ],
       [-1, 0, 0],
       CRACK_WIDTH,
       rng,
     )
-    part.crack(
-      [
-        [-1, 0.24, 0.1],
-        [-1, 0.12, 0.05],
-        [-1, -0.05, 0.08],
-      ],
-      [1, 0, 0],
-      CRACK_WIDTH,
-      rng,
-    )
   },
-  needlerHead({ part, colors, rng }: Workshop) {
-    // 좁고 긴 머리. 위에서 흘러내린 쇳물이 얼굴을 덮어 턱 아래로 뾰족하게 맺혔다
-    part.use(scorched(colors)).cast(
-      [
-        { y: -0.05, rx: 0.06, rz: 0.06 },
-        { y: 0.08, x: 0.02, rx: 0.095, rz: 0.085 },
-        { y: 0.2, x: 0.01, rx: 0.09, rz: 0.08 },
-      ],
-      rng,
-      { sides: 8, lumps: 0.05, openTop: true, openBottom: true },
-    )
-    part.use(tintedCrust(colors)).cast(
-      [
-        { y: 0.13, x: 0.015, rx: 0.112, rz: 0.098 },
-        { y: 0.21, x: 0.005, rx: 0.1, rz: 0.088 },
-        { y: 0.27, x: -0.03, rx: 0.05, rz: 0.05 },
-      ],
-      rng,
-      { sides: 8, lumps: 0.07, openBottom: true },
-    )
-    part.spike([0.085, 0.17, 0.0], [0.13, -0.11, 0.0], 0.055, 5, 1.05)
-    part.spike([0.05, 0.15, 0.06], [0.07, -0.02, 0.07], 0.035, 4, 0.9)
-    part.spike([0.05, 0.15, -0.06], [0.06, -0.05, -0.065], 0.035, 4, 0.9)
+  /** 첫째 벌의 머리: 턱 아래로 길게 맺힌 좁은 방울 */
+  needlerHead({ part, colors }: Workshop) {
+    part.use(coreOf(colors))
+    forge(part, [ring(-0.09, 0.045, 0.045), ring(0.12, 0.07, 0.065, 0.02, 0, 1.2)])
+    part.use(skinOf(colors))
+    forge(part, [
+      ring(0.03, 0.085, 0.08, 0.025, 0, 0.7),
+      ring(0.13, 0.108, 0.094, 0.015),
+      ring(0.22, 0.09, 0.08, -0.01, 0, 1.1),
+      ring(0.3, 0.035, 0.035, -0.06, 0, 1.2),
+    ])
+    part.spike([0.08, 0.15, 0], [0.13, -0.17, 0], 0.052, 5, 1.05)
+    part.spike([0.05, 0.12, 0.065], [0.07, -0.05, 0.07], 0.034, 4, 0.9)
+    part.spike([0.05, 0.12, -0.065], [0.06, -0.09, -0.065], 0.034, 4, 0.9)
   },
-  /** 등뼈를 뚫고 솟은 가시. 원점이 뿌리이고 +y로 선다. 굵기 0.13 */
-  needlerSpine({ part, colors, rng }: Workshop) {
-    part.use(tintedCrust(colors)).cast(
-      [
-        { y: -0.12, rx: 0.09, rz: 0.085 },
-        { y: 0.05, rx: 0.095, rz: 0.09 },
-        { y: 0.3, x: -0.015, rx: 0.07, rz: 0.068 },
-        { y: 0.56, x: -0.005, rx: 0.062, rz: 0.058 },
-      ],
-      rng,
-      { sides: 7, lumps: 0.1, openTop: true },
-    )
-    part.use(cut(colors)).spike([-0.005, 0.54, 0], [0.05, 1.05, 0.0], 0.066, 6, 1.05)
-    // 마디마다 부러진 잔가시. 뒤로 짧게 눕는다
-    for (const [y, long] of [
-      [0.02, 0.16],
-      [0.2, 0.13],
-      [0.38, 0.1],
+  /** 둘째 벌의 머리: 가운데가 쪼개져 두 날로 벌어진 높은 판 */
+  needlerCleft({ part, colors }: Workshop) {
+    part.use(coreOf(colors))
+    forge(part, [
+      ring(-0.09, 0.045, 0.045),
+      ring(0.06, 0.07, 0.065, 0.015, 0, 1.2),
+      ring(0.17, 0.05, 0.05, 0.01),
+    ])
+    part.use(skinOf(colors))
+    for (const [side, tall] of [
+      [1, 0.37],
+      [-1, 0.27],
     ]) {
-      const sway = 0.03 * (nextFloat(rng) - 0.5)
+      part.at([0.015, 0, side * 0.052], [0, 0.08, -side * 0.2], () =>
+        forge(part, [
+          ring(-0.07, 0.045, 0.024, 0.055, 0, 0.65),
+          ring(0.08, 0.108, 0.04, 0.02, side * 0.012, 0.95),
+          ring(0.7 * tall, 0.085, 0.034, -0.01, side * 0.01),
+          ring(tall, 0.026, 0.014, -0.065, 0, 1.2),
+        ]),
+      )
+    }
+    part.use(ragOf(colors))
+    tatter(part, [-0.07, 0.08, 0.03], Math.PI - 0.3, 0.24, 0.05, 0.2)
+    tatter(part, [-0.06, 0.08, -0.05], Math.PI + 0.5, 0.18, 0.045, 0.2)
+  },
+  /** 셋째 벌의 머리: 가는 못 셋이 비스듬히 꿰인 길쭉한 알 */
+  needlerPins({ part, colors }: Workshop) {
+    part.use(coreOf(colors))
+    forge(part, [ring(-0.09, 0.045, 0.045), ring(0.06, 0.06, 0.06, 0.01, 0, 1.2)])
+    part.use(skinOf(colors))
+    forge(part, [
+      ring(-0.05, 0.05, 0.05, 0.05, 0, 0.65),
+      ring(0.06, 0.095, 0.082, 0.03, 0, 0.9),
+      ring(0.18, 0.09, 0.08, 0),
+      ring(0.29, 0.045, 0.045, -0.04, 0, 1.2),
+    ])
+    part.use(ironOf(colors, 0.6))
+    beam(part, [0.0, 0.05, -0.2], [0.02, 0.15, 0.24], 0.021)
+    beam(part, [0.02, 0.19, -0.23], [-0.01, 0.09, 0.2], 0.021)
+    beam(part, [0.2, 0.05, 0.03], [-0.17, 0.25, -0.02], 0.021)
+  },
+  /** 첫째 벌의 가시: 등뼈를 뚫고 솟은 굵은 하나. 원점이 뿌리이고 +y로 선다 */
+  needlerSpine({ part, colors }: Workshop) {
+    part.use(skinOf(colors))
+    forge(part, [
+      ring(-0.14, 0.05, 0.055, 0, 0, 0.6),
+      ring(0.02, 0.082, 0.08, 0, 0, 0.85),
+      ring(0.16, 0.055, 0.058, -0.012, 0, 0.75),
+      ring(0.24, 0.07, 0.066, -0.014),
+      ring(0.56, 0.052, 0.05, -0.005, 0, 1.1),
+    ])
+    part.use(cut(colors)).spike([-0.005, 0.52, 0], [0.05, 1.05, 0.0], 0.066, 6, 1.05)
+    // 마디마다 부러진 잔가시. 뒤로 짧게 눕는다
+    part.use(skinOf(colors))
+    for (const [y, long, sway] of [
+      [0.02, 0.16, 0.015],
+      [0.2, 0.13, -0.02],
+      [0.38, 0.1, 0.01],
+    ]) {
       part.spike([-0.05, y, sway], [-0.06 - long, y + 0.09, 2 * sway], 0.034, 4, 0.9)
     }
+  },
+  /** 둘째 벌의 가시: 어긋나게 벌어진 긴 것과 짧은 것 */
+  needlerFork({ part, colors }: Workshop) {
+    part.use(skinOf(colors))
+    forge(part, [
+      ring(-0.14, 0.05, 0.06, 0, 0, 0.6),
+      ring(0.06, 0.08, 0.1, -0.005),
+      ring(0.16, 0.05, 0.08, -0.01, 0, 1.1),
+    ])
+    beam(part, [-0.01, 0.1, 0.04], [-0.03, 0.55, 0.14], 0.052, 0.045)
+    beam(part, [-0.01, 0.1, -0.05], [-0.05, 0.36, -0.15], 0.048, 0.042)
+    part.use(cut(colors))
+    part.spike([-0.03, 0.53, 0.135], [0.05, 1.05, 0.2], 0.056, 5, 1.05)
+    part.spike([-0.05, 0.34, -0.145], [-0.06, 0.76, -0.27], 0.05, 5, 0.9)
+  },
+  /** 셋째 벌의 가시: 앞으로 굽어 넘은 갈고리와 거기 걸린 헝겊 */
+  needlerCrook({ part, colors }: Workshop) {
+    part.use(skinOf(colors))
+    forge(part, [
+      ring(-0.14, 0.05, 0.055, 0, 0, 0.6),
+      ring(0.04, 0.078, 0.078, -0.01, 0, 0.9),
+      ring(0.5, 0.054, 0.052, -0.1, 0, 1.05),
+    ])
+    part.use(cut(colors))
+    beam(part, [-0.1, 0.47, 0], [-0.07, 0.86, 0.02], 0.054, 0.042)
+    part.spike([-0.07, 0.83, 0.02], [0.2, 1.04, 0.04], 0.05, 5, 1.1)
+    part.use(ragOf(colors, 0.5))
+    tatter(part, [-0.12, 0.78, 0.02], Math.PI, 0.42, 0.075, 0.24, 0.05)
+    tatter(part, [-0.13, 0.62, -0.01], Math.PI + 0.3, 0.26, 0.055, 0.3, -0.03)
   },
   /** 아래팔을 뚫고 손 너머로 자란 침 다발. 원점이 손목이고 −y로 뻗는다 */
   needlerSheaf({ part, colors, rng }: Workshop) {

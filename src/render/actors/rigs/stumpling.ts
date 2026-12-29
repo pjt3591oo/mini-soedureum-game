@@ -1,5 +1,5 @@
 // 그루터기(02의 9.8절, 04의 10.7절). 가만히 서면 타다 만 그루터기이고 두 팔은 땅에 누운 뿌리다. 깨면 갈라진 틈이 달아오르고
-// 뿌리로 땅을 짚으며 온다. 오른쪽 뿌리를 머리 위로 세웠다가 띠의 끝까지 늘여 내리친다.
+// 뿌리 여섯이 저마다 다른 때 땅을 짚으며 온다. 오른쪽 뿌리를 머리 위로 세웠다가 띠의 끝까지 늘여 내리친다.
 import { ATTACKS } from '../../../data/enemies.ts'
 import {
   type Act,
@@ -13,9 +13,9 @@ import {
   TAU,
   track,
 } from '../motion.ts'
-import { BONE_INDEX, BONE_STRIDE, type Frame3, pose } from '../skeleton.ts'
-import { HEAT, heatOf, isMoving, LIMBLESS, reel, spin } from './region.ts'
-import { attackOf, part, type RigPart, turned, type Visual } from './visual.ts'
+import { BONE_INDEX, BONE_STRIDE, type Bone, type Frame3, pose } from '../skeleton.ts'
+import { HEAT, heatOf, isMoving, LIMBLESS, reel } from './region.ts'
+import { attackOf, part, type RigPart, type Visual } from './visual.ts'
 
 /** 오른 아래팔이 늘어난 배율에서 1을 뺀 것 */
 const REACH = POSE_AT.chain + 2
@@ -24,9 +24,81 @@ const [UPPER, LOWER] = [0.56, 0.78]
 const LANE = ATTACKS['attack.rootSlam'].shape.length
 const FAR = (LANE - 0.4 - 0.1 - UPPER) / LOWER - 1
 
+/** 자세의 `tool` 칸: 걸음의 두 성분. `toe` 칸: 가는 쪽. 서 있으면 모두 0이다 */
+const [STRIDE_A, STRIDE_B] = [POSE_AT.tool, POSE_AT.tool + 1]
+const [DIR_X, DIR_Z] = [POSE_AT.toe, POSE_AT.toe + 1]
+/** 뿌리 여섯. 팔다리가 쓰지 않는 뼈를 빌린다. 몸 둘레의 각, 길이(m), 굵기, 걸음의 때 */
+const ROOTS: readonly (readonly [
+  bone: Bone,
+  angle: number,
+  long: number,
+  thick: number,
+  shift: number,
+])[] = [
+  ['thighR', 0.5, 0.74, 1.05, 0],
+  ['shinR', 1.5, 0.66, 0.9, 0.55],
+  ['footR', 2.55, 0.78, 1.1, 0.2],
+  ['thighL', -0.45, 0.68, 0.95, 0.42],
+  ['shinL', -1.6, 0.76, 1.1, 0.85],
+  ['footL', -2.65, 0.66, 0.9, 0.68],
+]
+/** 걸음 한 바퀴의 거리와, 뿌리가 땅을 짚고 있는 몫 */
+const [CYCLE, HOLD] = [0.72, 0.62]
+
+/** 뿌리 하나를 껍질에서 땅의 짚은 자리로 뻗는다 */
+function plantRoot(p: Pose, bones: Float32Array, index: number): void {
+  const [bone, angle, long, , shift] = ROOTS[index]
+  const o = BONE_INDEX[bone] * BONE_STRIDE
+  const trunk = BONE_INDEX.chest * BONE_STRIDE
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  // 떠난 자리는 몸과 함께 기운다
+  for (let k = 0; k < 3; k++) {
+    bones[o + 9 + k] =
+      bones[trunk + 9 + k] +
+      0.3 * c * bones[trunk + k] +
+      0.27 * bones[trunk + 3 + k] +
+      0.3 * s * bones[trunk + 6 + k]
+  }
+  const amount = Math.min(Math.hypot(p[STRIDE_A], p[STRIDE_B]), 1)
+  let along = 0
+  let up = 0
+  if (amount > 0) {
+    const turn = Math.atan2(p[STRIDE_B], p[STRIDE_A]) / TAU + shift
+    const u = turn - Math.floor(turn)
+    const reach = CYCLE * HOLD
+    if (u < HOLD) along = reach * (0.5 - u / HOLD)
+    else {
+      const t = (u - HOLD) / (1 - HOLD)
+      along = reach * (smooth(t) - 0.5)
+      up = 0.24 * Math.sin(Math.PI * t)
+    }
+  }
+  // 짚은 자리는 몸이 흔들려도 땅에 남는다
+  const far = 0.3 + 0.76 * long
+  const dx = bones[o + 9] - (far * c + amount * along * p[DIR_X])
+  const dy = bones[o + 10] - amount * up
+  const dz = bones[o + 11] - (far * s + amount * along * p[DIR_Z])
+  const size = Math.hypot(dx, dy, dz) || 1
+  const [ux, uy, uz] = [dx / size, dy / size, dz / size]
+  // 굽은 등(+x)은 바깥 위를 본다
+  const lean = c * ux + uy + s * uz
+  const [x, y, z] = [c - lean * ux, 1 - lean * uy, s - lean * uz]
+  const side = Math.hypot(x, y, z) || 1
+  bones[o] = x / side
+  bones[o + 1] = y / side
+  bones[o + 2] = z / side
+  bones[o + 3] = ux
+  bones[o + 4] = uy
+  bones[o + 5] = uz
+  bones[o + 6] = bones[o + 1] * uz - bones[o + 2] * uy
+  bones[o + 7] = bones[o + 2] * ux - bones[o] * uz
+  bones[o + 8] = bones[o] * uy - bones[o + 1] * ux
+}
+
 const FRAME: Frame3 = {
   hipHalf: 0.1,
-  thigh: 0.1,
+  // 넓적다리의 뼈도 뿌리로 쓴다. 이웃한 두 뿌리가 떠나는 자리의 사이다
+  thigh: 0.6 * Math.sin((ROOTS[3][1] - ROOTS[4][1]) / 2),
   shin: 0.1,
   spineAt: 0,
   chestAt: 0,
@@ -41,18 +113,15 @@ const FRAME: Frame3 = {
     // 늘어난 아래팔의 끝으로 주먹을 옮긴다
     const [arm, fist] = [BONE_INDEX.lowerArmR * BONE_STRIDE, BONE_INDEX.handR * BONE_STRIDE]
     for (let k = 0; k < 3; k++) bones[fist + 9 + k] -= p[REACH] * LOWER * bones[arm + 3 + k]
-    // 뿌리 두 묶음은 몸이 기울어도 땅을 짚는다. 앞뒤로 번갈아 젓는다
-    const swing = p[POSE_AT.drape]
-    spin(bones, 'drape', 'tail', 1, -swing)
-    spin(bones, 'drape', 'hang', 1, swing)
-    for (const bone of ['tail', 'hang'] as const) bones[BONE_INDEX[bone] * BONE_STRIDE + 10] = 0
+    for (let i = 0; i < ROOTS.length; i++) plantRoot(p, bones, i)
   },
 }
 const wide = (thick: number, long: number) => ({ scale: [thick, long, thick] as const })
 const PARTS: RigPart[] = [
   part('stumpTrunk', 'chest', 'none', true),
-  part('stumpRoots', 'hang', 'none'),
-  part('stumpRoots', 'tail', 'none', false, { basis: turned(Math.PI) }),
+  ...ROOTS.map(([bone, , long, thick]) =>
+    part('stumpRoot', bone, 'none', false, wide(thick, long)),
+  ),
   part('rootLimb', 'upperArmR', 'none', true, wide(1.15, UPPER)),
   part('rootLimb', 'lowerArmR', 'none', true, { ...wide(1, LOWER), stretch: REACH }),
   part('rootFist', 'handR', 'none', true),
@@ -84,6 +153,11 @@ const LIFT = pose(STAND, {
   handL: [0.5, 0.3, -0.8],
   chain: [0, 0, 0.35, 0, 0],
 })
+/** 세우기 앞의 작은 반대 동작. 오른 뿌리가 땅으로 가라앉으며 몸이 그쪽으로 눕는다 */
+const SINK = pose(STAND, {
+  hips: [0.05, 0.05, 0, -0.12, 0.2, 0.1],
+  handR: [0.68, 0.2, 0.7],
+})
 /** 띠의 끝까지 뻗어 땅을 쳤다 */
 const LASH = pose(STAND, {
   hips: [0.1, 0.06, 0, 0, 0.42, 0],
@@ -105,7 +179,8 @@ const STAGGER = pose(STAND, {
 const SLAM = track(
   [
     { at: 0, pose: STAND, ease: 'even' },
-    { at: 0.6, pose: LIFT, ease: 'soft' },
+    { at: 0.14, pose: SINK, ease: 'soft' },
+    { at: 0.64, pose: LIFT, ease: 'soft' },
     { at: 0.9, pose: LIFT, ease: 'even' },
     { at: 1, pose: LASH, ease: 'in' },
     { at: 2.2, pose: LASH, ease: 'even' },
@@ -119,7 +194,7 @@ export const stumpling: Visual = {
   height: 1.35,
   frame: FRAME,
   parts: PARTS,
-  cycle: () => 0.9,
+  cycle: () => CYCLE,
   crack: heatOf,
   pose(act: Act, out: Pose) {
     const { motion, clock } = act
@@ -150,14 +225,24 @@ export const stumpling: Visual = {
     out[POSE_AT.hips + 5] += 0.03 * breath(clock, 3.3)
     out[POSE_AT.handR + 1] += 0.06 * breath(clock, 2.7)
     out[POSE_AT.handL + 1] += 0.06 * breath(clock, 3.1)
+    // 이따금 온몸을 비틀어 껍질을 턴다
+    const shiver = Math.max(breath(clock, 7.3) - 0.9, 0) * 10
+    out[POSE_AT.hips + 3] += 0.07 * shiver * Math.sin(26 * clock)
     if (!isMoving(act)) return
-    // 뿌리로 뒤뚱거리며 온다
+    // 뿌리로 뒤뚱거리며 온다. 무거운 몸이 짚은 쪽으로 넘어갔다가 끌려 돌아오고, 팔은 늦게 끌린다
     const turn = TAU * act.phase
-    out[POSE_AT.drape] = 0.34 * Math.sin(turn)
-    out[POSE_AT.hips + 5] += 0.12 * Math.sin(turn)
-    out[POSE_AT.hips + 3] += 0.1 * Math.cos(turn)
-    out[POSE_AT.hips + 1] += 0.05 * Math.abs(Math.cos(turn))
-    out[POSE_AT.handR] += 0.12 * Math.cos(turn)
-    out[POSE_AT.handL] -= 0.12 * Math.cos(turn)
+    out[STRIDE_A] = Math.cos(turn)
+    out[STRIDE_B] = Math.sin(turn)
+    out[DIR_X] = act.dirX
+    out[DIR_Z] = act.dirZ
+    out[POSE_AT.hips + 1] += 0.035 * Math.cos(2 * turn + 0.6)
+    out[POSE_AT.hips + 2] += 0.045 * Math.sin(turn)
+    out[POSE_AT.hips + 3] += 0.13 * Math.cos(turn)
+    out[POSE_AT.hips + 4] += 0.07 * Math.sin(2 * turn)
+    out[POSE_AT.hips + 5] += 0.13 * Math.sin(turn)
+    out[POSE_AT.handR] += 0.2 * Math.cos(turn - 0.9)
+    out[POSE_AT.handR + 1] += 0.12 * Math.sin(turn - 0.9)
+    out[POSE_AT.handL] -= 0.2 * Math.cos(turn - 0.9)
+    out[POSE_AT.handL + 1] -= 0.1 * Math.sin(turn - 0.9)
   },
 }

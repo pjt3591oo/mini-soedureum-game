@@ -17,7 +17,8 @@ import {
   track,
 } from '../motion.ts'
 import { BONE_INDEX, BONE_STRIDE, type Frame3, pose, writeTurn } from '../skeleton.ts'
-import { attackOf, limbs, part, type RigPart, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, type Visual } from './visual.ts'
 
 const WHEEL_RADIUS = 0.52
 /** 바퀴가 돈 각을 적는 칸 */
@@ -60,12 +61,18 @@ const PARTS: RigPart[] = [
   part('cartWheel', 'hang', 'none', false, { at: [0, 0, 0.74] }),
   part('cartWheel', 'hang', 'none', false, { at: [0, 0, -0.74] }),
   part('cartPusher', 'chest', 'none', true),
-  part('jointCover', 'spine', 'lower', true, { at: [0, -0.06, 0], scale: [1.7, 1.3, 1.7] }),
-  ...limbs({
-    upperArm: [1.6, 1.46, 1.6],
-    lowerArm: [1.7, 1.5, 1.7],
-    hand: [1.4, 1.2, 1.4],
-    leg: [1.55, 1.01, 1.5],
+  ...joints({
+    arm: [
+      [1.35, 0.44],
+      [1.4, 0.42],
+    ],
+    leg: [
+      [1.45, 0.42],
+      [1.5, 0.42],
+    ],
+    fist: 1.25,
+    foot: 1.3,
+    kind: 'iron',
   }),
 ]
 
@@ -143,9 +150,17 @@ const SWEPT = pose(STAND, {
   footL: [-1.24, ANKLE, -0.36, -0.5],
   tool: [0.56, WHEEL_RADIUS + 0.04, -0.4, -0.66, 0.06, -0.06],
 })
+/** 틀기에 앞서 상자를 앞으로 한 번 민다 */
+const NUDGE = pose(STAND, {
+  hips: [-0.92, 0.8, 0, -0.08, 0.5, 0],
+  handR: [-0.12, 1.04, 0.4],
+  handL: [-0.12, 1.04, -0.42],
+  tool: [0.6, WHEEL_RADIUS, -0.05, -0.08, 0.03, 0],
+})
 const SHOVE = track(
   [
     { at: 0, pose: STAND, ease: 'even' },
+    { at: 0.2, pose: NUDGE, ease: 'soft' },
     { at: 0.62, pose: WIND, ease: 'soft' },
     { at: 0.88, pose: WIND, ease: 'even' },
     { at: 1.4, pose: SWEPT, ease: 'in' },
@@ -210,11 +225,30 @@ export const ironCart: Visual = {
       if (motion === 'walk' || motion === 'run') {
         out[POSE_AT.hips + 1] += 0.03 * Math.cos(2 * turn) - 0.02
         out[POSE_AT.hips + 5] += 0.07 * Math.sin(turn)
-        out[POSE_AT.tool + 5] += 0.02 * Math.sin(turn)
+        // 디딜 때마다 어깨로 밀어, 상자가 반 박자 늦게 앞으로 울컥한다
+        out[POSE_AT.hips + 2] += 0.045 * Math.sin(turn)
+        out[POSE_AT.hips + 3] -= 0.1 * Math.cos(turn)
+        out[POSE_AT.hips + 4] += 0.06 * Math.cos(2 * turn - 0.4)
+        out[POSE_AT.chest] += 0.14 * Math.cos(turn - 0.6)
+        out[POSE_AT.chest + 2] -= 0.05 * Math.sin(turn - 0.7)
+        out[POSE_AT.head + 1] += 0.07 * Math.cos(2 * turn - 1.5)
+        const surge = 0.03 * Math.cos(2 * turn - 1.2)
+        out[POSE_AT.tool] += surge
+        out[POSE_AT.handR] += surge
+        out[POSE_AT.handL] += surge
+        out[POSE_AT.tool + 4] += 0.025 * Math.cos(2 * turn - 1.9)
+        out[POSE_AT.tool + 5] += 0.03 * Math.sin(turn - 0.5)
         walk(out, act, 1)
       } else {
         out[POSE_AT.hips + 1] += 0.015 * breath(clock, 3.1)
         out[POSE_AT.chest + 1] += 0.04 * breath(clock, 3.1)
+        out[POSE_AT.hips + 5] += 0.03 * breath(clock, 5.3)
+        // 가만있지 못하고 상자를 앞뒤로 굴려 본다
+        const rock = 0.05 * breath(clock, 1.6) * smooth(clamp01(2 * breath(clock, 7.7)))
+        out[POSE_AT.tool] += rock
+        out[POSE_AT.handR] += rock
+        out[POSE_AT.handL] += rock
+        out[POSE_AT.hips + 4] += 1.2 * rock
       }
     }
     out[SPIN] = (act.phase * act.cycle) / WHEEL_RADIUS

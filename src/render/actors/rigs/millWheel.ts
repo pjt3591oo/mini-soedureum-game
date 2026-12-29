@@ -1,6 +1,6 @@
 // 굴림바퀴(02의 10.6절, 04의 12.3절). 물레바퀴가 굴대의 두 팔을 짚고 일어섰다. 몸(골반)은 기울기만 하고 바퀴는
 // 그 안에서 돈다: 제자리에서 돌기 시작하면 구르고, 두 팔을 벌리며 돌면 둘레를 갈고, 옆으로 누우면 넘어진 것이다.
-// 작은 바퀴(enemy.wheelet)는 같은 파트를 줄여 팔 없이 쓴다.
+// 작은 바퀴(enemy.wheelet)는 같은 뼈대에 이 빠진 짐수레 바퀴를 끼우고 끊긴 사슬을 끈다.
 import { ATTACKS } from '../../../data/enemies.ts'
 import { WHEEL } from '../../build/delveBossMesh.ts'
 import {
@@ -54,20 +54,18 @@ const FRAME: Frame3 = {
   toolFree: true,
   settle,
 }
-const wheelOf = (k: number): RigPart[] => [
+const TURNING: RigPart[] = [
   ...Array.from({ length: 8 }, (_, i) =>
     part('millRim', 'tool', 'none', true, {
       basis: turned(0, (i * TAU) / 8),
-      scale: [k, k, k],
     }),
   ),
   ...Array.from({ length: 4 }, (_, i) =>
     part('millSpoke', 'tool', 'none', true, {
       basis: turned(0, ((i + 0.5) * TAU) / 8),
-      scale: [k, k, k],
     }),
   ),
-  part('millHub', 'tool', 'none', true, { scale: [k, k, k] }),
+  part('millHub', 'tool', 'none', true),
 ]
 /** 테에 덧댄 외피판 셋. 도는 동안에도 불룩한 마디로 셀 수 있다 */
 const PLATES: RigPart[] = [0, 1, 2].map((plate) => {
@@ -80,11 +78,11 @@ const PLATES: RigPart[] = [0, 1, 2].map((plate) => {
   })
 })
 const PARTS: RigPart[] = [
-  ...wheelOf(1),
+  ...TURNING,
   ...(['R', 'L'] as const).flatMap((side) => [
     part('upperArm', `upperArm${side}`, 'upper', true, { scale: [2.5, 3.2, 2.5] }),
     part('lowerArm', `lowerArm${side}`, 'upper', true, { scale: [2.6, 3.4, 2.6] }),
-    part('lumpFist', `hand${side}`, 'none', true, { scale: [1.05, 0.95, 1.05] }),
+    part('lumpMaul', `hand${side}`, 'none', true, { scale: [1.05, 0.95, 1.05] }),
   ]),
   ...PLATES,
 ]
@@ -259,6 +257,12 @@ export const millWheel: Visual = {
 const DASH_LEAD = ATTACKS['attack.wheeletDash'].travel.leadTicks
 const SMALL = 0.38
 const LOW = R * SMALL
+/** 바퀴와 굴대에 끌리는 사슬. 사슬은 돌지 않고 앞치마의 뼈처럼 늘 아래로 처진다 */
+const SMALL_PARTS: RigPart[] = [
+  part('wheeletRim', 'tool', 'none', true),
+  part('wheeletHub', 'tool', 'none', true),
+  part('wheeletDrag', 'drape', 'none', true),
+]
 const SMALL_STAND = pose(null, {
   hips: [0, LOW, 0, 0, 0, 0],
   handR: [0, 1, 1],
@@ -271,7 +275,7 @@ const SMALL_STAND = pose(null, {
 export const wheelet: Visual = {
   height: 2 * LOW,
   frame: FRAME,
-  parts: wheelOf(SMALL),
+  parts: SMALL_PARTS,
   cycle: () => TAU * LOW,
   crack: (pose) => pose[HEAT],
   pose(act: Act, out: Pose) {
@@ -281,29 +285,59 @@ export const wheelet: Visual = {
     let extra = 0
     let heat = 0.6
     let down = 0
+    let hop = 0
     if (attack) {
       const { windup, strike } = attack.stages
       const late = attack.tick - windup - strike
       if (attack.tick < windup) {
-        // 다 차기 조금 전에 굴러 나간다
+        // 뒤로 물러나 헛돌며 떨다가, 다 차기 조금 전에 굴러 나간다
         const t = clamp01(attack.tick / (windup - DASH_LEAD))
         extra = 3 * TAU * t * t
-        out[POSE_AT.hips] -= 0.16 * smooth(t)
-        out[POSE_AT.hips + 5] += 0.06 * t * Math.sin(attack.tick * 1.4)
+        out[POSE_AT.hips] += 0.07 * Math.sin(Math.PI * clamp01(4 * t)) - 0.2 * smooth(t)
+        out[POSE_AT.hips + 5] += 0.07 * t * Math.sin(attack.tick * 1.4)
+        out[POSE_AT.drape] = -0.5 * t + 0.14 * t * Math.sin(attack.tick * 1.9)
+        hop = 0.03 * t * Math.abs(Math.sin(attack.tick * 0.9))
         heat = 0.6 + 0.4 * t
-      } else if (late < 0) heat = 1
-      else if (attack.stages.recover > 60) {
+      } else if (late < 0) {
+        // 사슬이 뒤로 곧게 날린다
+        out[POSE_AT.drape] = 1.0 + 0.16 * Math.sin(attack.tick * 1.3)
+        hop = 0.05 * Math.abs(Math.sin(attack.tick * 0.5))
+        heat = 1
+      } else if (attack.stages.recover > 60) {
         // 빗나가 멈춘 동안에는 넘어져 있다
         down =
           smooth(clamp01(late / 14)) *
           (1 - smooth(clamp01((late - attack.stages.recover + 20) / 20)))
+        // 다 눕기 전에 동전처럼 떤다
+        const ring = Math.exp(-late / 16)
+        out[POSE_AT.hips + 5] -= 0.3 * ring * down * Math.abs(Math.sin(late * 0.42))
+        out[POSE_AT.hips + 3] += 0.4 * ring * Math.sin(late * 0.3)
       }
     } else if (motion === 'stagger' || motion === 'groggy') {
       down = 0.5 * (1 - smooth(ticks > 0 ? clamp01(tick / ticks) : 0))
-    } else out[POSE_AT.hips + 5] += 0.14 * breath(clock, motion === 'idle' ? 1.7 : 0.8)
+      out[POSE_AT.drape + 1] = 0.6 * down
+    } else if (motion === 'idle') {
+      // 선 채로 넘어질 듯 기울다가 앞뒤로 조금 굴러 바로 선다
+      extra = 0.22 * breath(clock, 2.3)
+      out[POSE_AT.hips] += LOW * extra
+      out[POSE_AT.hips + 3] += 0.12 * breath(clock, 3.1)
+      out[POSE_AT.hips + 5] += 0.15 * breath(clock, 1.7)
+      out[POSE_AT.drape] = -0.2 * breath(clock + 0.3, 2.3)
+      out[POSE_AT.drape + 1] = -0.12 * breath(clock - 0.2, 1.7)
+    } else {
+      // 이 빠진 자리가 땅에 닿을 때마다 덜컥 내려앉았다 튀고, 그때마다 반대로 기운다
+      const turn = TAU * act.phase
+      const jolt = Math.max(Math.cos(turn), 0) ** 6
+      hop = 0.06 * Math.max(Math.sin(turn), 0) - 0.03 * jolt
+      out[POSE_AT.hips + 3] += 0.09 * Math.sin(turn - 0.6)
+      out[POSE_AT.hips + 5] += 0.15 * Math.sin(turn) + 0.05 * breath(clock, 0.8)
+      out[POSE_AT.drape] = 0.4 + 0.24 * Math.sin(2 * turn - 0.8)
+      out[POSE_AT.drape + 1] = -0.2 * Math.sin(turn - 0.9)
+    }
     const roll = out[POSE_AT.hips + 5] + 1.35 * down
     out[POSE_AT.hips + 5] = roll
-    out[POSE_AT.hips + 1] = Math.cos(roll) * LOW + Math.sin(Math.abs(roll)) * WHEEL.half * SMALL
+    out[POSE_AT.hips + 1] =
+      hop + Math.cos(roll) * LOW + Math.sin(Math.abs(roll)) * WHEEL.half * SMALL
     out[SPIN] = TAU * act.phase + extra
     out[HEAT] = heat
   },

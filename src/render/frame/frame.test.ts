@@ -72,6 +72,7 @@ const view = (
 ): RenderView =>
   ({
     time: { tick, worldTickAge: 0, worldTickSpan: 1 },
+    projectiles: [],
     player: {
       ...player,
       alive: true,

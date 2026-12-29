@@ -1,6 +1,6 @@
-// 가라앉은 거리의 적 넷의 규칙(02의 9.9절). 쥐의 불씨, 등불, 솟는 손, 떨어지는 그을음꾼. 모두 세계 틱이다.
+// 가라앉은 거리의 적 다섯의 규칙(02의 9.9절). 쥐의 불씨, 등불, 솟는 손, 떨어지는 그을음꾼, 다가들며 빨라지는 그을음보. 모두 세계 틱이다.
 import { ATTACKS, attackOf, enemyOf } from '../../data/enemies.ts'
-import { DROP, FOE_FIELDS, HAND, LAMP } from '../../data/streetFoes.ts'
+import { DROP, FOE_FIELDS, HAND, LAMP, SHEET } from '../../data/streetFoes.ts'
 import { TICKS_PER_SEC } from '../../shared/constants.ts'
 import { angleTo, clamp, distance, toRadians, turnToward } from '../../shared/math.ts'
 import type { Vec2 } from '../../shared/types.ts'
@@ -172,6 +172,15 @@ export function tickSweep(enemy: EnemyState): void {
   const { leadTicks } = ATTACKS['attack.sweepDrop'].travel
   const since = motionTick - (motionTicks - leadTicks)
   if (since > 0) enemy.aloft01 = Math.sin(Math.PI * clamp(since / leadTicks, 0, 1))
+}
+
+/** 정한 걸음을 고친다. 가까운 그을음보는 빨라진다 */
+export function drift({ state }: SimContext, index: number): void {
+  const enemy = state.enemies.items[index]
+  if (enemy.id !== 'enemy.sootSheet') return
+  if (distance(enemy, state.player) - enemy.radius > SHEET.within) return
+  enemy.moveX *= SHEET.speed
+  enemy.moveZ *= SHEET.speed
 }
 
 /** 박힌 손은 다가가지 않고 몸만 돌린다. 그랬으면 true다 */

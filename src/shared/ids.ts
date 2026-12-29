@@ -41,11 +41,18 @@ export type EnemyId =
   | 'enemy.oilLeech'
   | 'enemy.icicleBack'
   | 'enemy.craneHook'
-  /** 가라앉은 거리의 넷 */
+  /** 지역마다 넷째. 차례는 위와 같다 */
+  | 'enemy.netCaster'
+  | 'enemy.branchHorn'
+  | 'enemy.slagRoller'
+  | 'enemy.rimeStilt'
+  | 'enemy.moldMaw'
+  /** 가라앉은 거리의 다섯 */
   | 'enemy.crucibleRat'
   | 'enemy.lampBearer'
   | 'enemy.wallHand'
   | 'enemy.sootSweep'
+  | 'enemy.sootSheet'
 /** 굴의 끝과 되울림의 터에 나오는 보스. 이야기의 도편수(쐐기, 문)에는 들지 않는다 */
 export type DeepBossId = 'boss.anvilBack' | 'boss.millWheel'
 /** 가라앉은 거리의 끝에 선다. 쐐기도 문도 없고, 안 만나도 이야기가 끝난다 */
@@ -164,12 +171,18 @@ export type AttackId =
   | 'attack.leechBite'
   | 'attack.icicleFan'
   | 'attack.hookDrop'
+  | 'attack.netThrow'
+  | 'attack.hornCharge'
+  | 'attack.ballRoll'
+  | 'attack.stiltStab'
+  | 'attack.moldSnap'
   | 'attack.ratNip'
   | 'attack.lampSweep'
   | 'attack.handGrab'
   | 'attack.handSlam'
   | 'attack.sweepDrop'
   | 'attack.sootBrush'
+  | 'attack.sheetWrap'
 /** 도편수의 공격(02의 10절). 도편수마다 제 표를 갖는다(data/bosses.ts) */
 export type CharMotherAttackId = 'attack.ashWind' | 'attack.skirtSweep' | 'attack.coalToss'
 export type KeeperAttackId = 'attack.ladleSlam' | 'attack.oilPour' | 'attack.potCharge'

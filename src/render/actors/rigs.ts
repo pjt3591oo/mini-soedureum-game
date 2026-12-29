@@ -6,6 +6,7 @@ import { REGION_PIECES, REGION_WEARS, SHAMBLER_REGIONS } from './regionLooks.ts'
 import { anvilBack } from './rigs/anvilBack.ts'
 import { ashUrn } from './rigs/ashUrn.ts'
 import { bellTongue } from './rigs/bellTongue.ts'
+import { branchHorn } from './rigs/branchHorn.ts'
 import { castGuard } from './rigs/castGuard.ts'
 import { cauldronKeeper } from './rigs/cauldronKeeper.ts'
 import { charHound } from './rigs/charHound.ts'
@@ -23,22 +24,27 @@ import { ironCart } from './rigs/ironCart.ts'
 import { PLAYER_CHAINS, PLAYER_VISUALS } from './rigs/jobs.ts'
 import { kindler } from './rigs/kindler.ts'
 import { lampBearer } from './rigs/lampBearer.ts'
-import { lidbearer } from './rigs/lidbearer.ts'
+import { lidbearer, lidbearers } from './rigs/lidbearer.ts'
 import { logThrower } from './rigs/logThrower.ts'
 import { lump } from './rigs/lump.ts'
-import { lunger } from './rigs/lunger.ts'
+import { lunger, lungers } from './rigs/lunger.ts'
 import { millWheel, wheelet } from './rigs/millWheel.ts'
 import { mireLurker } from './rigs/mireLurker.ts'
+import { moldMaw } from './rigs/moldMaw.ts'
 import { mudHopper } from './rigs/mudHopper.ts'
-import { needler } from './rigs/needler.ts'
+import { needler, needlers } from './rigs/needler.ts'
+import { netCaster } from './rigs/netCaster.ts'
 import { oilLeech } from './rigs/oilLeech.ts'
 import { oldRinger } from './rigs/oldRinger.ts'
+import { rimeStilt } from './rigs/rimeStilt.ts'
 import { scrapThief } from './rigs/scrapThief.ts'
-import { shambler } from './rigs/shambler.ts'
+import { shambler, shamblers } from './rigs/shambler.ts'
 import { PROP_ROOM } from './rigs/skillProps.ts'
 import { slagCrab } from './rigs/slagCrab.ts'
+import { slagRoller } from './rigs/slagRoller.ts'
 import { sledger } from './rigs/sledger.ts'
 import { smith } from './rigs/smith.ts'
+import { sootSheet } from './rigs/sootSheet.ts'
 import { sootSweep } from './rigs/sootSweep.ts'
 import { sparker } from './rigs/sparker.ts'
 import { spewer } from './rigs/spewer.ts'
@@ -84,10 +90,16 @@ const VISUALS: Record<string, Visual> = {
   'enemy.oilLeech': oilLeech,
   'enemy.icicleBack': icicleBack,
   'enemy.craneHook': craneHook,
+  'enemy.netCaster': netCaster,
+  'enemy.branchHorn': branchHorn,
+  'enemy.slagRoller': slagRoller,
+  'enemy.rimeStilt': rimeStilt,
+  'enemy.moldMaw': moldMaw,
   'enemy.crucibleRat': crucibleRat,
   'enemy.lampBearer': lampBearer,
   'enemy.wallHand': wallHand,
   'enemy.sootSweep': sootSweep,
+  'enemy.sootSheet': sootSheet,
   'boss.oldRinger': oldRinger,
 }
 
@@ -99,34 +111,49 @@ const inRegions = (dress: (region: RegionId) => Visual): ByRegion =>
   Object.fromEntries(
     (Object.keys(SHAMBLER_REGIONS) as RegionId[]).map((region) => [region, dress(region)]),
   ) as unknown as ByRegion
+/** 떼로 나오는 네 종의 모습. 첫째가 표준이고, 개체마다 `lookOf`(regionLooks.ts)로 고른다 */
+export const LOOKS: Readonly<Record<string, readonly Visual[]>> = {
+  'enemy.shambler': shamblers,
+  'enemy.lidbearer': lidbearers,
+  'enemy.lunger': lungers,
+  'enemy.needler': needlers,
+}
+const looksOf = (id: string): readonly Visual[] => LOOKS[id] ?? [createVisual(id)]
 /** 지역마다의 모습. 비틀쇠는 혹을 그 지역의 조각으로 바꾸고, 네 종은 그 지역의 것이 엉겨 붙는다 */
-const REGIONAL: Readonly<Record<string, ByRegion>> = {
-  'enemy.shambler': inRegions((region) => ({
-    ...shambler,
-    parts: shambler.parts.map((each) =>
-      each.shape === 'shamblerHump' ? { ...each, shape: SHAMBLER_REGIONS[region].hump } : each,
-    ),
-  })),
+const REGIONAL: Readonly<Record<string, readonly ByRegion[]>> = {
+  'enemy.shambler': looksOf('enemy.shambler').map((look) =>
+    inRegions((region) => ({
+      ...look,
+      parts: look.parts.map((each) =>
+        each.shape === 'shamblerHump' ? { ...each, shape: SHAMBLER_REGIONS[region].hump } : each,
+      ),
+    })),
+  ),
   ...Object.fromEntries(
     Object.entries(REGION_WEARS).map(([id, { drops, at }]) => [
       id,
-      inRegions((region) => {
-        const base = createVisual(id)
-        const kept = drops ? base.parts.filter((each) => !drops(each)) : base.parts
-        const worn = at.map(({ bone, ...rest }) =>
-          part(REGION_PIECES[region], bone, 'none', true, rest),
-        )
-        return { ...base, parts: [...kept, ...worn] }
-      }),
+      looksOf(id).map((look) =>
+        inRegions((region) => {
+          const kept = drops ? look.parts.filter((each) => !drops(each)) : look.parts
+          const worn = at.map(({ bone, ...rest }) =>
+            part(REGION_PIECES[region], bone, 'none', true, rest),
+          )
+          return { ...look, parts: [...kept, ...worn] }
+        }),
+      ),
     ]),
   ),
 }
-export const visualIn = (id: string, region: RegionId | null): Visual =>
-  (region && REGIONAL[id]?.[region]) || createVisual(id)
+/** `look`번째 모습. 모습이 하나인 적은 번호를 보지 않는다 */
+export function visualIn(id: string, region: RegionId | null, look = 0): Visual {
+  const looks = looksOf(id)
+  const at = look % looks.length
+  return (region && REGIONAL[id]?.[at][region]) || looks[at]
+}
 /** 그 적이 가질 수 있는 모든 모습 */
 export const visualsOf = (id: string): readonly Visual[] => [
-  createVisual(id),
-  ...Object.values(REGIONAL[id] ?? {}),
+  ...looksOf(id),
+  ...(REGIONAL[id] ?? []).flatMap((each) => Object.values(each)),
 ]
 const mostIn = (visuals: readonly Visual[], shape: ShapeId): number =>
   Math.max(...visuals.map(({ parts }) => parts.filter((part) => part.shape === shape).length))

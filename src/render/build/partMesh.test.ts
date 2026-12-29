@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { HEAD_IDS } from '../../data/heads.ts'
 import { JOB_IDS } from '../../shared/jobs.ts'
 import { bodyOf } from '../actors/rigs/jobs.ts'
-import { createVisual, RIG_IDS } from '../actors/rigs.ts'
+import { createVisual, RIG_IDS, visualsOf } from '../actors/rigs.ts'
 import { FOE_PAINTS, FOLK_PAINTS } from '../materials/palette.ts'
 import type { PartMeshData } from './partBuilder.ts'
 import { buildPartMesh, type PartPalette, SHAPE_IDS, type ShapeId } from './partMesh.ts'
@@ -41,10 +41,11 @@ describe('파트 메시', () => {
   })
 
   const others = RIG_IDS.filter((id) => id !== 'player')
-  test.each(others)('%s의 파트가 평균 180개 이하의 삼각형을 쓴다', (id) => {
-    const { parts } = createVisual(id)
-    const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
-    expect(total / parts.length).toBeLessThanOrEqual(180)
+  test.each(others)('%s의 삼각형은 떼로 나와도 되는 만큼이다', (id) => {
+    for (const { parts } of visualsOf(id)) {
+      const total = parts.reduce((sum, part) => sum + triangles(part.shape), 0)
+      expect(total).toBeLessThanOrEqual(id.startsWith('boss.') ? 4_600 : 3_000)
+    }
   })
 
   test('외곽선과 실루엣의 성긴 껍데기는 적의 삼각형을 60퍼센트 이하로 줄이고 윤곽은 4 cm 안에서 지킨다', () => {
@@ -134,6 +135,7 @@ describe('파트 메시', () => {
       'edgerBlade',
       'guardHelm',
       'handPalm',
+      'hornCrown',
       'houndFore',
       'houndHead',
       'houndRear',
@@ -148,9 +150,11 @@ describe('파트 메시', () => {
       'lungerFore',
       'lungerPlate',
       'millHub',
+      'moldLeft',
+      'moldRight',
       'needlerChest',
       'pickHead',
-      'ratBody',
+      'ratPot',
       'regionSlab',
       'regionStake',
       'ringerBell',
@@ -158,10 +162,12 @@ describe('파트 메시', () => {
       'ringerHead',
       'shamblerChest',
       'shamblerHump',
+      'slagBall',
       'sledgerBody',
       'sledgerHead',
       'sparkerPouch',
       'spewBelly',
+      'spewHorn',
       'spewNeck',
       'stokerNozzle',
       'stokerPot',
@@ -170,6 +176,7 @@ describe('파트 메시', () => {
       'tonguePlate',
       'tongueTorso',
       'urnBody',
+      'wheeletHub',
     ])
     expect(meshes.thigh.normal.every((value, i) => i % 4 !== 3 || value === 127)).toBe(true)
   })

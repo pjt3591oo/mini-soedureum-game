@@ -98,15 +98,20 @@ export const DELVE_STARS: readonly { star: EnemyId; side: EnemyId; home: RegionI
   { star: 'enemy.mudHopper', side: 'enemy.gaffer', home: 'region.pondVillage' },
   { star: 'enemy.gaffer', side: 'enemy.mireLurker', home: 'region.pondVillage' },
   { star: 'enemy.mireLurker', side: 'enemy.mudHopper', home: 'region.pondVillage' },
+  { star: 'enemy.netCaster', side: 'enemy.mudHopper', home: 'region.pondVillage' },
   { star: 'enemy.charHound', side: 'enemy.logThrower', home: 'region.charWood' },
   { star: 'enemy.stumpling', side: 'enemy.charHound', home: 'region.charWood' },
+  { star: 'enemy.branchHorn', side: 'enemy.stumpling', home: 'region.charWood' },
   { star: 'enemy.slagCrab', side: 'enemy.spewer', home: 'region.slagFlat' },
   { star: 'enemy.oilLeech', side: 'enemy.slagCrab', home: 'region.slagFlat' },
   { star: 'enemy.spewer', side: 'enemy.oilLeech', home: 'region.slagFlat' },
+  { star: 'enemy.slagRoller', side: 'enemy.slagCrab', home: 'region.slagFlat' },
   { star: 'enemy.galeKite', side: 'enemy.icicleBack', home: 'region.coldRidge' },
   { star: 'enemy.frostBell', side: 'enemy.galeKite', home: 'region.coldRidge' },
+  { star: 'enemy.rimeStilt', side: 'enemy.frostBell', home: 'region.coldRidge' },
   { star: 'enemy.castGuard', side: 'enemy.sledger', home: 'region.greatFoundry' },
   { star: 'enemy.craneHook', side: 'enemy.castGuard', home: 'region.greatFoundry' },
+  { star: 'enemy.moldMaw', side: 'enemy.craneHook', home: 'region.greatFoundry' },
 ]
 export const DELVE_STAR_SHARE = { weight: 75, side: 18 } as const
 /** 한 물결에 이보다 많이 서지 않는 원형 */
@@ -121,6 +126,9 @@ export const DELVE_FOE_MOST: Readonly<Partial<Record<EnemyId, number>>> = {
   'enemy.frostBell': 9,
   'enemy.sledger': 2,
   'enemy.icicleBack': 4,
+  'enemy.netCaster': 4,
+  'enemy.branchHorn': 8,
+  'enemy.slagRoller': 4,
 }
 /** 졸개로 서는 원형. 나머지는 온전하다 */
 export const DELVE_MINORS: readonly EnemyId[] = [
@@ -128,6 +136,8 @@ export const DELVE_MINORS: readonly EnemyId[] = [
   ...(['enemy.charHound', 'enemy.logThrower', 'enemy.slagCrab', 'enemy.spewer'] as const),
   ...(['enemy.frostBell', 'enemy.galeKite', 'enemy.castGuard', 'enemy.mireLurker'] as const),
   ...(['enemy.stumpling', 'enemy.oilLeech', 'enemy.icicleBack', 'enemy.craneHook'] as const),
+  ...(['enemy.netCaster', 'enemy.branchHorn', 'enemy.slagRoller', 'enemy.rimeStilt'] as const),
+  'enemy.moldMaw',
 ]
 /** 정예로 서는 원형. 무쇠 수레는 스스로 정예급이다 */
 export const DELVE_ELITES: readonly EnemyId[] = [

@@ -67,7 +67,7 @@ const PARTS: RigPart[] = [
   ...(['R', 'L'] as const).flatMap((side) => [
     part('upperArm', `upperArm${side}`, 'upper', true, { scale: [2.9, 2.05, 2.9] }),
     part('lowerArm', `lowerArm${side}`, 'upper', true, { scale: [2.9, 2.2, 2.9] }),
-    part('lumpFist', `hand${side}`, 'none', true, { scale: [1.15, 0.95, 1.2] }),
+    part('lumpMaul', `hand${side}`, 'none', true, { scale: [1.15, 0.95, 1.2] }),
     part('thigh', `thigh${side}`, 'lower', false, { scale: [2.7, 1.57, 2.7] }),
     part('shin', `shin${side}`, 'lower', false, { scale: [2.3, 1.42, 2.4] }),
   ]),

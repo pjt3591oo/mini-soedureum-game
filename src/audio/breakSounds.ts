@@ -20,7 +20,9 @@ export const FOE_STUFF: Record<EnemyId | BossId, Stuff> = {
   ...{ 'boss.millWheel': 'iron', 'boss.oldRinger': 'iron', 'enemy.crucibleRat': 'char' },
   ...{ 'enemy.lampBearer': 'cloth', 'enemy.wallHand': 'iron', 'enemy.sootSweep': 'char' },
   ...{ 'enemy.mireLurker': 'mud', 'enemy.stumpling': 'wood', 'enemy.oilLeech': 'mud' },
-  ...{ 'enemy.icicleBack': 'ice', 'enemy.craneHook': 'iron' },
+  ...{ 'enemy.icicleBack': 'ice', 'enemy.craneHook': 'iron', 'enemy.netCaster': 'mud' },
+  ...{ 'enemy.branchHorn': 'wood', 'enemy.slagRoller': 'iron', 'enemy.rimeStilt': 'ice' },
+  ...{ 'enemy.moldMaw': 'iron', 'enemy.sootSheet': 'cloth' },
 }
 
 const weight = (kind: WeightKind, rate: number, gain: number, delay = 0): DelveSound => ({

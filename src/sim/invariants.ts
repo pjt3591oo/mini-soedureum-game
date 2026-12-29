@@ -131,15 +131,16 @@ export function createInvariants(
           each.type === 'heatBlownOut' ||
           each.type === 'attackCut' ||
           each.type === 'revived' ||
-          // 서리방울의 고리에 맞으면 정한 만큼만 식는다
-          (each.type === 'attackStruck' &&
-            each.attack === 'attack.frostRing' &&
-            each.hit &&
-            lost <= CHILL + drains) ||
           (each.type === 'boilEnded' && each.reason === 'fizzle') ||
           (each.type === 'skillUsed' && each.heated),
       )
-      check(known, `열기가 까닭 없이 ${lost} 줄었다`)
+      // 식히는 공격에 맞으면 정한 만큼만 식는다. 한 틱에 둘이 맞히면 더한다
+      const chilled = events.reduce(
+        (sum, each) =>
+          each.type === 'attackStruck' && each.hit ? sum + (CHILLS[each.attack] ?? 0) : sum,
+        0,
+      )
+      check(known || lost <= chilled + drains, `열기가 까닭 없이 ${lost} 줄었다`)
     }
     // 굴의 '차오르는 열기'는 담근 바로 그 틱에도 더해진다
     const rising =
@@ -223,7 +224,7 @@ export function createInvariants(
     for (const { alive, id, x, z, left, damage } of projectiles.items) {
       if (!alive) continue
       check(Number.isFinite(x + z + damage), '투사체의 자리나 피해가 수가 아니다')
-      check(left > 0 && left <= 60, `${id}이 ${left}틱 남았다`)
+      check(left > 0 && left <= (FLIGHTS[id] ?? 60), `${id}이 ${left}틱 남았다`)
     }
     for (const each of events) {
       // 5단계는 이 틱에 옮기기 전의 자리로 정한다. 직전 값이 그 자리다
@@ -293,7 +294,16 @@ export function createInvariants(
   }
 }
 
-const CHILL = REGION_ATTACKS['attack.frostRing'].chill
+/** 맞으면 열기를 빼앗는 공격과 그 양 */
+const CHILLS: Partial<Record<string, number>> = {
+  'attack.frostRing': REGION_ATTACKS['attack.frostRing'].chill,
+  'attack.stiltStab': REGION_ATTACKS['attack.stiltStab'].chill,
+}
+/** 날아가는 것이 살아 있는 가장 긴 틱. 구르는 찌끼 덩이는 띠의 끝까지 간다 */
+const BALL = REGION_ATTACKS['attack.ballRoll']
+const FLIGHTS: Partial<Record<string, number>> = {
+  'attack.ballRoll': Math.ceil((BALL.shape.length / BALL.projectile.speed) * 60),
+}
 
 /** 이 공격이 보여 줄 수 있는 예고의 틱. 2막의 둘째 쓸기만 길이가 다르다 */
 function windupsOf(attack: HazardId): number[] {

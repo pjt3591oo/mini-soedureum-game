@@ -1,4 +1,4 @@
-// 지역마다 다른 적 열다섯 종의 정의(02의 9.8절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
+// 지역마다 다른 적 스무 종의 정의(02의 9.8절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
 import type { AttackDef, EnemyDef } from './enemies.ts'
 
 const STRIKE = 5
@@ -215,6 +215,72 @@ export const REGION_ATTACKS = {
     damageMul: 1.1,
     knockback: -1.6,
   },
+  // 예고를 놓는 틱의 플레이어 자리에 덮인다. 장작처럼 예고의 끝부분을 난다
+  'attack.netThrow': {
+    ...STILL,
+    id: 'attack.netThrow',
+    shape: { kind: 'circle', radius: 1.8 },
+    windupTicks: 54,
+    strikeTicks: 10,
+    recoverTicks: 44,
+    restTicks: 160,
+    forward: 9,
+    lob: { min: 3, max: 9 },
+    pick: { min: 2.5, max: 8.5, weight: 100 },
+    damageMul: 0.5,
+    token: 'shoot',
+  },
+  // 빗나가면 뿔이 땅에 박혀 오래 멈춘다
+  'attack.hornCharge': {
+    ...STILL,
+    id: 'attack.hornCharge',
+    shape: { kind: 'lane', length: 8, width: 1.6 },
+    windupTicks: 48,
+    strikeTicks: 14,
+    recoverTicks: 44,
+    restTicks: 170,
+    travel: { distance: 8, ticks: 18, leadTicks: 9, missTicks: 96 },
+    pick: { min: 0, max: 6.6, weight: 100 },
+    damageMul: 1.4,
+  },
+  // 덩이가 띠를 따라 굴러가며 친다. 판정은 덩이의 자리다(ai/projectiles.ts)
+  'attack.ballRoll': {
+    ...STILL,
+    id: 'attack.ballRoll',
+    shape: { kind: 'lane', length: 10, width: 1.1 },
+    windupTicks: 50,
+    strikeTicks: 12,
+    recoverTicks: 50,
+    restTicks: 160,
+    pick: { min: 0, max: 8, weight: 100 },
+    damageMul: 1.1,
+    token: 'shoot',
+    projectile: { count: 1, gapTicks: 12, speed: 9, radius: 0.55, height: 0.55 },
+  },
+  'attack.stiltStab': {
+    ...STILL,
+    id: 'attack.stiltStab',
+    shape: { kind: 'lane', length: 3.2, width: 0.9 },
+    windupTicks: 40,
+    strikeTicks: 6,
+    recoverTicks: 40,
+    restTicks: 110,
+    pick: { min: 0, max: 2.2, weight: 100 },
+    damageMul: 1,
+    chill: 80,
+  },
+  'attack.moldSnap': {
+    ...STILL,
+    id: 'attack.moldSnap',
+    shape: { kind: 'circle', radius: 1.5 },
+    windupTicks: 46,
+    strikeTicks: 6,
+    recoverTicks: 44,
+    restTicks: 120,
+    forward: 1.2,
+    pick: { min: 0, max: 1.8, weight: 100 },
+    damageMul: 1.2,
+  },
 } as const satisfies Record<string, AttackDef>
 
 const PLAIN = { frontShield: false, plates: 0, quenchable: true, immune: [] } as const
@@ -371,9 +437,57 @@ export const REGION_ENEMIES = {
     attacks: [REGION_ATTACKS['attack.hookDrop']],
     staggerTicks: LIGHT,
   },
+  'enemy.netCaster': {
+    ...PLAIN,
+    radius: 0.45,
+    speed: 2.5,
+    healthMul: 0.8,
+    turnDegPerSec: 220,
+    attacks: [REGION_ATTACKS['attack.netThrow']],
+    staggerTicks: LIGHT,
+    keep: { min: 5, max: 7.5, near: 3 },
+  },
+  'enemy.branchHorn': {
+    ...PLAIN,
+    weight: 'heavy',
+    radius: 0.6,
+    speed: 3.2,
+    healthMul: 1.5,
+    turnDegPerSec: 240,
+    attacks: [REGION_ATTACKS['attack.hornCharge']],
+    staggerTicks: STURDY,
+  },
+  'enemy.slagRoller': {
+    ...PLAIN,
+    radius: 0.5,
+    speed: 2.2,
+    healthMul: 1.1,
+    turnDegPerSec: 200,
+    attacks: [REGION_ATTACKS['attack.ballRoll']],
+    staggerTicks: LIGHT,
+    keep: { min: 4.5, max: 7, near: 2 },
+  },
+  'enemy.rimeStilt': {
+    ...PLAIN,
+    radius: 0.55,
+    speed: 3.2,
+    healthMul: 1,
+    turnDegPerSec: 260,
+    attacks: [REGION_ATTACKS['attack.stiltStab']],
+    staggerTicks: LIGHT,
+  },
+  'enemy.moldMaw': {
+    ...PLAIN,
+    radius: 0.55,
+    speed: 2.3,
+    healthMul: 1.2,
+    turnDegPerSec: 260,
+    attacks: [REGION_ATTACKS['attack.moldSnap']],
+    staggerTicks: LIGHT,
+  },
 } as const satisfies Record<string, EnemyDef>
 
-/** 진흙뜀이. `every`틱마다 `ticks`틱을 뛴다. 뛰는 동안만 나아가고 `speed`배로 빠르다. `height`는 `aloft01`의 꼭대기다 */
+/** 진흙뜀이와 입거푸집. `every`틱마다 `ticks`틱을 뛴다. 뛰는 동안만 나아가고 `speed`배로 빠르다. `height`는 `aloft01`의 꼭대기다 */
 export const HOP = { every: 42, ticks: 24, speed: 1.9, height: 0.28 } as const
 /** 숯개와 바람연이 빙 도는 거리(m, 몸 가장자리에서)와, 물고 빠지는 동안의 거리 */
 export const PROWL = {
@@ -406,3 +520,5 @@ export const LURK = {
 export const SLICK_SLOW = 0.25
 /** 장작이 손을 떠나 떨어지기까지의 틱. 예고의 끝부분이다 */
 export const LOG_FLIGHT_TICKS = 34
+/** 그물이 손을 떠나 덮이기까지의 틱 */
+export const NET_FLIGHT_TICKS = 28

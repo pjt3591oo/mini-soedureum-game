@@ -11,11 +11,11 @@ import type { RegionDef } from './worldDef.ts'
 /** 가라앉은 거리는 골짜기의 배치에 없다 */
 type Local = Exclude<RegionId, 'region.sunkenStreet'>
 const LOCALS: Readonly<Record<Local, readonly string[]>> = {
-  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker'],
-  'region.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling'],
-  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech'],
-  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack'],
-  'region.greatFoundry': ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook'],
+  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker', 'enemy.netCaster'],
+  'region.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling', 'enemy.branchHorn'],
+  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech', 'enemy.slagRoller'],
+  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack', 'enemy.rimeStilt'],
+  'region.greatFoundry': ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook', 'enemy.moldMaw'],
 }
 const REGION_IDS = Object.keys(LOCALS) as Local[]
 const packs = VALLEY_LAYOUT.handPacks ?? []
@@ -39,7 +39,7 @@ const regionOf = (at: { x: number; z: number }) =>
 const membersIn = (region: Local) =>
   packs.filter(({ at }) => regionOf(at) === region).flatMap((each) => each.members)
 
-test.each(REGION_IDS)('%s: 그 지역의 세 종이 열에 예닐곱이고 다른 지역의 것은 없다', (region) => {
+test.each(REGION_IDS)('%s: 그 지역의 네 종이 열에 예닐곱이고 다른 지역의 것은 없다', (region) => {
   const members = membersIn(region)
   expect(members.length).toBeGreaterThan(300)
   const share = (ids: readonly string[]) =>

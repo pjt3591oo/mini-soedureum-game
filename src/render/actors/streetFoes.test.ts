@@ -24,10 +24,10 @@ function read(id: string, motion: string, tick: number, ticks: number, more = {}
   }
 }
 
-test('넷과 보스가 제 리그를 갖고 첫 파트가 서로 다르다', () => {
+test('다섯과 보스가 제 리그를 갖고 첫 파트가 서로 다르다', () => {
   const ids = [...Object.keys(STREET_ENEMIES), 'boss.oldRinger']
   for (const id of ids) expect(RIG_IDS).toContain(id)
-  expect(new Set(ids.map((id) => createVisual(id).parts[0].shape)).size).toBe(5)
+  expect(new Set(ids.map((id) => createVisual(id).parts[0].shape)).size).toBe(6)
   for (const id of Object.keys(STREET_ENEMIES)) {
     expect(createVisual(id).parts.length, id).toBeLessThanOrEqual(18)
   }
@@ -53,6 +53,31 @@ describe('벽손', () => {
     expect(Math.abs(slam[0] - ATTACKS['attack.handSlam'].forward)).toBeLessThan(0.6)
     expect(slam[1]).toBeLessThan(0.7)
   })
+})
+
+test('벽손의 손가락은 저마다 다른 때 굽는다', () => {
+  // 손바닥에서 본 손끝의 높이를 한 바퀴 동안 재어, 가장 낮은 때가 손가락마다 다른지 본다
+  const lowest = (['lowerArmR', 'shinR', 'shinL', 'lowerArmL'] as const).map((bone) => {
+    const highs = Array.from({ length: 26 }, (_, i) => {
+      const at = read('enemy.wallHand', 'idle', i, 0, { clock: i / 10 })
+      return at(bone, 0.42)[1] - at('chest', 0.6)[1]
+    })
+    return highs.indexOf(Math.min(...highs))
+  })
+  expect(new Set(lowest).size).toBeGreaterThanOrEqual(3)
+})
+
+test('등지기의 왼손은 장대를 휘두르는 동안에도 자루에서 떨어지지 않는다', () => {
+  for (const [stage, tick, ticks] of [
+    ['windup', 8, 50],
+    ['windup', 44, 50],
+    ['strike', 4, 8],
+    ['recover', 10, 44],
+  ] as const) {
+    const at = read('enemy.lampBearer', `attack.lampSweep.${stage}`, tick, ticks)
+    const [hand, pole] = [at('handL'), at('tool', 0.36)]
+    expect(Math.hypot(...hand.map((v, k) => v - pole[k])), `${stage} ${tick}`).toBeLessThan(0.15)
+  }
 })
 
 test('떨어지는 그을음꾼은 다리를 접고 솔을 아래로 내민다', () => {

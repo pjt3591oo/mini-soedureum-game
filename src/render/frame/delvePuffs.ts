@@ -7,6 +7,7 @@ import { strikeNative } from './nativePuffs.ts'
 import type { Burst } from './statusPuffs.ts'
 import { type PuffTools, playStreet, strikeStreet } from './streetPuffs.ts'
 import { playTask } from './taskPuffs.ts'
+import { strikeWild } from './wildPuffs.ts'
 
 type Tools = PuffTools
 
@@ -116,6 +117,11 @@ export function playDelve(event: SimEvent, view: RenderView, tools: Tools): bool
       spillSlag(event, tools)
       return true
     case 'logThrown':
+      if (event.attack === 'attack.netThrow') {
+        // 젖은 그물에서 물방울과 진흙이 흩어진다
+        burst('mudClod', tick, x, y + 1.5, z, 0.6, 5, 30, 0.8)
+        return true
+      }
       burst('spark', tick, x, y + 1.6, z, 0.5, 7, 30, 1.2)
       burst('smoke', tick, x, y + 1.6, z, 0.3, 2, 50)
       return true
@@ -235,6 +241,7 @@ export function strikeDelve(
   player: Readonly<{ x: number; z: number }> = event,
 ): boolean {
   if (strikeStreet(event, tools, player) || strikeNative(event, tools, player)) return true
+  if (strikeWild(event, tools, player)) return true
   // 땅을 치지 않는 것은 그릴 것이 없다
   if (!event.ground) return true
   const { burst, heightAt, marks, ripple, push } = tools
@@ -373,6 +380,7 @@ export function leakFoes(
       (enemy.aloft01 !== undefined &&
         id !== 'enemy.mudHopper' &&
         id !== 'enemy.craneHook' &&
+        id !== 'enemy.moldMaw' &&
         beat % 4 === 0) ||
       (enemy.open !== undefined && beat % 14 === 0) ||
       (id === 'enemy.kindler' && beat % 9 === 0) ||

@@ -18,6 +18,11 @@ type Name =
   | 'oilLeech'
   | 'icicleBack'
   | 'craneHook'
+  | 'netCaster'
+  | 'branchHorn'
+  | 'slagRoller'
+  | 'rimeStilt'
+  | 'moldMaw'
   | 'shambler'
   | 'lunger'
   | 'needler'
@@ -30,59 +35,86 @@ interface Cast {
 }
 
 /**
- * 지역마다 자리의 특성으로 두 묶음이고, 그 지역의 세 종만으로 거의 채운다. 비틀쇠와 뚜껑지기는 처음 손으로 놓은
+ * 지역마다 자리의 특성으로 두 묶음이고, 그 지역의 네 종만으로 거의 채운다. 비틀쇠와 뚜껑지기는 처음 손으로 놓은
  * 온전한 것이 이미 넉넉해 졸개로는 세우지 않는다. 다른 지역의 고유 종은 되울림에서만 온다
  */
 const CASTS = {
-  // ── 못골. 처음의 둘은 물밑이보다 먼저 만난다 ──
+  // ── 못골. 처음의 둘은 물밑이보다 먼저 만난다. 그물꾼은 뭍길의 뒤쪽부터 던진다 ──
   firstHops: { fill: { mudHopper: 7, gaffer: 3 } },
   firstGaffs: { fill: { gaffer: 5, mudHopper: 5 } },
   // 물가와 젖은 땅. 물밑이가 잠겨 있고 진흙뜀이가 뛴다
   shoals: { fill: { mireLurker: 4, mudHopper: 5, gaffer: 1 } },
-  reeds: { fill: { mireLurker: 5, mudHopper: 3, gaffer: 2 } },
-  // 마른 뭍. 갈고리꾼이 길을 막는다
-  gaffers: { fill: { gaffer: 6, mudHopper: 4 } },
-  hoppers: { fill: { mudHopper: 6, gaffer: 3, lunger: 1 } },
+  reeds: { fill: { mireLurker: 4, netCaster: 4, mudHopper: 1, gaffer: 1 } },
+  // 마른 뭍. 갈고리꾼이 길을 막고 그물꾼이 그 뒤에서 던진다
+  gaffers: { fill: { gaffer: 5, netCaster: 3, mudHopper: 2 } },
+  hoppers: { fill: { mudHopper: 5, gaffer: 3, netCaster: 3, lunger: 1 } },
   // ── 숯막 숲 ──
   // 가마터와 장작 골목
   logs: { fill: { logThrower: 6, stumpling: 6, charHound: 4 }, whole: ['enemy.logThrower'] },
   kilns: { fill: { stumpling: 8, logThrower: 5, charHound: 2, sparker: 1 } },
   // 고사목이 빽빽한 자리. 그루터기가 나무 사이에 섞인다
-  stumps: { fill: { stumpling: 7, charHound: 7, lunger: 2 }, whole: ['enemy.stumpling'] },
-  thicket: { fill: { charHound: 8, stumpling: 5, logThrower: 1, lunger: 2 } },
-  // 트인 길목. 숯개가 돌 자리가 넓다
-  hounds: { fill: { charHound: 11, logThrower: 3, lunger: 2 }, whole: ['enemy.charHound'] },
-  wildfire: { fill: { charHound: 9, logThrower: 5, lunger: 2 } },
+  stumps: {
+    fill: { stumpling: 6, charHound: 5, branchHorn: 3, lunger: 2 },
+    whole: ['enemy.stumpling'],
+  },
+  thicket: { fill: { charHound: 6, stumpling: 4, branchHorn: 4, lunger: 2 } },
+  // 트인 길목. 숯개가 돌고 가지뿔이가 들이받을 자리가 넓다
+  hounds: {
+    fill: { charHound: 9, branchHorn: 3, logThrower: 2, lunger: 2 },
+    whole: ['enemy.charHound'],
+  },
+  wildfire: {
+    fill: { charHound: 7, logThrower: 4, branchHorn: 3, lunger: 2 },
+    whole: ['enemy.branchHorn'],
+  },
   // ── 찌끼벌 ──
   // 수렁과 끊긴 기름 관의 곁
   leeches: { fill: { oilLeech: 9, spewer: 5, slagCrab: 2 } },
   oilMouths: { fill: { spewer: 7, oilLeech: 7, needler: 2 }, whole: ['enemy.spewer'] },
-  // 마른 찌끼 언덕
-  crabs: { fill: { slagCrab: 11, spewer: 2, oilLeech: 2, needler: 1 }, whole: ['enemy.slagCrab'] },
-  slagSparks: { fill: { slagCrab: 8, spewer: 3, oilLeech: 2, sparker: 3 } },
-  slagShots: { fill: { slagCrab: 8, spewer: 5, needler: 2, oilLeech: 1 } },
+  // 마른 찌끼 언덕. 굴릴 덩이가 많다
+  crabs: {
+    fill: { slagCrab: 9, slagRoller: 3, oilLeech: 2, spewer: 1, needler: 1 },
+    whole: ['enemy.slagCrab'],
+  },
+  slagSparks: { fill: { slagCrab: 6, slagRoller: 4, spewer: 2, oilLeech: 1, sparker: 3 } },
+  slagShots: {
+    fill: { slagCrab: 6, slagRoller: 5, spewer: 3, needler: 2 },
+    whole: ['enemy.slagRoller'],
+  },
   // ── 식은 능선 ──
   // 바람받이. 바람연이 바람을 타고 고드름등이 쏜다
   gusts: { fill: { galeKite: 10, icicleBack: 5, lunger: 1 }, whole: ['enemy.galeKite'] },
-  icicles: { fill: { icicleBack: 7, galeKite: 7, frostBell: 1, needler: 1 } },
-  // 바람이 가려진 단과 담 밑
+  icicles: { fill: { icicleBack: 6, galeKite: 6, rimeStilt: 3, needler: 1 } },
+  // 바람이 가려진 단과 담 밑. 성에다리가 눈 위를 성큼성큼 건넌다
   bells: {
-    fill: { frostBell: 10, icicleBack: 3, galeKite: 2, lunger: 1 },
+    fill: { frostBell: 8, rimeStilt: 4, icicleBack: 2, galeKite: 1, lunger: 1 },
     whole: ['enemy.frostBell'],
   },
-  stillAir: { fill: { frostBell: 8, galeKite: 5, icicleBack: 1, needler: 2 } },
-  ridgeSparks: { fill: { frostBell: 7, galeKite: 4, icicleBack: 2, sparker: 3 } },
+  stillAir: {
+    fill: { frostBell: 6, rimeStilt: 5, galeKite: 3, needler: 2 },
+    whole: ['enemy.rimeStilt'],
+  },
+  ridgeSparks: { fill: { frostBell: 5, rimeStilt: 4, galeKite: 3, icicleBack: 1, sparker: 3 } },
   // ── 대주조당. 큰메꾼은 한 무리에 하나나 둘이다 ──
-  // 안뜰의 틀 사이. 병사가 줄을 짓고 위에서 기중쇠가 떨어진다
-  molds: { fill: { castGuard: 9, craneHook: 6, sledger: 1 }, whole: ['enemy.castGuard'] },
-  gantry: { fill: { craneHook: 8, castGuard: 7, sparker: 1 }, whole: ['enemy.craneHook'] },
+  // 안뜰의 틀 사이. 병사가 줄을 짓고 위에서 기중쇠가 떨어지고 버려진 틀이 입을 벌린다
+  molds: {
+    fill: { castGuard: 6, moldMaw: 5, craneHook: 4, sledger: 1 },
+    whole: ['enemy.castGuard'],
+  },
+  gantry: {
+    fill: { craneHook: 6, castGuard: 5, moldMaw: 4, sparker: 1 },
+    whole: ['enemy.craneHook'],
+  },
   // 트인 마당과 둘레길
-  ranks: { fill: { castGuard: 14, craneHook: 2 }, whole: ['enemy.castGuard'] },
+  ranks: { fill: { castGuard: 12, craneHook: 2, moldMaw: 2 }, whole: ['enemy.castGuard'] },
   hammers: {
-    fill: { castGuard: 11, craneHook: 3, sledger: 1, lunger: 1 },
+    fill: { castGuard: 8, moldMaw: 4, craneHook: 2, sledger: 1, lunger: 1 },
     whole: ['enemy.sledger'],
   },
-  foundrySparks: { fill: { castGuard: 11, craneHook: 3, sparker: 2 } },
+  foundrySparks: {
+    fill: { castGuard: 9, moldMaw: 3, craneHook: 2, sparker: 2 },
+    whole: ['enemy.moldMaw'],
+  },
 } as const satisfies Record<string, Cast>
 export type CastId = keyof typeof CASTS
 export const castOf = (id: string): Cast | null => (id in CAST_OF ? CASTS[CAST_OF[id]] : null)

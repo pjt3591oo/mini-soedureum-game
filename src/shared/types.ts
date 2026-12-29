@@ -357,9 +357,10 @@ export type SimEvent =
   /** 재항아리가 깨져 작은 것들이 나왔다. 같은 틱에 `enemyDied`가 먼저 난다 */
   | (Placed & { type: 'urnBroken'; piece: EnemyId; pieces: EntityRef[] })
   /** 무쇠 수레가 벽에 박혔다. `ticks`세계 틱 동안 크게 맞는다 */
-  /** 장작꾼의 장작이 손을 떠났다. `ticks`세계 틱 뒤에 (toX, toZ)에 떨어진다. 던진 적이 쓰러지면 `telegraphCancelled`가 온다 */
+  /** 장작꾼의 장작이나 그물꾼의 그물이 손을 떠났다. `ticks`세계 틱 뒤에 (toX, toZ)에 떨어진다. 던진 적이 쓰러지면 `telegraphCancelled`가 온다 */
   | (Placed & {
       type: 'logThrown'
+      attack: 'attack.logToss' | 'attack.netThrow'
       target: EntityRef
       hazard: EntityRef
       toX: number

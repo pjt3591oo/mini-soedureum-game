@@ -1,7 +1,7 @@
-// 가라앉은 거리의 적 넷(02의 9.9절): 예고와 판정, 불씨, 등불과 깨진 등, 끌어당김, 날아가는 몸.
+// 가라앉은 거리의 적 다섯(02의 9.9절): 예고와 판정, 불씨, 등불과 깨진 등, 끌어당김, 날아가는 몸, 다가들며 빨라지는 보.
 import { expect, test } from 'vitest'
 import { type ReadyEnemyId, WAKE_TICKS } from '../../data/enemies.ts'
-import { FOE_FIELDS, HAND, LAMP, STREET_ENEMIES } from '../../data/streetFoes.ts'
+import { FOE_FIELDS, HAND, LAMP, SHEET, STREET_ENEMIES } from '../../data/streetFoes.ts'
 import { WORLD_DEF } from '../../data/world/worldDef.ts'
 import { distance } from '../../shared/math.ts'
 import type { SimEvent } from '../../shared/types.ts'
@@ -145,4 +145,26 @@ test('쥐는 크게 맞아 죽으면 날아가고, 박힌 손은 날지 않는�
     expect(died).toHaveLength(1)
     expect(died[0].flung).toBe(id === 'enemy.crucibleRat' ? true : undefined)
   }
+})
+
+test('그을음보: 멀리서는 느리고 가까우면 빨라져, 제 둘레를 감싼다', () => {
+  const it = stage()
+  const sheet = it.foe('enemy.sootSheet', 9)
+  const { speed } = STREET_ENEMIES['enemy.sootSheet']
+  let [slow, fast] = [0, 0]
+  for (let i = 0; i < 600; i++) {
+    const { x, z } = sheet
+    const isNear = distance(sheet, it.player) - sheet.radius <= SHEET.within
+    const [struck] = of(it.step(), 'attackStruck')
+    const pace = distance(sheet, { x, z }) * 60
+    if (isNear) fast = Math.max(fast, pace)
+    else slow = Math.max(slow, pace)
+    if (!struck) continue
+    expect(slow).toBeLessThan(speed * 1.05)
+    expect(fast).toBeGreaterThan(speed * SHEET.speed * 0.9)
+    expect(struck.hit).toBe(true)
+    expect(distance(sheet, struck)).toBeLessThan(0.05)
+    return
+  }
+  throw new Error('감싸지 않았다')
 })

@@ -30,11 +30,13 @@
 
 .foe-homes section > div {
   display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(4, 34px);
+  gap: 3px;
+  /* 지역마다 다섯이 한 줄에 든다. 줄이 늘지 않게 그림을 조금 줄였다 */
+  grid-template-columns: repeat(5, 27px);
 }
 
 .foe-homes .broad > div {
+  gap: 4px;
   grid-template-columns: repeat(8, 34px);
 }
 

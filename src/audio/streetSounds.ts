@@ -1,4 +1,4 @@
-// 가라앉은 거리의 적 넷과 옛 종지기, 거리를 드나드는 소리(02의 15.2절). 있는 파형을 빠르기와 크기만 바꿔 빌린다.
+// 가라앉은 거리의 적 다섯과 옛 종지기, 거리를 드나드는 소리(02의 15.2절). 있는 파형을 빠르기와 크기만 바꿔 빌린다.
 import { type CueVariant, skillCue, type WeightKind } from '../data/soundCues.ts'
 import type { SimEvent } from '../shared/types.ts'
 import type { DelveSound } from './delveSounds.ts'
@@ -109,6 +109,12 @@ function struckBy({
       return [weight('quake', { rate: 1.15, gain: 0.85, least: 0.35 })]
     case 'attack.sweepDrop':
       return [weight('ram', { rate: 0.92, gain: 0.7 })]
+    case 'attack.sheetWrap':
+      // 젖은 재를 머금은 천이 무겁게 감긴다
+      return [
+        sound({ cue: 'cue.swoosh', kind: 'roll' }, { rate: 0.5, gain: 0.8 }),
+        weight('ram', { rate: 0.7, gain: 0.55, delay: 0.04 }),
+      ]
     // ── 옛 종지기 ──
     case 'attack.tollRing': {
       // 바깥 고리일수록 큰 종이다. 다음 박의 자리가 귀로도 갈린다

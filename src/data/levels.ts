@@ -45,10 +45,16 @@ export const REWARD_GRADES = {
   'enemy.oilLeech': 0.7,
   'enemy.icicleBack': 1.25,
   'enemy.craneHook': 1.1,
+  'enemy.netCaster': 1.1,
+  'enemy.branchHorn': 1.5,
+  'enemy.slagRoller': 1.2,
+  'enemy.rimeStilt': 1.1,
+  'enemy.moldMaw': 1.2,
   'enemy.crucibleRat': 0.7,
   'enemy.lampBearer': 1.8,
   'enemy.wallHand': 2,
   'enemy.sootSweep': 1.2,
+  'enemy.sootSheet': 0.9,
 } as const satisfies Record<ReadyEnemyId, number>
 /** 정예의 경험치와 쇳조각 */
 export const ELITE_REWARD_MUL = 4

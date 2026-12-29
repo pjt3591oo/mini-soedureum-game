@@ -25,7 +25,7 @@ test('콘텐츠의 수가 끝낸 마일스톤의 누적과 완성 수량 사이�
 
 test('모자라거나 넘는 것을 하나씩 잡는다', () => {
   expect(checkCounts({ ...actual, skill: 1 }, 'M1')).toHaveLength(1)
-  expect(checkCounts({ ...actual, enemy: 32 }, 'M1')).toHaveLength(1)
+  expect(checkCounts({ ...actual, enemy: 38 }, 'M1')).toHaveLength(1)
   expect(checkCounts(actual, 'M2')).toHaveLength(3)
 })
 

@@ -20,7 +20,7 @@ import { createCorpses, type LastBody } from './corpses.ts'
 import type { FolkBody } from './folk.ts'
 import { createAct, mixPose, POSE_AT, smooth } from './motion.ts'
 import { type ActorLook, createPartPool, writePart } from './partPool.ts'
-import { FOE_ARMS, isRegional, SHAMBLER_REGIONS, shamblerSize } from './regionLooks.ts'
+import { FOE_ARMS, foeSize, isRegional, lookOf, SHAMBLER_REGIONS } from './regionLooks.ts'
 import { createTongueCue } from './rigs/bellTongue.ts'
 import { chainPose, swungChain, WEIGHT_SPAN } from './rigs/chainer.ts'
 import { CHAIN_POSE, chainOf, ELITE_SIZE, eliteVisual } from './rigs/elites.ts'
@@ -45,6 +45,7 @@ import {
   visualIn,
 } from './rigs.ts'
 import { BONE_INDEX, BONE_STRIDE } from './skeleton.ts'
+import { createThrown } from './thrown.ts'
 
 export const PLAYER_HEIGHT = 1.8
 /** 맞은 몸의 붉은 번쩍임(틱). 5틱을 그대로 두고 4틱에 걸쳐 꺼진다 */
@@ -179,10 +180,12 @@ export interface Actors {
     /** 섞을 흰색 0~0.65 */
     white: number,
   ): void
-  /** 예고 `hazard`에 떨어질 장작이 (x, z)에서 손을 떠났다 */
+  /** 예고 `hazard`에 떨어질 장작이나 그물이 (x, z)에서 손을 떠났다 */
   tossLog(hazard: EntityRef, x: number, z: number): void
   /** 날고 있는 장작. `t`는 다음 틱까지의 몫이다 */
   addLogs(hazards: readonly HazardView[], t: number): void
+  /** 날고 있는 그물과 떨어져 덮인 그물, 구르는 찌끼 공 */
+  addThrown(view: Pick<SimView, 'hazards' | 'projectiles' | 'time'>, t: number): void
   /** 마을 사람. 자세와 빛은 folk.ts가 정한다 */
   addFolk(body: FolkBody, y: number): void
   /** 맞은 적의 상체가 때린 쪽으로 꺾인다 */
@@ -399,6 +402,11 @@ export function createActors(
   let lastEnemyNow = 0
   const logs: ({ gen: number; x: number; y: number; z: number } | undefined)[] = []
   const logPose = createPose()
+  const lobbed = createThrown(heightAt)
+  const placeThrown: Parameters<typeof lobbed.add>[3] = (visual, pose, x, y, z, facing, size) => {
+    look.size = size
+    pool.add(visual, pose, x, y, z, facing, look)
+  }
   const pain = { tick: Number.NEGATIVE_INFINITY, strength: 0 }
 
   const remember = (
@@ -699,7 +707,8 @@ export function createActors(
         slot.body.id = view.id
         slot.lampOut = view.lamp === 'broken'
         slot.body.visual = eliteVisual(
-          ...([visualIn(view.id, slot.region), view.id, view.elite, view.elite2] as const),
+          visualIn(view.id, slot.region, lookOf(index, view.gen)),
+          ...([view.id, view.elite, view.elite2] as const),
           view.bounty !== undefined,
         )
       }
@@ -733,7 +742,7 @@ export function createActors(
       look.plates = view.plates
       look.size = view.elite && !BORN_BIG.has(view.id) ? ELITE_SIZE : 1
       if (view.bounty) look.size *= BOUNTY_SIZE
-      if (view.id === 'enemy.shambler') look.size *= shamblerSize(index, view.gen)
+      look.size *= foeSize(view.id, index, view.gen)
       look.plateGrown = smooth(
         Math.min(Math.max((now - slot.regrownAt) / PLATE_GROW_TICKS, 0.05), 1),
       )
@@ -834,6 +843,18 @@ export function createActors(
         const at = (a: number, b: number) => a + (b - a) * share
         pool.add(LOG, logPose, at(from.x, hazard.x), y, at(from.z, hazard.z), facing, look)
       }
+    },
+    addThrown(view, t) {
+      look.entity = 249
+      look.crack = 0
+      look.flash = 0
+      look.ash = 0
+      look.ready = false
+      look.silhouette = null
+      look.veil = null
+      look.outlinePx = 0
+      look.plates = 0
+      lobbed.add(view, t, logs, placeThrown)
     },
     addFolk({ def, folk, entity, pose, facing, baked }, y) {
       look.entity = entity

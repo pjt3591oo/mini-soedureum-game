@@ -4,6 +4,7 @@ import {
   HOP,
   LOG_FLIGHT_TICKS,
   LURK,
+  NET_FLIGHT_TICKS,
   PROWL,
   RANKS,
   SIDLE,
@@ -42,11 +43,14 @@ export function readLurkers(ctx: SimContext): void {
   }
 }
 
+/** 뛰어서 다가오는 둘 */
+const isHopper = ({ id }: EnemyState): boolean => id === 'enemy.mudHopper' || id === 'enemy.moldMaw'
+
 /** 뜬 높이는 틱마다 다시 정한다. 히트스톱에 멈춘 몸은 그 높이에 머문다 */
 export function landHoppers({ state }: SimContext): void {
   for (const enemy of state.enemies.items) {
     if (enemy.frozen) continue
-    if (enemy.id === 'enemy.mudHopper' || enemy.id === 'enemy.craneHook') delete enemy.aloft01
+    if (isHopper(enemy) || enemy.id === 'enemy.craneHook') delete enemy.aloft01
   }
 }
 
@@ -55,7 +59,7 @@ const lift = (enemy: EnemyState, share: number): void => {
   enemy.aloft01 = HOP.height * Math.sin(Math.PI * clamp(share, 0, 1))
 }
 
-/** 예고 중의 몸짓. 뛰어올라 내려찍는 높이와, 손을 떠나는 장작 */
+/** 예고 중의 몸짓. 뛰어올라 내려찍는 높이와, 손을 떠나는 장작과 그물 */
 export function tickWindup(ctx: SimContext, index: number): void {
   const enemy = ctx.state.enemies.items[index]
   const { attack, motionTick, motionTicks } = enemy
@@ -71,12 +75,15 @@ export function tickWindup(ctx: SimContext, index: number): void {
       since > 0
         ? 1 - clamp(since / leadTicks, 0, 1) ** 3
         : Math.sin((Math.PI / 2) * clamp(motionTick / (motionTicks - leadTicks), 0, 1))
-  } else if (attack === 'attack.logToss' && motionTick === motionTicks - LOG_FLIGHT_TICKS + 1) {
+  } else if (attack === 'attack.logToss' || attack === 'attack.netThrow') {
+    const ticks = attack === 'attack.logToss' ? LOG_FLIGHT_TICKS : NET_FLIGHT_TICKS
+    if (motionTick !== motionTicks - ticks + 1) return
     const hazard = enemy.hazard && ctx.state.hazards.get(enemy.hazard)
     if (!hazard || !enemy.hazard) return
     ctx.emit({
-      ...{ type: 'logThrown', target: { index, gen: enemy.gen }, hazard: { ...enemy.hazard } },
-      ...{ x: enemy.x, z: enemy.z, toX: hazard.x, toZ: hazard.z, ticks: LOG_FLIGHT_TICKS },
+      ...{ type: 'logThrown', attack, target: { index, gen: enemy.gen } },
+      ...{ hazard: { ...enemy.hazard }, x: enemy.x, z: enemy.z },
+      ...{ toX: hazard.x, toZ: hazard.z, ticks },
     })
   }
 }
@@ -97,7 +104,7 @@ export function roam(ctx: SimContext, index: number): boolean {
 export function gait(ctx: SimContext, index: number): void {
   const { state, world } = ctx
   const enemy = state.enemies.items[index]
-  if (enemy.id === 'enemy.mudHopper') {
+  if (isHopper(enemy)) {
     // 번호마다 때를 어긋나게 하여 떼가 한꺼번에 뛰지 않는다
     const phase = (state.tick + index * 13) % HOP.every
     const isUp = phase < HOP.ticks

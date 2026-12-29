@@ -116,7 +116,7 @@ export const DEATHS: Record<EnemyId | BossId, Death> = {
   // 베인 나무처럼 통째로 넘어간 뒤 쪼개지고, 뿌리는 재로 바스러진다
   'enemy.stumpling': {
     ...{ stuff: 'wood', way: WAY.frame, lead: 0.55, thud: 1.6 },
-    parts: { stumpRoots: WAY.char },
+    parts: { stumpRoot: WAY.char },
   },
   // 부풀었다가 기름을 쏟는다. 자국은 장판이 그린다
   'enemy.oilLeech': { stuff: 'mud', way: WAY.spill, lead: 0.16 },
@@ -130,12 +130,17 @@ export const DEATHS: Record<EnemyId | BossId, Death> = {
   // 도가니가 사금파리로 깨지고 쇠줄 꼬리만 남는다
   'enemy.crucibleRat': {
     ...{ stuff: 'char', way: WAY.char },
-    parts: { ratBody: WAY.ice, ratTail: WAY.whole },
+    parts: { ratPot: WAY.ice, ratTail: WAY.whole },
   },
   // 외투가 허물어지듯 주저앉고 장대와 등은 통째로 넘어진다
   'enemy.lampBearer': {
     ...{ stuff: 'cloth', way: WAY.frame, lead: 0.4, thud: 0.9 },
-    parts: { lampPole: WAY.whole, bearerLamp: WAY.whole, bearerHat: WAY.cloth },
+    parts: {
+      lampPole: WAY.whole,
+      bearerLamp: WAY.whole,
+      bearerHat: WAY.cloth,
+      bearerSkirt: WAY.cloth,
+    },
   },
   // 손목에서 꺾여 넘어간 뒤 마디마디 갈라진다
   'enemy.wallHand': {
@@ -148,7 +153,34 @@ export const DEATHS: Record<EnemyId | BossId, Death> = {
   // 누더기가 그을음으로 흩어지고 솔만 구른다
   'enemy.sootSweep': {
     ...{ stuff: 'char', way: WAY.char },
-    parts: { sweepBody: WAY.cloth, sweepBrush: WAY.whole },
+    parts: { sweepBody: WAY.cloth, sweepTails: WAY.cloth, sweepBrush: WAY.whole },
+  },
+  // 옷이 진흙으로 퍼지고 그물과 두건은 펄럭이며 내려앉는다
+  'enemy.netCaster': {
+    ...{ stuff: 'mud', way: WAY.mud },
+    parts: {
+      ...{ casterHood: WAY.cloth, netTrail: WAY.cloth, netRoll: WAY.whole },
+      ...{ netSpread: WAY.cloth },
+    },
+  },
+  // 옆으로 넘어간 뒤 가지가 바스러지고 뿔만 통째로 남는다
+  'enemy.branchHorn': {
+    ...{ stuff: 'wood', way: WAY.frame, lead: 0.42, thud: 1.2 },
+    parts: { hornCrown: WAY.whole, hornShank: WAY.char, hornTail: WAY.char },
+  },
+  // 딱지가 뒤집혀 튀고 공은 덩이로 부서져 구른다
+  'enemy.slagRoller': { ...IRON, way: WAY.shell, parts: { slagBall: WAY.scrap } },
+  // 다리가 고드름처럼 부러져 튄다
+  'enemy.rimeStilt': { stuff: 'ice', way: WAY.ice },
+  // 두 쪽이 경첩에서 떨어져 저마다 눕는다
+  'enemy.moldMaw': {
+    ...IRON,
+    parts: { moldRight: WAY.plate, moldLeft: WAY.plate, moldChain: WAY.whole },
+  },
+  // 천은 찢겨 날리고 막대만 떨어진다
+  'enemy.sootSheet': {
+    ...{ stuff: 'cloth', way: WAY.cloth },
+    parts: { sheetPole: WAY.whole, sheetHem: WAY.char },
   },
   'boss.charMother': IRON,
   'boss.cauldronKeeper': IRON,
@@ -174,8 +206,8 @@ export const CHUNK_CUTS: Partial<Record<ShapeId, 'whole' | 'solids' | number>> =
   spewBelly: 0.36,
   crabShell: 0.4,
   crabClaw: 0.36,
-  crabLegs: 0.4,
   kiteWing: 0.36,
+  kiteWingL: 0.36,
   cartBox: 0.42,
   ratTail: 'whole',
   craneBill: 'whole',
@@ -192,6 +224,15 @@ export const CHUNK_CUTS: Partial<Record<ShapeId, 'whole' | 'solids' | number>> =
   handPalm: 0.4,
   ringerCoat: 0.5,
   ringerYoke: 0.6,
+  casterBody: 0.36,
+  netRoll: 'whole',
+  hornCrown: 'whole',
+  rollerShell: 0.4,
+  slagBall: 0.4,
+  moldRight: 0.5,
+  moldLeft: 0.5,
+  moldChain: 'whole',
+  sheetPole: 'whole',
 }
 
 export const deathOf = (id: string): Death => DEATHS[id as EnemyId] ?? IRON

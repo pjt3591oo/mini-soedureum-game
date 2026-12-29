@@ -35,7 +35,15 @@ export interface AttackDef {
   damageMul: number
   token: 'melee' | 'shoot' | 'none'
   /** 판정 대신 도형(띠)을 따라 쏜다. 예고가 다 찬 틱에 첫 발, `gapTicks`마다 다음 발이다. `speed`는 m/s */
-  projectile?: { count: number; gapTicks: number; speed: number; radius: number; fan?: Fan }
+  projectile?: {
+    count: number
+    gapTicks: number
+    speed: number
+    radius: number
+    fan?: Fan
+    /** 땅에서 가운데까지(m). 빼면 가슴 높이다. 그림에만 쓴다 */
+    height?: number
+  }
   /** 맞은 플레이어를 미는 거리(m). 0보다 작으면 온 쪽으로 끌어온다 */
   knockback?: number
   /** 재바람 주머니가 끊지 못한다 */

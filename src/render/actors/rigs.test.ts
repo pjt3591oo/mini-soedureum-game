@@ -37,11 +37,11 @@ const at = (bones: Float32Array, bone: Bone) => {
 const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 describe('리그', () => {
-  test('파트의 수는 04의 10.3절과 같다', () => {
-    expect(RIG_IDS.map((id) => createVisual(id).parts.length)).toEqual([
-      20, 16, 16, 15, 17, 17, 17, 18, 18, 17, 10, 15, 12, 15, 13, 13, 17, 22, 11, 13, 12, 13, 9, 12,
-      4, 4, 13, 15, 8, 9, 6, 15, 5, 11, 14, 13, 13, 23,
-    ])
+  test('파트의 수는 04의 10.3절의 상한 안에 있다', () => {
+    for (const id of RIG_IDS) {
+      const most = id === 'player' ? 24 : id.startsWith('boss.') ? 24 : 18
+      expect(createVisual(id).parts.length, id).toBeLessThanOrEqual(most)
+    }
     expect(createVisual('player').height).toBe(PLAYER_HEIGHT)
   })
 

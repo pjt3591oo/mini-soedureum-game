@@ -14,7 +14,8 @@ import {
   TAU,
 } from '../motion.ts'
 import { type Frame3, pose } from '../skeleton.ts'
-import { attackOf, limbs, part, type RigPart, type Visual } from './visual.ts'
+import { joints } from './region.ts'
+import { attackOf, part, type RigPart, type Visual } from './visual.ts'
 
 const FRAME: Frame3 = {
   hipHalf: 0.1,
@@ -32,13 +33,18 @@ const FRAME: Frame3 = {
 }
 const PARTS: RigPart[] = [
   part('thiefBody', 'chest', 'none', true),
-  part('jointCover', 'spine', 'lower', true, { at: [0, -0.1, 0], scale: [0.85, 0.8, 0.8] }),
   part('thiefSack', 'tool', 'none', true),
-  ...limbs({
-    upperArm: [0.8, 0.94, 0.8],
-    lowerArm: [0.85, 0.97, 0.85],
-    hand: [0.95, 0.95, 0.95],
-    leg: [0.85, 0.69, 0.85],
+  ...joints({
+    arm: [
+      [0.72, 0.28],
+      [0.78, 0.27],
+    ],
+    leg: [
+      [0.8, 0.27],
+      [0.86, 0.27],
+    ],
+    fist: 0.85,
+    foot: 0.9,
   }),
 ]
 
@@ -97,6 +103,13 @@ export const scrapThief: Visual = {
       out[POSE_AT.chest] += 0.5 * smooth(clamp01(0.5 + look)) - 0.25
       out[POSE_AT.hips + 1] += 0.02 * breath(clock, 0.7)
       out[POSE_AT.tool + 5] += 0.05 * breath(clock, 1.1)
+      out[POSE_AT.hips + 5] += 0.05 * breath(clock, 2.7)
+      // 처지는 자루를 한 번씩 치켜 멘다
+      const hitch = smooth(clamp01(5 * breath(clock, 4.9) - 4))
+      out[POSE_AT.hips + 1] += 0.05 * hitch
+      out[POSE_AT.tool + 1] += 0.1 * hitch
+      out[POSE_AT.handR + 1] += 0.08 * hitch
+      out[POSE_AT.handL + 1] += 0.08 * hitch
       return
     }
     mixPose(STAND, RUN, smooth(clamp01((act.speed - 1.5) / 2)), out)
@@ -104,6 +117,12 @@ export const scrapThief: Visual = {
     const bounce = Math.abs(Math.sin(turn))
     out[POSE_AT.hips + 1] += 0.06 * bounce
     out[POSE_AT.hips + 3] -= 0.2 * Math.cos(turn)
+    // 짐이 얹힌 오른쪽으로 비틀리며, 가슴은 되돌고 머리는 흔들린다
+    out[POSE_AT.hips + 5] += 0.12 * Math.sin(turn)
+    out[POSE_AT.hips + 2] += 0.025 * Math.sin(turn)
+    out[POSE_AT.chest] += 0.26 * Math.cos(turn - 0.5)
+    out[POSE_AT.chest + 1] += 0.08 * Math.cos(2 * turn - 0.9)
+    out[POSE_AT.chest + 2] -= 0.08 * Math.sin(turn - 0.7)
     // 자루는 반 박자 늦게 떨어진다
     out[POSE_AT.tool + 1] += 0.09 * Math.abs(Math.sin(turn - 0.6))
     out[POSE_AT.tool + 4] += 0.16 * Math.cos(2 * turn - 0.8)

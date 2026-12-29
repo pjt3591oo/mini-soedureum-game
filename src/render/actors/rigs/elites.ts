@@ -49,6 +49,12 @@ const MOUNTS: Readonly<
   'enemy.lampBearer': { back: [-0.26, 0.3], top: 0.46, side: 0.24, front: [0.28, 0.2] },
   'enemy.wallHand': { back: [-0.24, 0.2], top: 0.56, side: 0.36, front: [0.24, 0.22] },
   'enemy.sootSweep': { back: [-0.26, 0.26], top: 0.44, side: 0.24, front: [0.26, 0.2] },
+  'enemy.netCaster': { back: [-0.36, 0.24], top: 0.46, side: 0.26, front: [0.26, 0.16] },
+  'enemy.branchHorn': { back: [-0.4, 0.1], top: 0.36, side: 0.24, front: [0.06, 0.56] },
+  'enemy.slagRoller': { back: [-0.4, 0.04], top: 0.36, side: 0.34, front: [-0.34, 0.1] },
+  'enemy.rimeStilt': { back: [-0.36, 0.12], top: 0.12, side: 0.2, front: [0.42, 0.0] },
+  'enemy.moldMaw': { back: [-0.36, 0.2], top: 0.6, side: 0.34, front: [-0.3, 0.1] },
+  'enemy.sootSheet': { back: [-0.2, -0.1], top: 0.04, side: 0.7, front: [0.16, -0.4] },
 }
 
 function partsOf(elite: string, id: string): RigPart[] {

@@ -37,14 +37,14 @@ const sized = (k: number) => [k, k, k] as const
 /** 지역의 옷을 입는 네 종. 뚜껑, 침 다발, 불씨 주머니처럼 예고를 읽는 것에는 붙이지 않는다 */
 export const REGION_WEARS: Readonly<Record<string, Wear>> = {
   'enemy.lidbearer': {
-    drops: ({ shape }) => shape === 'pauldron',
     at: [
       { bone: 'chest', at: [-0.05, 0.44, 0.31], basis: turned(0, -0.3, 0.45), scale: sized(0.95) },
       { bone: 'chest', at: [-0.25, 0.22, -0.06], basis: turned(0, -1.1), scale: sized(1.15) },
     ],
   },
   'enemy.lunger': {
-    drops: ({ shape, bone }) => shape === 'lungerPlate' && bone === 'spine',
+    // 등의 셋 가운데 엉덩이의 것만 남긴다. 벌이 달라도 자리로 고른다
+    drops: ({ bone, at }) => at !== undefined && (bone === 'spine' || bone === 'chest'),
     at: [
       { bone: 'spine', at: [-0.17, 0.08, 0.02], basis: turned(0, -Math.PI / 2), scale: sized(1.1) },
       { bone: 'chest', at: [-0.2, 0.2, 0], basis: turned(0, -Math.PI / 2), scale: sized(0.85) },
@@ -86,6 +86,7 @@ export const FOE_ARMS: Readonly<Record<string, Rgb>> = {
   'enemy.crucibleRat': times(FOE_PAINTS.char, 1.4),
   'enemy.lampBearer': FOE_PAINTS.coat,
   'enemy.sootSweep': times(FOE_PAINTS.char, 1.7),
+  'enemy.netCaster': times(FOE_PAINTS.coat, 1.2),
   'boss.oldRinger': times(FOE_PAINTS.coat, 1.1),
 }
 
@@ -111,8 +112,22 @@ export function regionAt(x: number, z: number): RegionId | null {
   return null
 }
 
-/** 비틀쇠의 크기 0.9~1.12. 칸과 세대로만 정해져 저장을 다시 열어도 흔들리지 않는다. 판정은 그대로다 */
-export function shamblerSize(index: number, gen: number): number {
-  const v = Math.sin(index * 127.1 + gen * 311.7) * 43758.5453
-  return 0.9 + 0.22 * (v - Math.floor(v))
+/** 칸과 세대로만 정해지는 난수 0~1. 저장을 다시 열어도 같다 */
+function lot(index: number, gen: number, a: number, b: number): number {
+  const v = Math.sin(index * a + gen * b) * 43758.5453
+  return v - Math.floor(v)
 }
+/** 비틀쇠의 크기 0.9~1.12. 판정은 그대로다 */
+export const shamblerSize = (index: number, gen: number): number =>
+  0.9 + 0.22 * lot(index, gen, 127.1, 311.7)
+/** 떼로 나오는 나머지 셋의 크기 0.94~1.06 */
+const VARIED: ReadonlySet<string> = new Set(['enemy.lidbearer', 'enemy.lunger', 'enemy.needler'])
+export const foeSize = (id: string, index: number, gen: number): number =>
+  id === 'enemy.shambler'
+    ? shamblerSize(index, gen)
+    : VARIED.has(id)
+      ? 0.94 + 0.12 * lot(index, gen, 127.1, 311.7)
+      : 1
+/** 세 모습 가운데 몇 번째인가. 크기와 다른 난수를 써 큰 것만 한 모습이 되지 않는다 */
+export const lookOf = (index: number, gen: number): number =>
+  Math.floor(3 * lot(index, gen, 269.5, 183.3))

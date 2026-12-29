@@ -26,7 +26,7 @@ import {
   tickWindup,
 } from '../ai/regionFoes.ts'
 import { approach, circle, keepRange, stand, surveyCrowd, walkTo, wander } from '../ai/steer.ts'
-import { chainSlam, isRising, readStreet, tickSweep, turnHand } from '../ai/streetFoes.ts'
+import { chainSlam, drift, isRising, readStreet, tickSweep, turnHand } from '../ai/streetFoes.ts'
 import { isPosted, shareAlarm } from '../ai/wake.ts'
 import { seekStake } from '../combat/stake.ts'
 import { hasStatus, isDisabled } from '../combat/status.ts'
@@ -123,6 +123,7 @@ export function thinkEnemies(ctx: SimContext): void {
       circle(ctx, index, front ? AI.frontRow.distance : AI.circle.max)
     }
     gait(ctx, index)
+    drift(ctx, index)
   }
 }
 

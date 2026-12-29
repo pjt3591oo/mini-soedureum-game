@@ -513,6 +513,17 @@ export function createCueMap(rng: RngState, lamps: readonly Readonly<Vec2>[] = [
               play(event, snap, { rate: 1.2, gain: 0.4, world: true })
               break
             }
+            if (event.attack === 'attack.ballRoll') {
+              // 찌끼 덩이가 땅을 누르고 구른다
+              const roll = { cue: 'cue.heavyLanding', kind: 'bounce' } as const
+              play(event, roll, { rate: 0.6, gain: 0.7, world: true })
+              play(
+                event,
+                { cue: 'cue.heavyLanding', kind: 'ram' },
+                { rate: 0.6, gain: 0.6, world: true },
+              )
+              break
+            }
             play(event, { cue: 'cue.swoosh', kind: 'light' }, { gain: 0.6, world: true })
             break
           case 'shotReady':

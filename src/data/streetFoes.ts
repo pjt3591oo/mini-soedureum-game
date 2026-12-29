@@ -1,4 +1,4 @@
-// 가라앉은 거리의 적 넷(02의 9.9절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
+// 가라앉은 거리의 적 다섯(02의 9.9절). 틱과 m, 공격 계수는 D의 배수다. 값은 모두 [가설]이다.
 import type { AttackDef, EnemyDef } from './enemies.ts'
 
 /** 예고가 땅에 보이고 제자리에서 치는 공격의 바탕 */
@@ -86,6 +86,18 @@ export const STREET_ATTACKS = {
     damageMul: 0.8,
     chill: 60,
   },
+  // 제 둘레를 통째로 감싼다
+  'attack.sheetWrap': {
+    ...STILL,
+    id: 'attack.sheetWrap',
+    shape: { kind: 'circle', radius: 1.9 },
+    windupTicks: 48,
+    strikeTicks: 8,
+    recoverTicks: 44,
+    restTicks: 130,
+    pick: { min: 0, max: 1.1, weight: 100 },
+    damageMul: 0.8,
+  },
 } as const satisfies Record<string, AttackDef>
 
 const PLAIN = { frontShield: false, plates: 0, quenchable: true, immune: [] } as const
@@ -133,6 +145,17 @@ export const STREET_ENEMIES = {
     attacks: [STREET_ATTACKS['attack.sweepDrop'], STREET_ATTACKS['attack.sootBrush']],
     staggerTicks: { light: 14, heavy: 20 },
   },
+  // 떠서 느리게 다가오다 가까우면 빨라진다(SHEET)
+  'enemy.sootSheet': {
+    ...PLAIN,
+    weight: 'light',
+    radius: 0.5,
+    speed: 1.8,
+    healthMul: 0.7,
+    turnDegPerSec: 260,
+    attacks: [STREET_ATTACKS['attack.sheetWrap']],
+    staggerTicks: { light: 14, heavy: 20 },
+  },
 } as const satisfies Record<string, EnemyDef>
 
 /** 땅에 남는 것 넷(`view.foeFields`). 함께 `most`개까지이고 넘치면 가장 오래된 것이 꺼진다. 시간은 세계 틱이다 */
@@ -155,3 +178,6 @@ export const HAND = { rise: 8, sink: 15, sinkTicks: 180, riseTicks: 40, pullTo: 
 
 /** 그을음꾼은 천장에 붙어 기다린다. 플레이어가 `wake` 안에 들면 떨어져 내린다. 제자리에서 `reach`까지 비껴 떨어진다 */
 export const DROP = { wake: 7, reach: 4.5, spread: 1.6 } as const
+
+/** 그을음보. 몸 가장자리에서 플레이어까지가 `within`(m) 안이면 걸음이 `speed`배다 */
+export const SHEET = { within: 4, speed: 2.4 } as const

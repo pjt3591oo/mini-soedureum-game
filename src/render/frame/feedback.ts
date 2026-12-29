@@ -27,6 +27,7 @@ import { leakStatuses, playBranch, playGrowth, playLearned } from './statusPuffs
 import { leakStreet } from './streetPuffs.ts'
 import { createSwells } from './swells.ts'
 import type { SharedUniforms } from './uniforms.ts'
+import { leakWild } from './wildPuffs.ts'
 
 /** 타격점의 높이(m). 땅에서 잰다 */
 const HIT_HEIGHT = 1.05
@@ -912,6 +913,7 @@ export function createFeedback(parts: FeedbackParts): Feedback {
       if (isFirst) return
       leakStatuses(view, heightAt(view.player.x, view.player.z), burst)
       leakFoes(view.enemies, view.player, tick, heightAt, burst)
+      leakWild(view.enemies, view.projectiles, view.player, tick, { burst, heightAt })
       leakStreet(view, tick, heightAt, burst, lanterns)
       const { high } = actors.hammer
       const isBoiling = view.player.boil.state === 'running'

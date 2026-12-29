@@ -30,10 +30,14 @@ const EVENTS: readonly SimEvent[] = [
   ...[
     ...['mudStomp', 'gaffThrust', 'houndBite', 'logToss', 'crabSweep', 'spewCone', 'frostRing'],
     ...['lurkSweep', 'rootSlam', 'leechBite', 'hookDrop'],
+    ...['netThrow', 'hornCharge', 'stiltStab', 'moldSnap'],
     ...['kiteSwoop', 'guardThrust', 'sledgeFirst', 'sledgeSecond'],
   ].map((each) => strike(`attack.${each}`)),
   strike('foe.slagPuddle'),
-  event('logThrown', { toX: 5, toZ: 5, ticks: 34 }),
+  ...['attack.logToss', 'attack.netThrow'].map((attack) =>
+    event('logThrown', { attack, toX: 5, toZ: 5, ticks: 34 }),
+  ),
+  event('projectileFired', { attack: 'attack.ballRoll' }),
   ...['event.thief', 'event.siege', 'event.surge'].map((each) =>
     event('fieldEventStarted', { event: each, ticks: 600 }),
   ),

@@ -36,6 +36,10 @@ const SHUFFLE_SECONDS = 0.26
 /** 돌기를 멈추고 이만큼 지나면 작은 어긋남도 고쳐 딛는다(초) */
 const SETTLE_SECONDS = 0.5
 
+/** 적의 예고 끝에서 몸이 떨리기 시작하는 진행과, 도는 빠르기를 재는 시간(초) */
+const TENSE_FROM = 0.55
+const SPIN_SECONDS = 0.12
+
 const bound = (value: number, limit: number) => Math.min(Math.max(value, -limit), limit)
 
 /** 동작에 들어설 때 앞 자세와 섞는 틱. 맞거나 때리는 것은 짧고, 멈춰 서는 것은 길다 */
@@ -61,8 +65,8 @@ const isNextStage = (from: string, to: string) => {
   return dot > 0 && from.startsWith(to.slice(0, dot + 1)) && !to.endsWith('.windup')
 }
 
-/** 스프링 열하나: 앞치마 pitch·roll, 매달린 것 pitch·roll, 가슴 pitch·roll, 망치 pitch, 머리 pitch, 몸의 기울기 pitch·roll, 무릎 */
-const SPRINGS = 11
+/** 스프링 열셋: 앞치마 pitch·roll, 매달린 것 pitch·roll, 가슴 pitch·roll, 망치 pitch, 머리 pitch, 몸의 기울기 pitch·roll, 무릎, 적의 골반이 밀린 앞뒤·옆 */
+const SPRINGS = 13
 const APRON = 0
 const HANG = 2
 const CHEST = 4
@@ -70,8 +74,9 @@ const TOOL = 6
 const HEAD = 7
 const LEAN = 8
 const DIP = 10
-const STIFF = [130, 130, 90, 90, 260, 260, 190, 200, 95, 95, 210] as const
-const DAMP = [8, 8, 5, 5, 15, 15, 7.5, 13, 13, 13, 17] as const
+const KICK = 11
+const STIFF = [130, 130, 90, 90, 260, 260, 190, 200, 95, 95, 210, 150, 150] as const
+const DAMP = [8, 8, 5, 5, 15, 15, 7.5, 13, 13, 13, 17, 13, 13] as const
 
 export interface Animator {
   /** 화면의 자세. `update`가 고쳐 쓴다 */
@@ -132,6 +137,8 @@ export function createAnimator(seed: number): Animator {
   let lastFacing = 0
   let still = 0
   let shuffleFrom = 0
+  /** 적이 도는 빠르기(라디안/초) */
+  let spin = 0
 
   const springs = (seconds: number, accX: number, accZ: number) => {
     rest = Math.min(rest + seconds, MAX_STEPS * STEP)
@@ -194,6 +201,36 @@ export function createAnimator(seed: number): Animator {
     shuffleFrom = act.plant
     act.shuffle = 0.001
   }
+  /**
+   * 적의 몸에 겹치는 것(04의 12.3절): 가감속에 실리는 기울기, 도는 쪽으로 눕는 몸과 먼저 돌아가는 머리, 맞아서 밀린 골반,
+   * 예고 끝의 떨림, 개체마다 조금씩 다른 자세. 발의 자리는 건드리지 않는다.
+   */
+  const enliven = (visual: Visual, view: MotionView) => {
+    const light = bound(1.7 / visual.height, 1.25)
+    const isCalm = view.motion === 'idle' || view.motion === 'walk'
+    const sway = visual.drilled ? 0 : isCalm ? 1 : 0.35
+    pose[POSE_AT.hips] += light * sprung(KICK, 0.2)
+    pose[POSE_AT.hips + 2] += light * sprung(KICK + 1, 0.2)
+    pose[POSE_AT.hips + 1] -= light * bound(offset[DIP], 0.06)
+    pose[POSE_AT.hips + 4] += light * sprung(LEAN, 0.2)
+    pose[POSE_AT.hips + 5] +=
+      light * (sprung(LEAN + 1, 0.16) + bound(0.035 * spin * act.speed, 0.16))
+    pose[POSE_AT.head] += bound(0.13 * spin, 0.45)
+    const habit = Math.sin(seed * 12.9)
+    pose[POSE_AT.chest + 2] += 0.05 * sway * habit
+    pose[POSE_AT.head + 2] += 0.09 * sway * Math.sin(seed * 7.7)
+    pose[POSE_AT.hips + 3] += 0.06 * sway * Math.sin(seed * 4.1)
+    if (view.motion === 'idle' && !visual.drilled) {
+      // 이따금 옆을 본다
+      pose[POSE_AT.head] += 0.55 * Math.sin(act.clock * 0.83 + habit) ** 5
+    }
+    if (view.motion.endsWith('.windup') && view.motionTicks > 0) {
+      const tense = clamp01((view.motionTick / view.motionTicks - TENSE_FROM) / (1 - TENSE_FROM))
+      const shake = 0.02 * light * tense * tense
+      pose[POSE_AT.chest + 1] += shake * Math.sin(act.clock * 71)
+      pose[POSE_AT.chest + 2] += shake * Math.sin(act.clock * 83)
+    }
+  }
   const sprung = (i: number, limit: number) => {
     const value = last[i] + (offset[i] - last[i]) * (rest / STEP)
     return bound(value, limit)
@@ -230,6 +267,7 @@ export function createAnimator(seed: number): Animator {
         act.plant = 0
         act.shuffle = 0
         lastFacing = facing
+        spin = 0
       }
       const seconds = Math.max(now - lastNow, 0) / 60
       if (!view.frozen) act.parry = Math.max(act.parry - seconds / PARRY_SECONDS, 0)
@@ -249,6 +287,14 @@ export function createAnimator(seed: number): Animator {
         motion = view.motion
         landed = struck
         deadAt = now
+        if (visual.frame.girdle === undefined) {
+          // 내지르는 순간 매달린 것과 가슴이 한 박자 뒤에 따라 나간다
+          if (motion.endsWith('.strike')) {
+            speed[HANG] -= 4
+            speed[APRON] -= 3
+            speed[CHEST] += 1.6
+          } else if (motion.endsWith('.recover')) speed[DIP] += 0.9
+        }
       }
       told = false
       struck = false
@@ -282,6 +328,12 @@ export function createAnimator(seed: number): Animator {
       const isFighter = visual.frame.girdle !== undefined
       if (isFighter && !view.frozen) {
         steerFeet(seconds, facing, view.motion === 'idle' || view.motion === 'charge')
+      }
+      if (!isFighter && !view.frozen && seconds > 0) {
+        const swing = facing - lastFacing
+        lastFacing = facing
+        const rate = bound((swing - TAU * Math.round(swing / TAU)) / seconds, 8)
+        spin += (rate - spin) * (1 - Math.exp(-seconds / SPIN_SECONDS))
       }
       act.cycle = visual.cycle(act.speed)
       if (moved < LEAP) act.phase += moved / act.cycle
@@ -327,6 +379,7 @@ export function createAnimator(seed: number): Animator {
         pose[POSE_AT.head + 1] -= 0.7 * loose * pitch
         pose[POSE_AT.hips + 1] -= loose * bound(offset[DIP], 0.055)
       }
+      if (!isFighter && view.motion !== 'dead') enliven(visual, view)
       if (!visual.frame.toolFree) pose[POSE_AT.tool + 4] += loose * sprung(TOOL, 0.35)
     },
     swing(hit, strike) {
@@ -355,6 +408,8 @@ export function createAnimator(seed: number): Animator {
       speed[CHEST] += 7 * strength * along
       speed[CHEST + 1] += 7 * strength * across
       speed[HEAD] -= 5 * strength * along
+      speed[KICK] += 2.4 * strength * along
+      speed[KICK + 1] += 2.4 * strength * across
     },
   }
 }
