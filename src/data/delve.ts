@@ -44,8 +44,6 @@ export const mouthsIn = (region: RegionId): Structure[] =>
   DELVE_GATES.filter((each) => each.region === region).map((each) =>
     moduleAt('delveMouth', { x: each.x, z: each.z }, each.facing),
   )
-/** 이 종을 울려야 열린다. 숯막 숲에 들 수 있는 때다 */
-export const DELVE_OPENS_AT: PoiId = 'poi.gateBell'
 /** 입구 앞에 서는 자리는 구조물의 가운데에서 앞으로 이만큼이다 */
 export const DELVE_MOUTH = { ahead: 3.1, radius: 1.6 } as const
 export const frontOf = (

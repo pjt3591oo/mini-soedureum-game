@@ -19,14 +19,14 @@ import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { createStageWorld } from './stageWorld.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = createStageWorld('stage.pond')
 })
 
-const GATE: PoiId = 'poi.gateBell'
+const GATE: PoiId = 'poi.millBell'
 const SLUICE: PoiId = 'poi.sluiceBell'
 const Q: Command = { type: 'skill', slot: 0 }
 
@@ -92,6 +92,10 @@ function saveOf(setup: Setup): SaveData {
     const yard = FOREMAN_YARDS['boss.cauldronKeeper']
     save.world.found = [...save.world.found, yard].sort()
     save.world.done = [...save.world.done, yard].sort()
+  }
+  save.stage = {
+    ...{ now: 'stage.pond', away: {} },
+    cleared: wedge ? ['stage.pond', 'stage.charWood', 'stage.slagFlat'] : ['stage.pond'],
   }
   save.growth = {
     ...{ attributes: noAttributes(), ranks: {}, branches: {}, passives: {}, worn: {} },

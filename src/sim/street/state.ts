@@ -51,7 +51,7 @@ export function packStreet({ inside, entered, land, read, chests }: DeepReadonly
   return save
 }
 
-type Run = DeepReadonly<Pick<RunState, 'street' | 'echo'>>
+type Run = DeepReadonly<Pick<RunState, 'street' | 'echo' | 'stage'>>
 
 /** 거리 안에 있으면 그 상태다 */
 export const streetIn = <T extends { street?: { inside: boolean } }>(
@@ -60,7 +60,7 @@ export const streetIn = <T extends { street?: { inside: boolean } }>(
 
 /** 입구가 열렸는가 */
 export const isStreetOpen = (run: Run, beaten: number): boolean =>
-  beaten >= STREET_OPENS_AT || !!run.echo || !!run.street
+  run.stage.now === 'stage.sunkenStreet' || beaten >= STREET_OPENS_AT || !!run.echo || !!run.street
 
 const BELL_AHEAD = 1.6
 /** 울린 곁종 앞, 안 울렸으면 계단 앞. 쓰러지거나 다시 열면 여기 선다 */

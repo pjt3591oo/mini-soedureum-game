@@ -1,144 +1,145 @@
-// 할 일의 화살표만 따라 여덟 방향으로 걸어, 물과 담장에 막히지 않고 닿는지 본다.
-import { beforeAll, expect, test } from 'vitest'
-import { JOURNEY } from '../../src/data/journey.ts'
+// 할 일의 화살표만 따라 여덟 방향으로 걸어, 물과 담장에 막히지 않고 닿는지 스테이지마다 본다.
+// 거리의 안에서는 화살표가 없다. 다섯째 스테이지는 내려가는 계단까지와, 올라와 출구까지를 본다.
+import { expect, test } from 'vitest'
+import { type Journey, journeyOf, STORY_BOSSES } from '../../src/data/journey.ts'
+import { STAGES } from '../../src/data/stages.ts'
+import { enterStage, STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { CAMERA_PITCH } from '../../src/shared/camera.ts'
-import type { MoveDir } from '../../src/shared/types.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
+import type { MoveDir, Vec2 } from '../../src/shared/types.ts'
 import { createNewSave } from '../../src/sim/save/schema.ts'
-import { createSim } from '../../src/sim/sim.ts'
-import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { type GoalId, goalWay, WAY_FLAT } from '../../src/ui/goals.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { createSim, type Sim } from '../../src/sim/sim.ts'
+import { createRoute } from '../../src/ui/goalRoute.ts'
+import { goalOf, WAY_FLAT, wayTo } from '../../src/ui/goals.ts'
+import { HEAL, KILL, reload } from './deepPlay.ts'
+import { worldOf } from './stageSaves.ts'
 
-let world: GeneratedWorld
-beforeAll(() => {
-  world = createPondWorld()
-})
+interface Spot extends Vec2 {
+  name: string
+}
+type Leg = readonly [from: Spot, to: Spot]
+const spot = (name: string, { x, z }: Readonly<Vec2>): Spot => ({ name, x, z })
 
-type Spot = readonly [name: string, x: number, z: number]
-const SOUTH: readonly Spot[] = [
-  ['시작', 334, 944],
-  ['시작 못 서쪽', 310, 955],
-  ['쇠문 앞', 404, 920],
-]
-const NORTH: readonly Spot[] = [
-  ['쇠문 너머', 420, 904],
-  ['물목 종', 374, 882],
-  ['등잔집 안', 498.2, 907.8],
-  ['야영지 상자', 632.5, 829],
-  ['제단', 496.6, 763.4],
-  // 시렁을 막 쓰고 한 걸음 비켜선 자리
-  ['시렁 곁', 510, 754.5],
-  ['잔교 종', 742, 902],
-  ['쐐기문 종', 530, 627.6],
-]
-/** 쐐기문 종에서 숲을 한 바퀴 돌아오는 차례의 자리들 */
-const FOREST: readonly Spot[] = [
-  ['쐐기문 종', 530, 627.6],
-  ['아궁이 종', 303, 499],
-  ['숯가마 야영지', 209, 416.5],
-  ['처마 담금통', 113.5, 456],
-  ['숯마당 제단', 118, 596],
-  ['장작 야영지', 206.5, 678],
-  ['잿골 종', 278, 744],
-  ['터의 어귀', 137.6, 775],
-  ['터의 안', 124, 805],
-]
-
-/** 못골을 지나 벌과 능선을 도는 차례의 자리들. 다른 지역에서 건너오는 사람도 있다 */
-const SLAG: readonly Spot[] = [
-  ['쐐기문 종', 530, 627.6],
-  ['아궁이 종', 303, 499],
-  ['굴뚝 종', 724, 508],
-  ['바가지 야영지', 806, 588],
-  ['수렁 종', 880, 718],
-  ['찌끼 제단', 922, 518],
-  ['빗물 담금통', 902, 396],
-  ['기름 관 야영지', 798, 328],
-  ['솥지기 어귀', 883.6, 248.4],
-  ['솥지기 터의 안', 902, 236],
-]
-const RIDGE: readonly Spot[] = [
-  ['쐐기문 종', 530, 627.6],
-  ['굴뚝 종', 724, 508],
-  ['돌층 종', 518, 304],
-  ['버팀벽 야영지', 398, 240],
-  ['바람받이 종', 304, 162],
-  ['바람막이 제단', 432, 124],
-  ['갈비 야영지', 566, 110],
-  ['재받이 담금통', 662, 186],
-  ['큰풀무 어귀', 717.7, 110.5],
-  ['큰풀무 터의 안', 732, 96],
-]
-
-/** 쐐기 셋을 다 박은 뒤 안뜰의 자리들. 종의 혀와 맞서기 전에 어귀 밖에서 드나든다 */
-const COURTYARD: readonly Spot[] = [
-  ['쐐기문 종', 530, 627.6],
-  ['거푸집 야영지', 460, 548],
-  ['안뜰 담금통', 564.2, 561.8],
-]
-const YARD_GOALS: readonly GoalId[] = ['frameCamp', 'bellVat', 'greatBell']
-
-/** 닿은 틱. 막히면 null이다 */
-function follow(goal: GoalId, [, x, z]: Spot): number | null {
+type State = 'shut' | 'open' | 'held' | 'cleared'
+/** `shut`은 식은 쇠문을 열기 전, `held`는 보스를 꺾고 쐐기를 든 때다 */
+function simOf(stage: StageId, state: State): Sim {
   const save = createNewSave(7)
-  save.world.coldGateOpen = goal !== 'coldGate'
-  if (YARD_GOALS.includes(goal)) {
-    save.bells = { rung: ['poi.gateBell'], lastTouched: 'poi.gateBell' }
-    save.foremen = { beaten: JOURNEY.map(({ boss }) => boss).sort(), wedgesDriven: 3 }
+  const before = STAGE_IDS.slice(0, STAGE_IDS.indexOf(stage))
+  save.world.coldGateOpen = state !== 'shut'
+  const isPast = (id: StageId) => before.includes(id) || (id === stage && state === 'cleared')
+  const beaten = STORY_BOSSES.filter((each) => isPast(each.stage) || each.stage === stage)
+  const isHeld = state === 'held'
+  const down = beaten.filter((each) => isPast(each.stage) || isHeld)
+  const driven = down.length - (isHeld ? 1 : 0)
+  save.foremen = {
+    beaten: down.map(({ boss }) => boss).sort(),
+    wedgesDriven: driven as typeof save.foremen.wedgesDriven,
   }
-  const sim = createSim({ runSeed: 7, world, save })
+  if (isHeld && down.length > 1) save.wedgeFrom = down[down.length - 1].boss
+  const yards = down.map(({ yard }) => yard).sort()
+  Object.assign(save.world, { found: yards, done: yards })
+  if (isPast('stage.sunkenStreet')) save.ringerDown = true
+  const cleared = STAGE_IDS.filter(isPast)
+  save.stage = { now: stage, cleared, away: {} }
+  return createSim({ runSeed: 7, world: worldOf(stage), save: reload(save) })
+}
+
+/** 물건을 쓰고 한 걸음 비켜선 자리. 물건은 몸을 막으므로 둘레의 빈 데 가운데 다음 할 일에 가까운 쪽을 고른다 */
+function beside(stage: StageId, from: Readonly<Vec2>, to: Readonly<Vec2>): Vec2 {
+  const { walk } = worldOf(stage)
+  const { layout, ways = [] } = STAGE_MAPS[stage]
+  const route = createRoute(layout.roads, ways, to, 1)
+  for (const away of [1.8, 2.6, 3.4]) {
+    const free = Array.from({ length: 8 }, (_, turn) => (turn * Math.PI) / 4)
+      .map((angle) => ({
+        x: from.x + away * Math.cos(angle),
+        z: from.z + away * Math.sin(angle),
+      }))
+      .filter((at) => walk.clearanceAt(at.x, at.z) >= 1)
+      .sort((a, b) => route(a).left - route(b).left)
+    if (free.length > 0) return free[0]
+  }
+  throw new Error(`${stage}의 (${from.x}, ${from.z}) 곁에 설 데가 없다`)
+}
+
+/** 이만큼 걸어도 가장 가까웠던 데보다 가까워지지 않으면 막힌 것이다(틱) */
+const STUCK = 600
+
+/** 막힌 자리. 닿았으면 null이다 */
+function follow(sim: Sim, { x, z }: Readonly<Vec2>, at: Readonly<Vec2>): Vec2 | null {
+  const { player } = sim.view
   sim.step([{ type: 'debug', op: 'teleport', x, z }])
-  for (let tick = 0; tick < 14_400; tick++) {
-    const way = goalWay(goal, sim.view)
-    if (way === '') return tick
+  let least = Number.POSITIVE_INFINITY
+  let since = 0
+  for (let tick = 0; since < STUCK; tick++) {
+    const way = wayTo(at, player)
+    if (way === '') return null
+    const [turned, left] = way.split(':').map(Number)
+    since = left < least ? 0 : since + 1
+    least = Math.min(least, left)
     // 화면의 오른쪽(0°)이 D(3)이고 시계 방향으로 돈다
     // 화살표는 화면의 각도다. 눈금을 끊은 비로 되돌려 가장 가까운 걸음을 고른다
-    const angle = (Number.parseInt(way, 10) * Math.PI) / 180
+    const angle = (turned * Math.PI) / 180
     const seen = Math.sin((CAMERA_PITCH * Math.PI) / 180) / WAY_FLAT
     const turn = Math.round(Math.atan2(Math.sin(angle) / seen, Math.cos(angle)) / (Math.PI / 4))
     const dir = (((turn + 2 + 8) % 8) + 1) as MoveDir
-    sim.step([
-      { type: 'debug', op: 'kill' },
-      { type: 'move', dir },
-    ])
+    // 싸움은 보지 않는다. 깨어난 것을 바로 없애고 걷기만 한다
+    sim.step([KILL, ...(tick % 30 === 0 ? [HEAL] : []), { type: 'move', dir }])
     sim.drainEvents()
   }
-  return null
+  return { x: player.x, z: player.z }
 }
 
-test.each<[GoalId, readonly Spot[]]>([
-  ['coldGate', SOUTH],
-  ['sluiceBell', [...SOUTH, ...NORTH]],
-  ['oilVat', [...SOUTH, ...NORTH]],
-  ['millCamp', [...SOUTH, ...NORTH]],
-  ['pondAltar', [...SOUTH, ...NORTH]],
-  ['rack', [...SOUTH, ...NORTH]],
-  ['gateBell', [...SOUTH, ...NORTH]],
-  ['stokeBell', [...SOUTH, ...NORTH, ...FOREST]],
-  ['kilnCamp', FOREST],
-  ['eavesVat', FOREST],
-  ['charAltar', FOREST],
-  ['logCamp', FOREST],
-  ['ashBell', FOREST],
-  ['charMotherYard', FOREST],
-  ['stackBell', SLAG],
-  ['ladleCamp', SLAG],
-  ['mireBell', SLAG],
-  ['slagAltar', SLAG],
-  ['rainVat', SLAG],
-  ['pipeCamp', SLAG],
-  ['keeperYard', SLAG],
-  ['stepBell', RIDGE],
-  ['buttressCamp', RIDGE],
-  ['leewardBell', RIDGE],
-  ['ridgeAltar', RIDGE],
-  ['ribCamp', RIDGE],
-  ['cinderVat', RIDGE],
-  ['bellowsYard', RIDGE],
-  ['seatWedge', [...FOREST, ...SLAG, ...RIDGE]],
-  ['driveWedge', FOREST],
-  ...YARD_GOALS.map((goal): [GoalId, readonly Spot[]] => [goal, COURTYARD]),
-])('%s: 어디서든 화살표를 따라 닿는다', (goal, spots) => {
-  const blocked = spots.filter((spot) => follow(goal, spot) === null).map(([name]) => name)
+/** 이야기의 차례대로 걷는 구간과, 쓰러졌거나 옮겨 와 종 앞에서 다시 나서는 구간 */
+function legsOf(stage: StageId, { steps, socket, exit }: Journey): [State, Leg[]][] {
+  const { layout } = STAGE_MAPS[stage]
+  const start = spot('시작', layout.start)
+  const goals = steps.map(({ goal, at }) => spot(goal, at))
+  const bells = (layout.usables ?? []).flatMap((each) =>
+    each.kind === 'bell' ? [spot(each.poi, each)] : [],
+  )
+  const village = bells.filter(({ name }) => name === STAGES[stage].village)
+  const end = goals[goals.length - 1]
+  const isShut = steps[0].use === 'coldGate'
+  const open: Leg[] = []
+  goals.forEach((to, i) => {
+    if (i > 0) open.push([goals[i - 1], to])
+    if (steps[i].use === 'coldGate') return
+    // 걸음의 하나인 종에서는 바로 앞에서 이미 나섰다
+    const isNext = steps[i - 1]?.poi === STAGES[stage].village
+    for (const from of village) {
+      if (from.name !== steps[i].poi && !isNext) open.push([from, to])
+    }
+  })
+  if (!isShut) open.push([start, goals[0]])
+  // 샛길의 종까지 모든 종에서 끝 보스까지
+  for (const from of bells) if (!village.includes(from)) open.push([from, end])
+  const seat = socket && spot('seatWedge', socket)
+  const out = exit && spot('stageExit', exit)
+  const legs: [State, Leg[]][] = [
+    ['shut', isShut ? [[start, goals[0]]] : []],
+    ['open', open],
+    ['held', seat ? [end, ...village].map((from): Leg => [from, seat]) : []],
+    ['cleared', out ? [seat ?? end, ...bells].map((from): Leg => [from, out]) : []],
+  ]
+  return legs.filter(([, each]) => each.length > 0)
+}
+
+test.each(STAGE_IDS)('%s: 화살표만 따라 다음 할 일에 닿는다', { timeout: 60_000 }, (stage) => {
+  enterStage(stage)
+  const journey = journeyOf(STAGE_MAPS[stage])
+  const blocked: string[] = []
+  for (const [state, legs] of legsOf(stage, journey)) {
+    const sim = simOf(stage, state)
+    const { run } = sim.view
+    if (!run) throw new Error('회차가 없다')
+    // 화면이 가리키는 것이 그 구간의 목적지다
+    if (state !== 'open') expect(goalOf(run)?.goal).toBe(legs[0][1].name)
+    for (const [from, to] of legs) {
+      const at = follow(sim, beside(stage, from, to), to)
+      if (at)
+        blocked.push(`${state} ${from.name} → ${to.name}: (${at.x.toFixed(1)}, ${at.z.toFixed(1)})`)
+    }
+  }
   expect(blocked).toEqual([])
 })

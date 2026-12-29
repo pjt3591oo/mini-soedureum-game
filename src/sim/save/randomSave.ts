@@ -16,7 +16,6 @@ import {
 import { SET_IDS, SET_PIECES, SETS } from '../../data/sets.ts'
 import { SHOP_MATERIALS, TRADE } from '../../data/trade.ts'
 import { UNIQUE_IDS, UNIQUES } from '../../data/uniques.ts'
-import { NPCS } from '../../data/village.ts'
 import { DELVE_GATE_IDS } from '../../shared/delve.ts'
 import { ECHO_TIERS } from '../../shared/echo.ts'
 import { GOAL_COUNT_IDS, GOAL_IDS, type GoalsSave } from '../../shared/goals.ts'
@@ -45,7 +44,13 @@ import {
 import { hash } from '../../shared/hash.ts'
 import type { BossId, ForemanId, PoiId, RattleId, SkillId, SlotId } from '../../shared/ids.ts'
 import { isJobSkill, JOB_IDS, JOB_SKILLS } from '../../shared/jobs.ts'
-import { BOUNTY_IDS, type QuestCell, type QuestSave, type QuestSpec } from '../../shared/quests.ts'
+import {
+  BOUNTY_IDS,
+  FAVOR_NPCS,
+  type QuestCell,
+  type QuestSave,
+  type QuestSpec,
+} from '../../shared/quests.ts'
 import { createRng, nextFloat, nextInt, nextUint32, type RngState } from '../../shared/rng.ts'
 import type { TradeSave } from '../../shared/trade.ts'
 import { isFreshGrowth, noAttributes } from '../growth/state.ts'
@@ -405,7 +410,7 @@ function randomQuests(rng: RngState): QuestSave | null {
     return { ...spec, have: nextInt(rng, spec.need + 1), taken: true }
   })
   const favors: QuestSave['favors'] = {}
-  for (const { id } of NPCS) {
+  for (const id of FAVOR_NPCS) {
     const done = nextInt(rng, FAVOR_STEPS + 1)
     const isActive = done < FAVOR_STEPS && nextInt(rng, 2) === 0
     if (done > 0 || isActive) favors[id] = { done, ...(isActive && { have: 0 }) }

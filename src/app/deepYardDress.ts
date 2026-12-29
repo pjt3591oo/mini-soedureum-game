@@ -1,4 +1,4 @@
-// 되울림 2단계부터 새 보스가 서는 들판의 터 둘을 그 보스의 자리로 꾸민다(04의 9.5절): 땅의 자국과 부서진 조각.
+// 굴림바퀴와 모루등이 서는 터를 그 보스의 자리로 꾸민다(04의 9.5절): 땅의 자국과 부서진 조각.
 // 여기서 더하는 것은 모두 그림이다. 막는 자리와 규칙은 바꾸지 않고, 보스가 없는 때에도 보인다.
 import type { Structure } from '../data/world/structures.ts'
 import type { WorldLayout } from '../data/world/worldDef.ts'
@@ -82,20 +82,23 @@ const DRESS: Partial<Record<string, Dress>> = {
 
 const dressOf = (boss: string | undefined) => (boss === undefined ? undefined : DRESS[boss])
 
+/** 이야기의 터와 되울림에서만 서는 터 */
+const yardsOf = ({ pois, deepYards = [] }: WorldLayout) => [...pois, ...deepYards]
+
 /** 땅의 셰이더에 넘길 자국 */
-export const yardMarks = ({ deepYards = [] }: WorldLayout): DeepYardMark[] =>
-  deepYards.flatMap(({ at, boss }) => {
+export const yardMarks = (layout: WorldLayout): DeepYardMark[] =>
+  yardsOf(layout).flatMap(({ at, boss }) => {
     const dress = dressOf(boss)
     return dress ? [{ x: at.x, z: at.z, mark: dress.mark, radius: REACH }] : []
   })
 
 /** 터에 흩어진 조각. 배치의 종류가 아니라 render만 아는 모델이라 이름만 구조물에 맞춰 넘긴다 */
 export function yardShards(
-  { deepYards = [] }: WorldLayout,
+  layout: WorldLayout,
   heightAt: (x: number, z: number) => number,
   placed: readonly Pick<Structure, 'x' | 'z'>[],
 ): PlacedStructure[] {
-  return deepYards.flatMap(({ at, boss }) => {
+  return yardsOf(layout).flatMap(({ at, boss }) => {
     const dress = dressOf(boss)
     if (!dress) return []
     return dress.spots.flatMap(([dx, dz, facing, state, isLarge]) => {

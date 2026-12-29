@@ -6,7 +6,7 @@ import type { EnemyDef } from './enemies.ts'
 export const MILL_WHEEL_BODY = {
   radius: 1.5,
   speed: 2,
-  healthMul: 64,
+  healthMul: 56,
   turnDegPerSec: 130,
   attacks: [],
   frontShield: false,
@@ -31,7 +31,7 @@ export const WHEEL_ATTACKS = {
     recoverTicks: 240,
     restTicks: 60,
     ground: true,
-    damageMul: 1.6,
+    damageMul: 1.35,
     knockback: 2.5,
   },
   /** 제자리에서 돌아 둘레를 간다 */
@@ -43,7 +43,7 @@ export const WHEEL_ATTACKS = {
     recoverTicks: 46,
     restTicks: 70,
     ground: true,
-    damageMul: 1.5,
+    damageMul: 1.25,
     knockback: 1.5,
   },
 } as const satisfies Record<WheelAttackId, BossAttackDef>

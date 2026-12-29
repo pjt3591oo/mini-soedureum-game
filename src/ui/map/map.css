@@ -387,24 +387,30 @@
   opacity: 0.94;
 }
 
-/* 지역의 이름. 판 없이 지도 아래에 글로만 선다 */
+/* 스테이지의 이름. 판 없이 지도 위에 글로만 선다 */
 .mini-map figcaption {
   position: relative;
   box-sizing: border-box;
   width: fit-content;
   min-width: 84px;
-  min-height: 27px;
-  margin: 3px auto 0;
+  min-height: 23px;
+  margin: 0 auto 5px;
   padding: 0 22px;
   background: linear-gradient(90deg, transparent, rgb(0 0 0 / 62%) 25% 75%, transparent);
   color: var(--ink-bright);
   font-family: "Song Myung", serif;
   font-size: 17px;
-  line-height: 25px;
+  line-height: 23px;
   text-align: center;
   text-shadow:
     0 0 3px #000,
     0 1px 3px #000;
+}
+
+.mini-map figcaption small {
+  margin-right: 8px;
+  color: var(--bronze-lit);
+  font-size: 15px;
 }
 
 /* 저장 표시는 작은 지도의 아래로 비켜선다. 크기는 miniMap.tsx의 `--side`와 같다 */
@@ -414,11 +420,11 @@
 }
 
 #ui:has(.mini-map) .save-mark {
-  top: calc(min(168px, 36cqh) + 30px);
+  top: calc(min(168px, 36cqh) + 34px);
 }
 
 #ui:has(.mini-map.large) .save-mark {
-  top: calc(min(240px, 36cqh) + 30px);
+  top: calc(min(240px, 36cqh) + 34px);
 }
 
 /* 마을 사람 */

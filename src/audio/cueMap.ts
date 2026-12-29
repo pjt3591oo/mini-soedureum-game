@@ -384,14 +384,18 @@ export function createCueMap(rng: RngState, lamps: readonly Readonly<Vec2>[] = [
       const answerBells = (event: SimEvent) => {
         const answers = chordTimes(view.run?.bells ?? [])
         const { together } = ENDING_CHORD
-        // 아홉이 겹쳐도 한 종보다 조금 큰 데서 그친다
-        const share = 1.2 / Math.sqrt(Math.max(answers.length, 1))
+        // 같은 음은 한 번만 운다. 여러 음이 겹쳐도 한 종보다 조금 큰 데서 그친다
+        const chord = new Set(answers.map(({ bell }) => bell))
+        const share = 1.2 / Math.sqrt(Math.max(chord.size, 1))
         const alone = { least: 1 }
         const cry: CueVariant = { cue: 'cue.greatBellCry', wedges: 'ending' }
         play(event, cry, { ...alone, delay: together, gain: 0.8, key: 'chord' })
-        for (const { bell, at } of answers) {
+        for (const { poi, bell, at } of answers) {
           const ring: CueVariant = { cue: 'cue.sideBellRing', bell }
-          play(event, ring, { ...alone, delay: at, gain: 0.7, key: `answer/${bell}` })
+          play(event, ring, { ...alone, delay: at, gain: 0.7, key: `answer/${poi}` })
+        }
+        for (const bell of chord) {
+          const ring: CueVariant = { cue: 'cue.sideBellRing', bell }
           play(event, ring, { ...alone, delay: together, gain: share, key: `chord/${bell}` })
         }
       }

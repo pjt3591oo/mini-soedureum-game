@@ -121,7 +121,7 @@ export function createStreamedGround(
   const index = new BufferAttribute(buildTerrainIndex(), 1)
   const water = createWaterMaterial(shared)
   const slots = Array.from({ length: SLOTS }, () =>
-    createSlot(scene, shared, index, water, terrain.deepYards),
+    createSlot(scene, shared, index, water, terrain),
   )
   let revision = 0
   let uploadMaxMs = 0
@@ -278,7 +278,7 @@ function createSlot(
   shared: SharedUniforms,
   index: BufferAttribute,
   water: ShaderMaterial,
-  yards: TerrainMap['deepYards'],
+  { deepYards, sunken }: TerrainMap,
 ): Slot {
   const texture = new DataTexture(
     new Uint8Array(LIGHTMAP_SIZE * LIGHTMAP_SIZE * 4),
@@ -299,7 +299,10 @@ function createSlot(
   geometry.setAttribute('aLand', new BufferAttribute(new Uint8Array(points * 4), 4, true))
   geometry.setIndex(index)
   geometry.boundingSphere = new Sphere(new Vector3(), 0)
-  const mesh = new Mesh(geometry, createTerrainMaterial(shared, texture, 0, 0, true, yards))
+  const mesh = new Mesh(
+    geometry,
+    createTerrainMaterial(shared, texture, 0, 0, true, deepYards, sunken),
+  )
   mesh.renderOrder = 1
   mesh.userData.look = 'ground'
 

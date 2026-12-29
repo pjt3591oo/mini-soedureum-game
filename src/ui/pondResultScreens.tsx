@@ -1,9 +1,17 @@
-// 결과 화면 둘(01의 17.1절 9번). 쓰러지면 마지막 곁종이나 터의 어귀에서 일어나고, 쐐기 셋을 다 박으면 마무리다.
+// 결과 화면 둘(01의 17.1절 9번). 쓰러지면 마지막 곁종이나 터의 어귀에서 일어나고, 스테이지를 깨면 마무리다.
 import type { BossId, HeadId, PoiId } from '../shared/ids.ts'
 import { headGlyph } from './jobs.tsx'
+import { sayMap } from './map/mapStrings.ko.ts'
+import { StageGlyph } from './map/stageGlyphs.tsx'
 import { Menu } from './menu.tsx'
-import { WedgeGlyph } from './pondIcons.tsx'
-import { gainedLines, type PondSummary, reviveLine, scarLine, summaryLines } from './pondResult.ts'
+import {
+  gainedLines,
+  type PondSummary,
+  reviveLine,
+  scarLine,
+  summaryLines,
+  withParticle,
+} from './pondResult.ts'
 import './pondScreens.css'
 import { say } from './pondStrings.ko.ts'
 
@@ -53,21 +61,24 @@ export function FallenScreen({
   )
 }
 
-export interface PondClearProps {
+export interface StageClearProps {
   summary: PondSummary
+  /** 다음 스테이지로 간다. 갈 수 없으면 단추가 없다 */
+  onNext(): void
   onStay(): void
   onTitle(): void
 }
 
-export function PondClearScreen({ summary, onStay, onTitle }: PondClearProps) {
+export function StageClearScreen({ summary, onNext, onStay, onTitle }: StageClearProps) {
+  const { stage, next, lock } = summary
   return (
     <main class="screen result cleared">
       <div class="emblem">
-        <WedgeGlyph />
+        <StageGlyph id={stage} />
       </div>
-      <h2>{say('clear.title')}</h2>
-      <p>{say('clear.help')}</p>
-      <div class="sheet summary">
+      <h2>{say('stageClear.title', withParticle(say(stage), 'object'))}</h2>
+      {next && <p>{say('stageClear.next', withParticle(say(next), 'toward'))}</p>}
+      <div class="summary">
         <dl class="totals">
           {summaryLines(summary).map(({ key, text }) => (
             <div key={key}>
@@ -76,12 +87,6 @@ export function PondClearScreen({ summary, onStay, onTitle }: PondClearProps) {
             </div>
           ))}
         </dl>
-        <h3>{say(summary.ordered ? 'clear.order' : 'clear.beaten')}</h3>
-        <ol class={summary.ordered ? 'order' : 'order unordered'}>
-          {summary.bosses.map((boss) => (
-            <li key={boss}>{say(boss)}</li>
-          ))}
-        </ol>
         <h3>{say('clear.gained')}</h3>
         <ul>
           {gainedLines(summary).map((line) => (
@@ -89,10 +94,16 @@ export function PondClearScreen({ summary, onStay, onTitle }: PondClearProps) {
           ))}
         </ul>
       </div>
+      {next && lock && (
+        <p class="dim">
+          {sayMap(`map.lock.${lock}`)}. {say('stageClear.later')}
+        </p>
+      )}
       <Menu
         guarded
         items={[
-          { label: say('clear.stay'), onSelect: onStay },
+          ...(next && !lock ? [{ label: say('stageClear.go'), onSelect: onNext }] : []),
+          { label: say('stageClear.stay'), onSelect: onStay },
           { label: say('ui.toTitle'), onSelect: onTitle },
         ]}
       />

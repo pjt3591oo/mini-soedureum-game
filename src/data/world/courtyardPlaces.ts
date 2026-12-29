@@ -2,7 +2,6 @@
 // 가로등도 곁종도 없다. 2 m가 넘는 것은 싸움터의 북쪽과 동쪽에만, 터의 안에는 종판만 둔다.
 import { toRadians } from '../../shared/math.ts'
 import type { Vec2 } from '../../shared/types.ts'
-import { streetMouth } from '../street.ts'
 import { BELL_PLATES, GREAT_BELL } from './courtyardTerrain.ts'
 import {
   at,
@@ -48,8 +47,6 @@ const RUINS: Readonly<Record<string, readonly Structure[]>> = {
     stump(462, 566, 0.9),
     ashAt(at(460, 541), 1.7, 0.6),
     ashAt(at(443, 562), 1.4, 1.8),
-    // 안쪽 둘레길 남쪽의 가라앉은 거리 입구(02의 19.2절)
-    streetMouth(),
 
     // ── 문에서 야영지까지 ──
     frame(489, 590, 60),

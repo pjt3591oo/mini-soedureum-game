@@ -19,6 +19,7 @@ import type {
   SkillId,
 } from '../../shared/ids.ts'
 import { DEFAULT_JOB, type JobId } from '../../shared/jobs.ts'
+import type { StageId, StageSave } from '../../shared/stages.ts'
 import type { DeepReadonly, EntityRef, Item, Vec2 } from '../../shared/types.ts'
 import type { DelveLog, DelveState } from '../delve/state.ts'
 import { withMastery } from '../echo/mastery.ts'
@@ -50,7 +51,9 @@ import { Pool } from '../pools.ts'
 import { createQuests, fitFlask, packQuests, type QuestState } from '../quests/state.ts'
 import { SKILL_SLOTS } from '../save/catalog.ts'
 import { jobPart, packRng, SAVE_VERSION, type SaveData } from '../save/schema.ts'
-import { decodeTrail, encodeTrail, TRAIL_BYTES } from '../save/trail.ts'
+import { isOldMap, stageSaveOf } from '../save/stageCodec.ts'
+import { decodeTrail, EMPTY_TRAIL, encodeTrail, TRAIL_BYTES } from '../save/trail.ts'
+import { moveSave } from '../stage/stage.ts'
 import type { SimState } from '../state.ts'
 import { packStreet, type StreetState } from '../street/state.ts'
 import type { DropData } from '../view.ts'
@@ -115,7 +118,7 @@ export interface WedgeState {
 export interface UsableRef {
   kind:
     | ('bell' | 'bellService' | 'vat' | 'chest' | 'altar' | 'rack' | 'wedge' | 'plate' | 'npc')
-    | ('delve' | 'delveChest' | 'delveExit' | 'board' | 'street' | 'streetExit')
+    | ('delve' | 'delveChest' | 'delveExit' | 'board' | 'street' | 'streetExit' | 'stageExit')
   poi: PoiId
   /** `npc`에만 있다 */
   npc?: NpcId
@@ -174,6 +177,10 @@ export interface RunState {
   goals?: GoalsSave
   /** 옛 종지기를 꺾었다. 되울림의 것은 `echo.beaten`이다 */
   ringerDown?: true
+  /** 지금 선 스테이지와 깬 것, 떠나 있는 스테이지의 자취 */
+  stage: StageSave
+  /** 다른 스테이지로 떠나는 중이다. 저장은 이미 그곳의 것이다 */
+  leaving?: { to: StageId; bell: PoiId | null }
   /** 가라앉은 거리. 들어간 적이 없으면 칸도 없다. 무리의 상태는 저장하지 않는다 */
   street?: StreetState
   // ── 저장하지 않는다 ──
@@ -217,7 +224,7 @@ const copyEcho = (echo: DeepReadonly<EchoSave>): EchoSave => ({
 export function createRunState(layout: WorldLayout, save: DeepReadonly<SaveData>): RunState {
   const { rung, lastTouched } = save.bells
   const { found, done, chests, spentSpawns } = save.world
-  const trail = decodeTrail(save.trail)
+  const trail = decodeTrail(isOldMap(save) ? EMPTY_TRAIL : save.trail)
   if (!trail) throw new Error('자취를 읽을 수 없다')
   const vats = (layout.usables ?? []).filter(({ kind }) => kind === 'vat').map(({ poi }) => poi)
   const hot = layout.gates.filter(({ opens }) => opens.need === 'heatable').map(({ id }) => id)
@@ -252,6 +259,7 @@ export function createRunState(layout: WorldLayout, save: DeepReadonly<SaveData>
     ...(save.delve && { delveLog: { ...save.delve } }),
     ...(save.gifts && { gifts: save.gifts }),
     ...(save.ringerDown && { ringerDown: true as const }),
+    stage: stageSaveOf(save),
     ...(save.quests && { quests: createQuests(save.quests) }),
     ...(save.goals && { goals: copyGoals(save.goals) }),
     wedge: { seated: false, heat: 0, left: 0 },
@@ -271,20 +279,20 @@ export function createRunState(layout: WorldLayout, save: DeepReadonly<SaveData>
 }
 
 /** 저장의 진행을 땅이 읽는 모양으로 */
-export const landProgressOf = ({
-  foremen,
-  world,
-  bells,
-  echo,
-}: DeepReadonly<SaveData>): LandProgress => ({
-  slain: foremen.beaten,
-  holding: foremen.beaten.length > foremen.wedgesDriven,
-  coldGateOpen: world.coldGateOpen,
-  rung: bells.rung,
-  deadElites: world.deadElites,
-  spentSpawns: world.spentSpawns,
-  ...(echo && { tier: echo.tier }),
-})
+export function landProgressOf(save: DeepReadonly<SaveData>): LandProgress {
+  const { foremen, world, bells, echo } = save
+  const { now, cleared } = stageSaveOf(save)
+  return {
+    slain: foremen.beaten,
+    holding: foremen.beaten.length > foremen.wedgesDriven,
+    coldGateOpen: world.coldGateOpen,
+    rung: bells.rung,
+    deadElites: isOldMap(save) ? [] : world.deadElites,
+    spentSpawns: world.spentSpawns,
+    ...(echo && { tier: echo.tier }),
+    ...(cleared.includes(now) && { cleared: true as const }),
+  }
+}
 
 /** 되살아나고 불러오는 자리(01의 8.5절). 곁종 앞이거나, 울린 것이 없으면 시작 지점이다 */
 export function returnSpot(layout: WorldLayout, lastTouched: PoiId | null): Vec2 {
@@ -357,6 +365,12 @@ function withGround(run: DeepReadonly<RunState>): { bag: Bag; saved: number } {
 
 /** 지금을 저장으로 옮긴다. 상태를 바꾸지 않는다 */
 export function exportRun(state: DeepReadonly<SimState>): SaveData {
+  const save = exportHere(state)
+  const leaving = state.run?.leaving
+  return leaving ? moveSave(save, leaving.to, leaving.bell) : save
+}
+
+function exportHere(state: DeepReadonly<SimState>): SaveData {
   const { run, land, player, playTicks, rng } = state
   if (!run || !land) throw new Error('전투 방에는 저장할 회차가 없다')
   const { equipped } = run
@@ -383,7 +397,10 @@ export function exportRun(state: DeepReadonly<SimState>): SaveData {
     foremen: { beaten: [...land.beaten], wedgesDriven: run.wedgesDriven },
     world: {
       ...{ found: [...run.found], done: [...run.done], chests: [...run.chests] },
-      coldGateOpen: Object.keys(run.gateHeat).some((id) => land.gates[id]),
+      // 달구는 문은 첫 스테이지에만 있다. 다른 데 섰으면 이미 지나왔다
+      coldGateOpen:
+        Object.keys(run.gateHeat).length === 0 ||
+        Object.keys(run.gateHeat).some((id) => land.gates[id]),
       deadElites: [...land.deadElites],
       spentSpawns: [...run.spentSpawns],
     },
@@ -414,11 +431,23 @@ export function exportRun(state: DeepReadonly<SimState>): SaveData {
     }),
     ...(run.gifts && { gifts: run.gifts }),
     ...(run.ringerDown && { ringerDown: true as const }),
+    stage: packStage(run.stage),
     ...(run.street && { street: packStreet(run.street) }),
     ...(quests && { quests }),
     ...(goals && { goals }),
   }
 }
+
+const packStage = ({ now, cleared, away }: DeepReadonly<StageSave>): StageSave => ({
+  now,
+  cleared: [...cleared],
+  away: Object.fromEntries(
+    Object.entries(away).map(([id, { trail, deadElites }]) => [
+      id,
+      { trail, deadElites: [...deadElites] },
+    ]),
+  ),
+})
 
 const TRAIL_CELL = 8
 const TRAIL_ROW = 128

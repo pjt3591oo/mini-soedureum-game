@@ -2,18 +2,19 @@
 // 이야기만 하는 사람은 작은 판 하나, 상점은 초상 · 진열 · 상세의 세 판이다.
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { NPCS } from '../data/village.ts'
+import { serviceOf } from '../data/village.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { GearSlotId, GoodId, UsableGoodId } from '../shared/growthIds.ts'
 import { MATERIALS_MAX } from '../shared/growthLimits.ts'
 import type { NpcId } from '../shared/ids.ts'
 import type { TradeView } from '../shared/trade.ts'
-import { Art } from './art.tsx'
+import { Art, artOf } from './art.tsx'
 import { itemName, lookOf } from './gear.ts'
 import { GOOD_GLYPHS } from './growthIcons.tsx'
 import { HoldButton } from './holdButton.tsx'
+import { MapGlyph } from './map/mapTab.tsx'
 import './npcScreen.css'
-import { TALKS, type TalkProgress, talkStage } from './npcStrings.ko.ts'
+import { type TalkProgress, talkOf } from './npcStrings.ko.ts'
 import { opened } from './openTabs.ts'
 import { GearGlyph, LockGlyph, ScrapGlyph } from './pondIcons.tsx'
 import './pondScreens.css'
@@ -63,7 +64,7 @@ const isMaterial = (good: GoodId) => good.startsWith('material.')
 
 export function NpcScreen(props: NpcScreenProps) {
   const { npc, trade, rejected, backCodes, onClose } = props
-  const service = NPCS.find(({ id }) => id === npc)?.service ?? 'talk'
+  const service = serviceOf(npc)
   const isShop = trade !== null && service !== 'talk' && service !== 'keeper'
   const [mode, turn] = useState<Mode>('buy')
   const root = useRef<HTMLDivElement>(null)
@@ -169,10 +170,10 @@ function Talk({
   onStash,
   onClose,
 }: NpcScreenProps & { mode: Mode | null; onMode(mode: Mode): void }) {
-  const lines = TALKS[npc][talkStage(progress)]
+  const lines = talkOf(npc, progress, run.stage)
   const [at, step] = useState(0)
   const favor = favorIn(run.quests, npc)
-  const helped = run.quests?.helps.includes(npc) ?? false
+  const helped = run.quests?.helps.some((id) => id === npc) ?? false
   /** 방금 알린 부탁. 고맙다는 말을 먼저 한다 */
   const [told, tell] = useState<FavorId | null>(null)
   /** 늘 하던 이야기로 넘어갔다 */
@@ -186,11 +187,12 @@ function Talk({
     send(command)
   }
   const forge = opened(run).forge
-  const service = NPCS.find(({ id }) => id === npc)?.service
+  const service = serviceOf(npc)
   return (
     <section class="pane talk">
       <figure class="portrait">
-        <Art id={npc} />
+        {/* 초상을 아직 칠하지 않은 사람은 지도의 표식으로 선다 */}
+        {artOf(npc) ? <Art id={npc} /> : <MapGlyph id={npc} filled />}
         <figcaption>
           <small>{say(`${npc}.trade`)}</small>
           <h2>{say(npc)}</h2>
@@ -377,7 +379,7 @@ const Detail = ({
 // ── 대장장이 ──
 
 function Smith(props: ShopProps) {
-  const { run, trade, send } = props
+  const { npc, run, trade, send } = props
   const [at, look] = useState(0)
   const now = trade.gear[at] ?? null
   const why = now && whyNot(run, now.price, true)
@@ -388,7 +390,7 @@ function Smith(props: ShopProps) {
   return (
     <>
       <section class="pane wares">
-        <h3>{say('shop.smith')}</h3>
+        <h3>{say('shop.smith', say(npc))}</h3>
         <div class="gear-wares">
           {trade.gear.map((ware, index) => (
             <Ware

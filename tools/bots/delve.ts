@@ -5,13 +5,14 @@
 import { readFileSync } from 'node:fs'
 import { TICKS_PER_SEC } from '../../src/shared/constants.ts'
 import { playReplay } from '../../src/sim/replay.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
-import { type DelveRunOptions, runDelve } from './delveRun.ts'
+import { type DelveRunOptions, delveStage, runDelve } from './delveRun.ts'
+import { openStage } from './storyRun.ts'
 
 const args = Object.fromEntries(process.argv.slice(2).map((each) => each.split('=')))
 const { depth = '0', seed = '1', count = '1', level, save: file, endless, ...names } = args
 const read = file && JSON.parse(readFileSync(file, 'utf8'))
-const world = createPondWorld()
+const { gate } = names as Partial<DelveRunOptions>
+const world = openStage(delveStage(gate))
 const clock = (ticks: number) => (ticks / TICKS_PER_SEC / 60).toFixed(1)
 let failed = false
 let won = 0

@@ -186,8 +186,8 @@ export function createFrame(parts: FrameParts): Frame {
   /** 칸마다 화면의 구운 빛 셋과 세대 */
   const baked = { player: new Float32Array(3), enemies: [] as Float32Array[], gens: [] as number[] }
   const sampled = new Float32Array(3)
-  /** 마을이 있는 월드에만 사람이 산다 */
-  const folk = world.structures.some(({ kind }) => kind === 'folkMat') ? createFolkBodies() : []
+  /** 스테이지의 땅에만 사람이 산다. 방과 룩 장면에는 없다 */
+  const folk = world.terrain ? createFolkBodies() : []
   /** 점등 틱이 바뀌었을 때만 텍스처를 고친다 */
   const lampTicks: (number | null | undefined)[] = world.districts.map(() => undefined)
   let lastSeconds: number | null = null

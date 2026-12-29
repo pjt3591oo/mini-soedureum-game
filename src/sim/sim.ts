@@ -199,6 +199,7 @@ function createView(state: SimState, world: SimWorld): SimView {
           chestsOf(land),
           anvilsOf(land?.layout).length,
           platesOf(land?.layout).length,
+          land?.layout.heatables.filter(({ kind }) => kind === 'wedge').length,
         ),
       }),
     },

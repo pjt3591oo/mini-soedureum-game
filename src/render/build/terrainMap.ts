@@ -63,6 +63,8 @@ export interface TerrainMap {
   readonly ridge?: FarLand
   /** 대주조당 안뜰의 판석과 쇳물 줄기. 없으면 그리지 않는다 */
   readonly foundry?: FoundryFloor
+  /** 가라앉은 거리의 윗동네면 참이다. 바닥을 `sunkenFloor.ts`가 정한다 */
+  readonly sunken?: boolean
   /** 새 보스가 서는 들판의 터. 땅에 눌린 자국이 진다 */
   readonly deepYards?: readonly DeepYardMark[]
 }

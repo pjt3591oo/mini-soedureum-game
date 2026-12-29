@@ -1,7 +1,11 @@
 // 화면이 주물 도면으로 물러나는 그림(04의 15.1절 6~9번). 엔딩과 쐐기 의식이 함께 쓴다.
 // 땅은 지도의 것을 그대로 읽는다. 물러나는 동안만 매 프레임 새로 그리고, 그 뒤에는 그려 둔 두 장을 고리로 가른다.
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { SIDE_BELLS } from '../../data/bellNotes.ts'
+import { STAGES } from '../../data/stages.ts'
+import { findPoi, STAGE_MAPS, stageHere } from '../../data/world/stages/index.ts'
+import { WORLD_DEF } from '../../data/world/worldDef.ts'
 import type { PoiId } from '../../shared/ids.ts'
+import { STAGE_IDS, type StageId } from '../../shared/stages.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { CAMERA } from '../bridge.ts'
 import { createLandPainter, type LandNow } from '../map/mapDraw.ts'
@@ -13,6 +17,10 @@ import {
   during,
   ENDING_TIMES,
   litBells,
+  onPlan,
+  PASSED,
+  PLAN_CORNERS,
+  PLAN_REACH,
   RITUAL_TIMES,
   smooth,
 } from './drawingTime.ts'
@@ -35,27 +43,8 @@ export interface Drawing {
   paint(seconds: number): void
 }
 
-const { size, roads, regions, pois } = VALLEY_LAYOUT
-const SIDE_BELLS = pois.filter(({ kind }) => kind === 'sideBell')
+const { size } = WORLD_DEF
 const MIDDLE = { x: size / 2, z: size / 2 }
-/** 모서리를 깎은 골짜기의 둘레 */
-const CUT = VALLEY_LAYOUT.cornerCut ?? 0
-const VALLEY: readonly Vec2[] = [
-  ...([
-    [CUT, 0],
-    [size - CUT, 0],
-    [size, CUT],
-    [size, size - CUT],
-  ] as const),
-  ...([
-    [size - CUT, size],
-    [CUT, size],
-    [0, size - CUT],
-    [0, CUT],
-  ] as const),
-].map(([x, z]) => ({ x, z }))
-/** 마름모로 놓인 골짜기의 너비와 높이(m). 네 모서리는 깎여 있다 */
-const WIDE = (size * 2 - CUT) * Math.SQRT1_2
 const DAWN = '232 183 154'
 const PLATE = '27 30 36'
 const WARM = '217 176 140'
@@ -69,7 +58,7 @@ const DAWN_SOFT = 0.4
 /** 결과 화면이 도면 곁에 놓일 수 없을 만큼 좁은 창의 가로세로비. ending.css의 것과 같다 */
 const NARROW = 1.15
 
-/** 골짜기의 지름과, 결과 화면이 놓일 때 도면이 왼쪽으로 비켜 줄 너비(px). 좁은 창에서는 비키지 않는다 */
+/** 땅의 지름과, 결과 화면이 놓일 때 도면이 왼쪽으로 비켜 줄 너비(px). 좁은 창에서는 비키지 않는다 */
 export function fitOf(width: number, height: number): { across: number; slide: number } {
   const full = Math.min(width, height) * 0.92
   if (width / height < NARROW) return { across: full, slide: 0 }
@@ -90,12 +79,44 @@ const viewWith = (
   return { center, scale, width, height }
 }
 
+/** 모서리를 깎은 땅의 둘레 */
+const outlineOf = (cut: number): Vec2[] =>
+  [
+    ...([
+      [cut, 0],
+      [size - cut, 0],
+      [size, cut],
+      [size, size - cut],
+    ] as const),
+    ...([
+      [size - cut, size],
+      [cut, size],
+      [0, size - cut],
+      [0, cut],
+    ] as const),
+  ].map(([x, z]) => ({ x, z }))
+
 export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Drawing {
+  const { roads, pois, cornerCut = 0 } = stageHere().layout
+  /** 마름모로 놓인 땅의 너비와 높이(m). 네 모서리는 깎여 있다 */
+  const wide = (size * 2 - cornerCut) * Math.SQRT1_2
   const { kind, origin, land, banksBefore, trail, rung } = plan
   const isEnding = kind === 'ending'
+  const here = stageHere().id
+  /** 엔딩의 도면에서 대주조당을 두르는 지나온 땅 */
+  const passed = isEnding ? STAGE_IDS.filter((id) => id !== here) : []
+  /** 엔딩에는 여섯 땅의 곁종이 모두 제 땅 위에 놓인다 */
+  const bells = isEnding
+    ? SIDE_BELLS.flatMap(({ poi: id }) => {
+        const found = findPoi(id)
+        if (!found) return []
+        const { stage, poi } = found
+        return { id, at: onPlan(stage, poi.at), small: stage !== here }
+      })
+    : pois.flatMap(({ id, kind, at }) => (kind === 'sideBell' ? { id, at, small: false } : []))
   const times = isEnding ? ENDING_TIMES : RITUAL_TIMES
   const lit = isEnding ? litBells(rung) : []
-  const reachAt = createRing(origin, times, lit)
+  const reachAt = createRing(origin, times, lit, isEnding ? PLAN_CORNERS : undefined)
   const known = createLandPainter()
   known.explore(trail)
   const whole = isEnding ? createLandPainter() : known
@@ -105,22 +126,20 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
     ...{ ...land, banksOpen: banksBefore },
     bells: isEnding ? [] : land.bells,
   }
-  const after: LandNow = isEnding
-    ? { ...land, bells: [], visited: regions.map(({ id }) => id) }
-    : land
+  const after: LandNow = isEnding ? { ...land, bells: [], visited: land.visited } : land
 
   const ink = canvas.getContext('2d')
   const sheets = [document.createElement('canvas'), document.createElement('canvas')]
   let [width, height, ratio, slide] = [0, 0, 1, 0]
   /** 다 물러난 뒤의 뷰. 비켜난 만큼 오른쪽이 넓다 */
   let last: MapView = { center: MIDDLE, scale: 2, width: 1, height: 1 }
-  /** 화면 좌표로 옮긴 길과 지역의 선. 새벽빛 위에 먹선으로 다시 긋는다 */
-  let lines = { roads: new Path2D(), borders: new Path2D(), valley: new Path2D() }
+  /** 화면 좌표로 옮긴 길과 땅의 둘레. 새벽빛 위에 먹선으로 다시 긋는다 */
+  let lines = { roads: new Path2D(), valley: new Path2D() }
   let isReady = false
 
   const linesOf = (view: MapView) => {
     const turn = new DOMMatrix(worldTransform(view))
-    const all = { roads: new Path2D(), borders: new Path2D(), valley: new Path2D() }
+    const all = { roads: new Path2D(), valley: new Path2D() }
     const add = (to: Path2D, points: readonly Readonly<Vec2>[], closed: boolean) => {
       const path = new Path2D()
       points.forEach(({ x, z }, i) => {
@@ -131,21 +150,58 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
       to.addPath(path, turn)
     }
     for (const { points, closed } of roads) add(all.roads, points, closed === true)
-    for (const { area } of regions) if ('polygon' in area) add(all.borders, area.polygon, true)
-    add(all.valley, VALLEY, true)
+    add(all.valley, outlineOf(cornerCut), true)
+    for (const id of passed) {
+      const { layout } = STAGE_MAPS[id]
+      const move = (points: readonly Readonly<Vec2>[]) => points.map((at) => onPlan(id, at))
+      for (const { points, closed } of layout.roads) add(all.roads, move(points), closed === true)
+      add(all.valley, move(outlineOf(layout.cornerCut ?? 0)), true)
+    }
     return all
+  }
+
+  /** 지나온 땅 하나를 작게 그려 도면에 붙인다. 둘레 밖은 붙이지 않는다 */
+  const stick = (ink: CanvasRenderingContext2D, id: StageId) => {
+    const { layout } = STAGE_MAPS[id]
+    const side = Math.ceil((size * Math.SQRT2 * PASSED) / last.scale)
+    const small = document.createElement('canvas')
+    small.width = Math.ceil(side * ratio)
+    small.height = small.width
+    const own = small.getContext('2d')
+    if (!own) return
+    const painter = createLandPainter(STAGE_MAPS[id])
+    painter.explore(EVERYWHERE)
+    const view = { center: MIDDLE, scale: last.scale / PASSED, width: side, height: side }
+    const opened = Object.fromEntries(layout.banks.map((bank) => [bank.id, true]))
+    const now = { bells: [], sootStage: 0, banksOpen: opened, visited: [STAGES[id].region] }
+    painter.paint(own, view, now, ratio)
+    const edge = new Path2D()
+    for (const at of outlineOf(layout.cornerCut ?? 0)) {
+      const { x, y } = toScreen(last, onPlan(id, at))
+      edge.lineTo(x, y)
+    }
+    edge.closePath()
+    const { x, y } = toScreen(last, onPlan(id, MIDDLE))
+    ink.save()
+    ink.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ink.clip(edge)
+    ink.drawImage(small, x - side / 2, y - side / 2, side, side)
+    ink.restore()
   }
 
   /** 다 물러난 도면 두 장. 고리가 지나기 전과 뒤다 */
   const prepare = () => {
-    const wide = Math.round((width + slide) * ratio)
+    const pixels = Math.round((width + slide) * ratio)
     for (const sheet of sheets) {
-      sheet.width = wide
+      sheet.width = pixels
       sheet.height = canvas.height
     }
     const inks = sheets.map((sheet) => sheet.getContext('2d'))
     if (inks[0]) known.paint(inks[0], last, before, ratio)
-    if (inks[1]) whole.paint(inks[1], last, after, ratio)
+    if (inks[1]) {
+      whole.paint(inks[1], last, after, ratio)
+      for (const id of passed) stick(inks[1], id)
+    }
     lines = linesOf(last)
     isReady = true
   }
@@ -163,15 +219,16 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
   }
 
   const drawBells = (ink: CanvasRenderingContext2D, seconds: number) => {
-    const mark = Math.max(height / 34, 17)
+    const large = isEnding ? Math.max(height / 46, 14) : Math.max(height / 34, 17)
     // 물러난 뒤에 서서히 놓이고, 의식에서는 돌아가기 전에 걷힌다
     const shown =
       smooth(during(seconds, times.out, times.out + 0.6)) *
       (isEnding ? 1 : 1 - during(seconds, RITUAL_TIMES.back - 0.4, RITUAL_TIMES.back))
-    for (const { id, at } of SIDE_BELLS) {
+    for (const { id, at, small } of bells) {
+      const mark = small ? large * 0.75 : large
       const { x, y } = toScreen(last, at)
       const bell = lit.find(({ poi }) => poi === id)
-      const passed = Math.hypot(at.x - origin.x, at.z - origin.z) < reachAt(seconds)
+      const isPassed = Math.hypot(at.x - origin.x, at.z - origin.z) < reachAt(seconds)
       const on = bell ? smooth((seconds - bell.seconds) / 0.9) : 0
       if (!isEnding) {
         if (land.bells.includes(id)) {
@@ -182,7 +239,7 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
         continue
       }
       // 울리지 않은 종은 점선으로 남는다. 고리가 지나야 보인다
-      if (!bell && !passed) continue
+      if (!bell && !isPassed) continue
       ink.save()
       if (bell) {
         ink.globalAlpha = shown * Math.max(on, 0.35)
@@ -210,7 +267,7 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
     const { x, y } = toScreen(last, origin)
     if (isEnding) {
       ink.globalAlpha = shown
-      drawPoi(ink, { kind: 'greatBell', done: true, rung: true, opened: false }, x, y, mark * 1.1)
+      drawPoi(ink, { kind: 'greatBell', done: true, rung: true, opened: false }, x, y, large * 1.3)
       ink.globalAlpha = 1
     }
   }
@@ -220,7 +277,7 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
       const on = smooth((seconds - own) / 1.2)
       if (on <= 0) continue
       const { x, y } = toScreen(last, at)
-      const radius = (height / 9) * (0.55 + 0.45 * on)
+      const radius = (height / 13) * (0.55 + 0.45 * on)
       const glow = ink.createRadialGradient(x, y, 0, x, y, radius)
       glow.addColorStop(0, `rgb(${WARM} / ${0.5 * on})`)
       glow.addColorStop(0.45, `rgb(${WARM} / ${0.2 * on})`)
@@ -275,10 +332,6 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
     ink.stroke(lines.roads)
     ink.lineWidth = Math.max(height / 900, 0.8)
     ink.stroke(lines.valley)
-    ink.save()
-    ink.clip(lines.valley)
-    ink.stroke(lines.borders)
-    ink.restore()
   }
 
   return {
@@ -290,7 +343,9 @@ export function createDrawing(canvas: HTMLCanvasElement, plan: DrawingPlan): Dra
       slide = isEnding ? fit.slide : 0
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
-      const scale = WIDE / (isEnding ? fit.across : Math.min(width, height) * 0.92)
+      const scale = isEnding
+        ? (PLAN_REACH * 2) / fit.across
+        : wide / (Math.min(width, height) * 0.92)
       const middle = { x: width / 2, y: height / 2 }
       last = viewWith(MIDDLE, middle, scale, width + slide, height)
       isReady = false

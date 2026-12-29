@@ -28,6 +28,9 @@ type Name =
   | 'needler'
   | 'lidbearer'
   | 'sparker'
+  | 'crucibleRat'
+  | 'sootSheet'
+  | 'sootSweep'
 /** `fill`은 졸개의 몫(비), `whole`은 졸개의 자리 하나를 받아 온전하게 서는 적이다 */
 interface Cast {
   fill: Readonly<Partial<Record<Name, number>>>
@@ -115,8 +118,18 @@ const CASTS = {
     fill: { castGuard: 9, moldMaw: 3, craneHook: 2, sparker: 2 },
     whole: ['enemy.moldMaw'],
   },
+  // ── 가라앉은 거리의 윗동네. 등불지기와 벽손은 한 무리에 하나나 둘이라 온전한 것으로만 세운다 ──
+  // 골목을 메우고 달려드는 도가니쥐
+  emberRats: { fill: { crucibleRat: 12, castGuard: 3 } },
+  // 등불지기를 두른 병사들
+  lampLine: { fill: { castGuard: 7, crucibleRat: 6, sootSheet: 2 }, whole: ['enemy.lampBearer'] },
+  // 지붕 밑의 그을음꾼과 낮게 깔린 그을음보
+  sootLanes: { fill: { sootSheet: 6, sootSweep: 4, crucibleRat: 5 } },
+  // 광장과 다리를 지키는 줄
+  streetRanks: { fill: { castGuard: 9, crucibleRat: 4, sootSheet: 2 }, whole: ['enemy.sledger'] },
 } as const satisfies Record<string, Cast>
 export type CastId = keyof typeof CASTS
+export const castNamed = (id: CastId): Cast => CASTS[id]
 export const castOf = (id: string): Cast | null => (id in CAST_OF ? CASTS[CAST_OF[id]] : null)
 
 /** 졸개 `count`체를 비대로 나눈다. 남는 자리는 나머지가 큰 것부터 받는다 */

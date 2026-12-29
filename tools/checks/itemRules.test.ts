@@ -1,10 +1,12 @@
 // 장비와 물건의 명령을 진짜 월드에서 본다(spec/growth.md의 2.5~3절과 9.1절): 값, 거절, 가득 찬 가방, 겹친 물건,
 // 저장 요청, 재생. 기대하는 수는 설계에서 손으로 옮겨 적었다. 자리를 옮기는 데만 디버그 명령을 쓴다.
-import { beforeAll, describe, expect, test } from 'vitest'
-import { VALLEY_LAYOUT } from '../../src/data/world/valleyLayout.ts'
+import { describe, expect, test } from 'vitest'
+import { STAGES, stageOfBoss } from '../../src/data/stages.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import type { GrowthSave } from '../../src/shared/growth.ts'
 import type { GearAffixId, GearSlotId, GoodId } from '../../src/shared/growthIds.ts'
 import type { PoiId } from '../../src/shared/ids.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
 import type { Command, DeepReadonly, Item, MenuCommand, SimEvent } from '../../src/shared/types.ts'
 import { noAttributes } from '../../src/sim/growth/state.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
@@ -13,13 +15,7 @@ import { FOREMAN_YARDS } from '../../src/sim/save/catalog.ts'
 import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
-import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
-
-let world: GeneratedWorld
-beforeAll(() => {
-  world = createPondWorld()
-})
+import { openStage } from '../bots/storyRun.ts'
 
 const SCALE = 'material.ironScale'
 const make = (
@@ -50,19 +46,24 @@ interface Setup {
   scrap?: number
   bag?: (Item | null)[]
   growth?: Partial<GrowthSave>
-  /** 쐐기문 종을 울렸는가 */
-  gate?: boolean
+  /** 못골을 깼는가 */
+  past?: boolean
+  /** 선 땅. 앞의 것은 모두 깼다 */
+  at?: StageId
 }
 /** 울린 곁종 곁에서 되살아난 회차. 레벨은 5다 */
-function ready({ level = 5, scrap = 0, bag = [], growth = {}, gate = true }: Setup): SaveData {
+function ready({ level = 5, scrap = 0, bag = [], growth = {}, past = true, at }: Setup): SaveData {
   const save = createNewSave(7)
-  const bell: PoiId = gate ? 'poi.gateBell' : 'poi.sluiceBell'
+  const now = at ?? 'stage.pond'
+  const bell = STAGES[now].village
   save.level = level
   save.scrap = scrap
   save.bells = { rung: [bell], lastTouched: bell }
   save.world.found = [bell]
   save.world.done = [bell]
   save.world.coldGateOpen = true
+  const before = STAGE_IDS.slice(0, STAGE_IDS.indexOf(now))
+  save.stage = { now, cleared: at ? before : past ? ['stage.pond'] : [], away: {} }
   save.tutorial.boilUnlocked = true
   bag.forEach((item, i) => {
     save.bag[i] = item
@@ -81,6 +82,7 @@ function ready({ level = 5, scrap = 0, bag = [], growth = {}, gate = true }: Set
 function stage(setup: Setup) {
   let state: DeepReadonly<SimState> | null = null
   const save = ready(setup)
+  const world = openStage(setup.at ?? 'stage.pond')
   const recorded = createRecordedSim({
     ...{ build: 'test', runSeed: 7, world, save },
     trace: (now) => {
@@ -253,8 +255,8 @@ describe('벼림', () => {
     expect(raise()).toEqual(['거절 cap'])
   })
 
-  test('쐐기문 종을 울리기 전과 곁종에서 먼 곳에서는 벼리지 못한다', () => {
-    const early = stage({ scrap: 999, bag: [copper], gate: false })
+  test('못골을 깨기 전과 곁종에서 먼 곳에서는 벼리지 못한다', () => {
+    const early = stage({ scrap: 999, bag: [copper], past: false })
     const raise: MenuCommand = { type: 'reforge', at: { bag: 0 }, affix: 0 }
     expect(early.menu(raise)).toEqual(['거절 unavailable'])
     const far = stage({ scrap: 999, bag: [copper] })
@@ -341,12 +343,13 @@ describe('물건', () => {
 })
 
 describe('상자', () => {
+  const POND = STAGE_MAPS['stage.pond'].layout
   const chestAt = (poi: PoiId) => {
-    const found = VALLEY_LAYOUT.usables?.find((each) => each.poi === poi && each.kind === 'chest')
+    const found = POND.usables?.find((each) => each.poi === poi && each.kind === 'chest')
     if (!found) throw new Error(`${poi}에 상자가 없다`)
     return found
   }
-  const chests = VALLEY_LAYOUT.usables?.filter(({ kind }) => kind === 'chest') ?? []
+  const chests = POND.usables?.filter(({ kind }) => kind === 'chest') ?? []
   const open = (it: Stage, poi: PoiId) => {
     const { x, z } = chestAt(poi)
     it.wait(3, { type: 'debug', op: 'teleport', x: x - 0.6, z: z + 1.4 })
@@ -355,12 +358,10 @@ describe('상자', () => {
     }
     return it.step({ type: 'use' })
   }
-  const inPond = (poi: PoiId) =>
-    VALLEY_LAYOUT.pois.find(({ id }) => id === poi)?.region === 'region.pondVillage'
 
   test('못골의 첫 상자는 흑철 장화를 덤으로, 못골 상자는 고약 둘을 준다', () => {
-    const [first] = chests.filter(({ poi }) => inPond(poi))
-    const it = stage({ bag: [], gate: false })
+    const [first] = chests
+    const it = stage({ bag: [], past: false })
     const events = open(it, first.poi)
     expect(events.map(({ type }) => type)).toContain('chestOpened')
     const items = it.run.bag.filter((item) => item !== null)
@@ -373,9 +374,9 @@ describe('상자', () => {
   })
 
   test('가방이 가득 차면 장비는 바닥에 남고, 넘친 물건은 쇳조각이 된다', () => {
-    const [first] = chests.filter(({ poi }) => inPond(poi))
+    const [first] = chests
     const goods = { 'good.salve': 4 }
-    const it = stage({ bag: full(belt), growth: { goods }, gate: false })
+    const it = stage({ bag: full(belt), growth: { goods }, past: false })
     const events = open(it, first.poi)
     expect(events.filter(({ type }) => type === 'lootDropped')).toHaveLength(5)
     expect([goodsOf(it)['good.salve'], it.run.scrap]).toEqual([5, 10])
@@ -391,14 +392,16 @@ describe('도편수의 보상', () => {
     'boss.greatBellows': 'unique.bellowsSoles',
   } as const
   const slay = (it: Stage, boss: keyof typeof YARDS) => {
-    const yard = VALLEY_LAYOUT.pois.find(({ id }) => id === FOREMAN_YARDS[boss])
+    const yard = STAGE_MAPS[stageOfBoss(boss)].layout.pois.find(
+      ({ id }) => id === FOREMAN_YARDS[boss],
+    )
     if (!yard) throw new Error('터가 없다')
     it.wait(4, { type: 'debug', op: 'teleport', x: yard.at.x - 6, z: yard.at.z + 10 })
     return it.step({ type: 'debug', op: 'kill' })
   }
 
   test.each(Object.entries(YARDS))('%s을 꺾으면 제 이름쇠와 심쇠를 준다', (boss, unique) => {
-    const it = stage({ level: 7 })
+    const it = stage({ level: 7, at: stageOfBoss(boss as keyof typeof YARDS) })
     const events = slay(it, boss as keyof typeof YARDS)
     expect(events.map(({ type }) => type)).toContain('bossSlain')
     const named = it.run.bag.filter((item) => item?.unique === unique)
@@ -409,7 +412,7 @@ describe('도편수의 보상', () => {
   })
 
   test('가방이 가득 차면 이름쇠는 보관함으로 가고, 나머지만 쇳조각이 된다', () => {
-    const it = stage({ level: 7, bag: full(belt) })
+    const it = stage({ at: 'stage.charWood', level: 7, bag: full(belt) })
     slay(it, 'boss.charMother')
     expect(it.run.growth.stash[0]?.unique).toBe('unique.motherVeil')
     expect(it.run.bag.every((item) => item?.slot === 'slot.belt')).toBe(true)
@@ -420,7 +423,12 @@ describe('도편수의 보상', () => {
     const bag = full(NAMED)
     bag[4] = { ...belt, locked: true }
     bag[7] = make('slot.belt', [['affix.cooldown', 3]])
-    const it = stage({ level: 7, bag, growth: { stash: new Array(48).fill(belt) } })
+    const it = stage({
+      at: 'stage.charWood',
+      level: 7,
+      bag,
+      growth: { stash: new Array(48).fill(belt) },
+    })
     const events = slay(it, 'boss.charMother')
     expect(it.run.bag[7]?.unique).toBe('unique.motherVeil')
     expect(it.run.bag[4]).toEqual({ ...belt, locked: true })
@@ -430,11 +438,16 @@ describe('도편수의 보상', () => {
     // 가방에 녹일 것이 없으면 보관함에서 고르고, 거기에도 없으면 제가 쇳조각이 된다
     const inStash = new Array<Item>(48).fill(NAMED)
     inStash[9] = belt
-    const second = stage({ level: 7, bag: full(NAMED), growth: { stash: inStash } })
+    const second = stage({
+      at: 'stage.charWood',
+      level: 7,
+      bag: full(NAMED),
+      growth: { stash: inStash },
+    })
     slay(second, 'boss.charMother')
     expect(second.run.growth.stash[9]?.unique).toBe('unique.motherVeil')
     const third = stage({
-      ...{ level: 7, bag: full(NAMED) },
+      ...{ at: 'stage.charWood', level: 7, bag: full(NAMED) },
       growth: { stash: new Array(48).fill(NAMED) },
     })
     const more = slay(third, 'boss.charMother')
@@ -471,6 +484,6 @@ test('저장을 왕복하고, 기록을 재생하면 해시가 같다', () => {
   expect(loaded.save).toStrictEqual(saved)
   expect(loaded.save.growth?.worn['slot.belt']?.unique).toBe('unique.sevenPouches')
   const replay = JSON.parse(JSON.stringify(it.recorded.exportReplay()))
-  expect(playReplay(replay, world).finalHash).toBe(it.sim.hash())
+  expect(playReplay(replay, openStage('stage.pond')).finalHash).toBe(it.sim.hash())
   expect(it.problems).toEqual([])
 })

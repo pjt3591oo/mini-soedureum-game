@@ -19,11 +19,11 @@ import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import { createState, type SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const AFFIXES = ['affix.health', 'affix.armor', 'affix.moveSpeed'] as const
@@ -42,6 +42,7 @@ function begun(more: (save: SaveData) => void = () => {}): SaveData {
   save.level = 5
   save.equipped['slot.apron'] = WORN
   save.world.coldGateOpen = true
+  save.stage = { now: 'stage.pond', cleared: [], away: {} }
   more(save)
   return save
 }

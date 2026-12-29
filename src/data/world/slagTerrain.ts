@@ -18,7 +18,7 @@ import type { GroundNoise } from './pondTerrain.ts'
 
 /** 수렁의 겉면 높이(m). 벌에서 막힌 땅이 이보다 낮으면 기름이 고인 수렁이다. 걷는 땅은 늘 이보다 높다 */
 export const SLAG_MIRE_LEVEL = -0.45
-const MIRE_BED = -1
+export const MIRE_BED = -1
 
 /** 솥지기의 터(02의 10.2절). 문을 지나는 목 말고는 드나들 데가 없다 */
 export const KEEPER_YARD: Readonly<Vec2> & { radius: number } = { x: 902, z: 230, radius: 22 }
@@ -113,11 +113,11 @@ export function slagMound(x: number, z: number): number {
 
 const FLOOR = 0.5
 /** 찌끼 굴의 바닥(m). 수렁의 겉면보다 높다 */
-const PIT_FLOOR = 0
+export const PIT_FLOOR = 0
 /** 서북에서 동남으로 비스듬히 누운 낮은 언덕(02의 4.3절: 높이차 3 m 이하) */
 const SWELL = { height: 0.65, across: 25, along: 70 }
 
-function slagFloor(x: number, z: number, noise: GroundNoise): number {
+export function slagFloor(x: number, z: number, noise: GroundNoise): number {
   // 첫 언덕은 대주조당과 걸쳐 있어 그 둘레는 평평하다
   const fade = clamp((x - 700) / 30, 0, 1)
   const swell = noise((x + z) / SWELL.across + 5, (x - z) / SWELL.along)

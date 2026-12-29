@@ -42,9 +42,19 @@ export type QuestItemId =
   | 'questItem.valveKey'
   | 'questItem.moldPin'
 
+/** 부탁과 보탬이 있는 사람. 물목 마을의 여섯뿐이고 화면에 놓는 차례다 */
+export const FAVOR_NPCS = [
+  'npc.guide',
+  'npc.elder',
+  'npc.smith',
+  'npc.grocer',
+  'npc.peddler',
+  'npc.keeper',
+] as const satisfies readonly NpcId[]
+export type FavorNpc = (typeof FAVOR_NPCS)[number]
+export const isFavorNpc = (npc: NpcId): npc is FavorNpc => FAVOR_NPCS.some((id) => id === npc)
 /** 사람마다 셋씩 잇따른다 */
-export type FavorId =
-  `favor.${'guide' | 'elder' | 'smith' | 'grocer' | 'peddler' | 'keeper'}.${1 | 2 | 3}`
+export type FavorId = FavorNpc extends `npc.${infer Name}` ? `favor.${Name}.${1 | 2 | 3}` : never
 
 /** 셋 가운데 하나: 쇳조각과 경험치 / 장비 / 물건과 재료. 의뢰 표는 늘 붙는다 */
 export type QuestReward = 'scrap' | 'gear' | 'goods'
@@ -120,12 +130,19 @@ export type QuestEventBody = Vec2 &
     /** 되찾을 물건이 떨어졌다 / 주웠다. x, z는 물건의 자리다 */
     | { type: 'questItemDropped'; item: QuestItemId }
     | { type: 'questItemTaken'; item: QuestItemId }
-    | { type: 'favorTaken'; favor: FavorId; npc: NpcId }
+    | { type: 'favorTaken'; favor: FavorId; npc: FavorNpc }
     /** 할 일을 다 했다. 그 사람에게 돌아가 알린다 */
-    | { type: 'favorReady'; favor: FavorId; npc: NpcId }
-    | { type: 'favorDone'; favor: FavorId; npc: NpcId; scrap: number; xp: number; tickets: number }
+    | { type: 'favorReady'; favor: FavorId; npc: FavorNpc }
+    | {
+        type: 'favorDone'
+        favor: FavorId
+        npc: FavorNpc
+        scrap: number
+        xp: number
+        tickets: number
+      }
     /** 셋을 다 마쳐 오래 남는 보탬을 얻었다 */
-    | { type: 'helpGained'; npc: NpcId }
+    | { type: 'helpGained'; npc: FavorNpc }
   )
 
 export interface QuestMark extends Vec2 {
@@ -148,7 +165,7 @@ export interface QuestCellData extends QuestSpec {
   pay: QuestPay
 }
 export interface FavorData {
-  npc: NpcId
+  npc: FavorNpc
   /** 지금의 부탁. 셋을 다 마쳤으면 마지막 것이다 */
   favor: FavorId
   /** 마친 수 0~3 */
@@ -182,10 +199,10 @@ export interface QuestData {
   prices: Record<TicketPrize, number | null>
   /** 이름쇠를 얻을 수 있는 부위. 그 부위에 나올 이름이 없으면 빠진다 */
   namedSlots: GearSlotId[]
-  /** `NPCS`의 차례로 여섯 */
+  /** `FAVOR_NPCS`의 차례로 여섯 */
   favors: FavorData[]
   /** 얻은 보탬. 그 사람의 id다 */
-  helps: NpcId[]
+  helps: FavorNpc[]
   /** 마친 의뢰의 수와 잡아 본 현상범 */
   finished: number
   caught: BountyId[]
@@ -206,5 +223,5 @@ export interface QuestSave {
   finished: number
   caught: BountyId[]
   /** 사람마다 마친 수와, 맡았으면 모은 수 */
-  favors: Partial<Record<NpcId, { done: number; have?: number }>>
+  favors: Partial<Record<FavorNpc, { done: number; have?: number }>>
 }

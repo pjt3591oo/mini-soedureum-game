@@ -24,6 +24,7 @@ import type {
 } from './ids.ts'
 import type { QuestCommand, QuestEventBody } from './quests.ts'
 import type { SpreeEventBody } from './spree.ts'
+import type { StageCommand, StageEventBody } from './stages.ts'
 import type { StreetCommand, StreetEventBody } from './street.ts'
 import type { TradeCommand, TradeEventBody } from './trade.ts'
 
@@ -141,6 +142,7 @@ export type MenuCommand =
   | EchoCommand
   | DelveCommand
   | StreetCommand
+  | StageCommand
   | GoalsCommand
   | QuestCommand
   | DebugCommand
@@ -465,7 +467,7 @@ export type SimEvent =
   | (Placed & { type: 'bellPlateCooled'; index: number; heat: number; by: EntityRef | null })
   /** 식히러 오는 파도가 들어왔다. `wave`는 0부터, `count`는 나방 떼를 뺀 수다. x, z는 전장의 가운데다 */
   | (Placed & { type: 'bellWaveCalled'; wave: number; count: number; moths: boolean })
-  /** 엔딩의 단계가 바뀌었다. 첫 `quench`에서 시간이 멈춘다. `bells`는 울린 곁종 0~9이고 x, z는 먼동종의 자리다 */
+  /** 엔딩의 단계가 바뀌었다. 첫 `quench`에서 시간이 멈춘다. `bells`는 울린 곁종의 수(0~28)이고 x, z는 먼동종의 자리다 */
   | (Placed & { type: 'endingStep'; step: EndingStep; bells: number })
   | (Placed & { type: 'bossSlain'; boss: BossId; poi: PoiId })
   /** 도편수가 쐐기를 남겨 바로 손에 들었다 */
@@ -552,7 +554,7 @@ export type SimEvent =
   /** 제단을 떠났거나 죽었다. 처음부터 다시 한다 */
   | (Placed & { type: 'altarReset'; altar: PoiId })
   | (Placed & { type: 'altarCleared'; altar: PoiId })
-  /** 쐐기문 종을 처음 울렸다. 회차에 한 번뿐이다 */
+  /** 첫 스테이지를 깼다. 회차에 한 번뿐이다 */
   | (Placed & { type: 'pondFinished' })
   /** 저장할 때다. app이 프레임의 끝에 `exportSave()`를 한 번 부른다 */
   | (Placed & { type: 'saveRequested'; reason: SaveReason })
@@ -569,6 +571,8 @@ export type SimEvent =
   | (At & DelveEventBody)
   // ── 가라앉은 거리(street.ts) ──
   | (At & StreetEventBody)
+  // ── 스테이지(stages.ts) ──
+  | (At & StageEventBody)
   // ── 공적과 바닥 없는 거푸집(goals.ts) ──
   | (At & GoalsEventBody)
   // ── 마을 의뢰와 부탁(quests.ts) ──
@@ -595,6 +599,7 @@ export type SaveReason =
   | 'street'
   | 'fieldEvent'
   | 'quest'
+  | 'stage'
   | 'periodic'
 
 /** 값이 틀렸다 / 모르는 명령이다 / 지금은 할 수 없다 */

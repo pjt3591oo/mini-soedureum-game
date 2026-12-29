@@ -63,9 +63,11 @@ export const VALLEY_PLACES = [
 ] as const
 export type ValleyPlace = (typeof VALLEY_PLACES)[number]
 
-/** 본 게임의 무대(pondStage.ts)를 못골의 시작 지점에서 연다 */
+/** 본 게임의 무대(pondStage.ts)를 고른 스테이지의 시작 지점에서 연다 */
 export interface PondParams extends CommonParams {
   scenario: 'pond'
+  /** 스테이지의 번호. `at`이 있으면 그 자리의 스테이지가 먼저다 */
+  stage: 1 | 2 | 3 | 4 | 5 | 6
   /** 모든 구역의 등을 켠 채 시작한다 */
   restored: boolean
   /** 식은 쇠문에 번진 열. `open`이면 열어 둔다 */
@@ -224,6 +226,7 @@ export function parseUrlParams(search: string): UrlParams {
     return {
       ...common,
       scenario: 'pond',
+      stage: integer('stage', 1, 6, 1) as PondParams['stage'],
       restored: oneOf('restored', ['0', '1'], '0') === '1',
       gate: oneOf('gate', ['cold', 'warm', 'hot', 'bright', 'open'], 'cold'),
       used: oneOf('used', ['1'], null) === '1',

@@ -27,7 +27,7 @@ import {
   type RunState,
   returnSpot,
 } from './pond/run.ts'
-import { Pool } from './pools.ts'
+import { POOL_SIZES, Pool } from './pools.ts'
 import { createNewSave, type SaveData, unpackRng } from './save/schema.ts'
 import { createStreet, streetIn, streetSpot } from './street/state.ts'
 import { streetWorld } from './street/world.ts'
@@ -36,7 +36,7 @@ import { placeBody } from './world/collide.ts'
 import { createLandState, type LandState, openWorld } from './world/land.ts'
 import type { SimWorld } from './world/world.ts'
 
-export { PlayerState }
+export { PlayerState, POOL_SIZES }
 
 /** 상태에 쓰는 클래스. `hashState`는 여기 없는 클래스의 객체를 만나면 실패한다 */
 export const STATE_CLASSES = [
@@ -53,9 +53,6 @@ export const STATE_CLASSES = [
   BranchFieldState,
   FoeFieldState,
 ] as const
-
-/** 풀의 크기(06의 6.3절) */
-export const POOL_SIZES = { enemies: 240, hazards: 32, fields: 64, projectiles: 64 } as const
 
 export interface WaveState extends WaveData {
   /** 디버그로 멈췄다 */

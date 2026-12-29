@@ -44,9 +44,13 @@ function clipEast(polygon: readonly Readonly<Vec2>[], limit: number): Vec2[] {
   })
 }
 
-const forestOf = ({ regions }: WorldLayout): Vec2[] | null => {
-  const area = regions.find(({ id }) => id === 'region.charWood')?.area
-  return area && 'polygon' in area ? clipEast(area.polygon, ASH_EAST) : null
+/** 재가 쌓인 땅의 동쪽 끝(m). 대주조당이 없는 스테이지에서는 땅 전체다 */
+const eastOf = ({ regions, size }: WorldLayout): number =>
+  regions.some(({ id }) => id === 'region.greatFoundry') ? ASH_EAST : size
+
+const forestOf = (def: WorldLayout): Vec2[] | null => {
+  const area = def.regions.find(({ id }) => id === 'region.charWood')?.area
+  return area && 'polygon' in area ? clipEast(area.polygon, eastOf(def)) : null
 }
 
 const isInside = (polygon: readonly Vec2[], x: number, z: number): boolean => {
@@ -125,7 +129,7 @@ export function charStubble(
     return top * (1 - b) + low * b
   }
   const found: PlacedStructure[] = []
-  const cells = Math.floor(ASH_EAST / STUBS.gap)
+  const cells = Math.floor(eastOf(def) / STUBS.gap)
   for (let j = 0; j < size / STUBS.gap; j++) {
     for (let i = 0; i < cells; i++) {
       const x = Math.round((i + 0.1 + 0.8 * chance(i, j, 1)) * STUBS.gap * 100) / 100
@@ -227,7 +231,7 @@ export function outerWoods(
     for (let i = 0; i < cells; i++) {
       const x = (i + 0.15 + 0.7 * chance(i, j, 1)) * WOODS.gap
       const z = (j + 0.15 + 0.7 * chance(i, j, 2)) * WOODS.gap
-      if (x > ASH_EAST || !isInside(polygon, x, z) || isOpen(x, z)) continue
+      if (!isInside(polygon, x, z) || isOpen(x, z)) continue
       if (touches(x, z, WOODS.from)) continue
       if (![5, 9, 13, WOODS.to].some((radius) => touches(x, z, radius))) continue
       // 화면에서 바로 위(북동쪽)에 걷는 땅이 있으면 줄기가 그 위에 겹친다

@@ -15,9 +15,10 @@ import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { SimState } from '../../src/sim/state.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
 import { runBellows } from './bellowsRun.ts'
 import { BELLOWS_YARD, createBellowsWorld } from './bellowsWorld.ts'
+import { stageSave } from './stageSave.ts'
+import { openStage } from './storyRun.ts'
 import { yardSave } from './yardRun.ts'
 
 const plain = createBellowsWorld()
@@ -597,8 +598,6 @@ describe('모루 서기', () => {
 })
 
 describe('저장과 실제 배치', () => {
-  const valley = createPondWorld()
-
   test('꺾은 뒤의 저장을 풀어 이으면 큰풀무가 서지 않고 모루는 달궈지지 않는다', () => {
     const { sim, run, start, body, calm } = enter(
       withSkills('skill.sparkCast', 'skill.anvilStance'),
@@ -621,12 +620,16 @@ describe('저장과 실제 배치', () => {
     expect([...(again.sim.view.world.facilities?.anvils ?? [])]).toEqual([0, 0, 0])
   })
 
-  test('골짜기의 터에서도 몸은 북쪽 벽에 남쪽을 보고 서고 모루 셋이 바람을 막는다', () => {
-    const { sim, run, body, problems } = enter(yardSave(1, 'head.pick', 4), valley)
+  test('스테이지의 터에서도 몸은 북쪽 벽에 남쪽을 보고 서고 모루 셋이 바람을 막는다', () => {
+    const { sim, run, body, problems } = enter(
+      stageSave('stage.coldRidge', { body: yardSave(1, 'head.pick', 4) }),
+      openStage('stage.coldRidge'),
+    )
     const go = (x: number, z: number) => debug({ op: 'teleport', x, z })
     run(2, [go(723, 104)])
     expect(sim.view.boss).toMatchObject({ id: 'boss.greatBellows', plates: 3 })
-    expect(body()).toMatchObject({ x: 736, z: 74, level: 5 })
+    // 도편수 둘을 꺾고 온 네 번째 스테이지라 9레벨이다
+    expect(body()).toMatchObject({ x: 736, z: 74, level: 9 })
     expect(body().facing).toBeCloseTo(Math.PI / 2, 6)
     expect([...(sim.view.world.facilities?.anvils ?? [])]).toEqual([2, 0, 0])
     run(1, [go(736, 94)])

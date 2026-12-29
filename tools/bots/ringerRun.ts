@@ -12,14 +12,15 @@ export interface RingerRunOptions {
   job: JobId
   seed: number
   hand?: HandId
+  /** 거리에 닿는 완주보다 둘쯤 낮다 */
   level?: number
 }
 
 /** 6분. 이보다 길면 진 것으로 친다 */
 const MAX_TICKS = 21_600
 
-export function runRinger({ world, job, seed, hand = 'standard', level = 8 }: RingerRunOptions) {
-  const it = openDeep(world, { ...deepSave(job, level), runSeed: seed })
+export function runRinger({ world, job, seed, hand = 'standard', level = 10 }: RingerRunOptions) {
+  const it = openDeep(world, { ...deepSave(job, level, 'stage.sunkenStreet'), runSeed: seed })
   const { center } = DEEP_YARD
   const boss = 'boss.oldRinger'
   const bot = withLearned(createKeeperBot({ hand: HANDS[hand], plan: 'often', seed, center, boss }))

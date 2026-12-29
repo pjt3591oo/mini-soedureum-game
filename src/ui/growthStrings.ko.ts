@@ -223,7 +223,7 @@ export const GROWTH_STRINGS = {
   'forge.renewHelp': { text: '장비 레벨이 내 레벨이 된다' },
   'forge.top': { text: '더 올릴 등급이 없다' },
   'forge.noAffix': { text: '다시 굴릴 효과가 없다' },
-  'forge.closed': { text: '쐐기문 종을 울린 뒤에 벼린다' },
+  'forge.closed': { text: '못골을 지난 뒤에 벼린다' },
   'forge.cost': { text: '쇳조각 {0}' },
   'forge.part': { text: '{0} {1}' },
   'forge.have': { text: '가진 것: {0}' },

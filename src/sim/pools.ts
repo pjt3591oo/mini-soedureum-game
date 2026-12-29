@@ -36,3 +36,6 @@ export class Pool<T extends PooledData> {
     return item?.alive && item.gen === ref.gen ? item : null
   }
 }
+
+/** 풀의 크기(06의 6.3절) */
+export const POOL_SIZES = { enemies: 240, hazards: 32, fields: 64, projectiles: 64 } as const

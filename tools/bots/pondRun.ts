@@ -1,12 +1,15 @@
-// 완주. 사람이 낼 수 있는 명령만으로 시작 못에서 쐐기문 종까지, 숲을 지나 첫 쐐기를 박을 때까지, 정한 차례로 세 지역을 돌아 쐐기 셋을 모두 박을 때까지, 또는 안뜰을 지나 종의 혀를 꺾고 엔딩이 끝날 때까지 간다.
-// 디버그 명령은 쓰지 않는다. 길은 지도를 아는 것으로 치고, 싸움은 `createBot`이, 도편수 셋과 종의 혀는 저마다의 봇이 한다. 뷰(`view.run`)와 이벤트만 읽는다.
+// 스테이지 하나의 완주. 사람이 낼 수 있는 명령만으로 저장이 선 스테이지를 깨고 출구로 나갈 때까지, 마지막 스테이지면
+// 종의 혀를 꺾고 엔딩이 끝날 때까지 간다. 여섯을 잇는 것은 storyRun.ts다. 부르기 전에 `enterStage`로 그 스테이지에 들어서 있어야 한다.
+// 디버그 명령은 쓰지 않는다. 길은 지도를 아는 것으로 치고, 싸움은 `createBot`이, 끝 보스는 저마다의 봇이 한다. 뷰(`view.run`)와 이벤트만 읽는다.
 import type { ReadyBossId } from '../../src/data/bosses.ts'
 import { isExtraSlot } from '../../src/data/gearExtra.ts'
 import { GOODS } from '../../src/data/goods.ts'
-import { JOURNEY, type JourneyRegionId } from '../../src/data/journey.ts'
+import { type JourneyStep, journeyOf } from '../../src/data/journey.ts'
 import { XP_TO_NEXT } from '../../src/data/levels.ts'
-import { BELL_PLATES, BELL_YARD } from '../../src/data/world/courtyardTerrain.ts'
-import { BELLOWS_ANVILS } from '../../src/data/world/ridgePlaces.ts'
+import { STAGES } from '../../src/data/stages.ts'
+import { STREET_GATE } from '../../src/data/street.ts'
+import { stageHere } from '../../src/data/world/stages/index.ts'
+import { STREET_LAYOUT } from '../../src/data/world/streetLayout.ts'
 import type { UsableDef } from '../../src/data/world/worldDef.ts'
 import { AIM_STEPS_PER_METER, HASH_INTERVAL_TICKS } from '../../src/shared/constants.ts'
 import type { UsableGoodId } from '../../src/shared/growthIds.ts'
@@ -19,12 +22,15 @@ import { createInvariants } from '../../src/sim/invariants.ts'
 import { createRecordedSim, type Replay } from '../../src/sim/replay.ts'
 import { withEnding } from '../../src/sim/save/ending.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
+import { stageSaveOf } from '../../src/sim/save/stageCodec.ts'
 import type { SimState } from '../../src/sim/state.ts'
+import { streetWorld } from '../../src/sim/street/world.ts'
 import type { RunView } from '../../src/sim/view.ts'
 import { canGo } from '../../src/sim/world/collide.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
 import { openWorld } from '../../src/sim/world/land.ts'
 import { flood, UNREACHED } from '../../src/sim/world/reach.ts'
+import type { SimWorld } from '../../src/sim/world/world.ts'
 import { createBellowsBot } from './bellowsBot.ts'
 import { type Bot, createBot, HANDS, type HandId } from './bot.ts'
 import { createKeeperBot } from './keeperBot.ts'
@@ -40,13 +46,9 @@ export interface PondRunOptions {
   seed: number
   hand?: HandId
   maxTicks?: number
-  /** 어디까지 가는가. 빼면 못골이다. `journey`는 쐐기 셋을 모두 박을 때, `ending`은 엔딩이 끝날 때까지다 */
-  until?: 'pond' | 'forest' | 'journey' | 'ending' | 'echo'
-  /** `until`이 `echo`일 때의 단계. 저장에 엔딩과 그 단계까지 연 것을 덧붙이고 시작해, 종의 혀를 꺾을 때까지 간다 */
+  /** 이 단계의 되울림을 돈다. 저장에 엔딩과 그 단계까지 연 것을 덧붙인다. 이미 그 단계를 돌던 저장이면 잇는다 */
   echo?: number
-  /** `journey`와 `ending`에서 지역을 도는 차례. 빼면 숲, 벌, 능선이다 */
-  order?: readonly JourneyRegionId[]
-  /** 샛길의 잔교 종도 울린다 */
+  /** 길가의 곁종도 울린다 */
   detour?: boolean
   /** 주 진행을 끝낸 뒤 이 차례로 들를 선택 자리. 있으면 모두 들러야 끝난다 */
   visits?: readonly PoiId[]
@@ -95,12 +97,12 @@ const GATE_HEAT = 330
 const WEDGE_HEAT = 800
 /** 터의 한가운데에서 이만큼 안이면 숯어미와 싸우는 손으로 바꾼다(m) */
 const YARD_REACH = 26
-/** 솥지기와 큰풀무의 터는 담이 둘러 있다. 문을 지난 뒤에 바꾸고, 바꾼 뒤에는 `YARD_REACH`까지 그대로 둔다 */
+/** 담이 둘러 있는 터는 문을 지난 뒤에 바꾸고, 바꾼 뒤에는 `YARD_REACH`까지 그대로 둔다 */
 const WALLED_REACH = 21
 /** 먼동종 앞의 터에는 담이 없다. 들어설 때와 바꾼 뒤의 거리(m). 어귀(40 m)에서 일어나도 싸우는 손이다 */
 const BELL_REACH = { enter: 41, leave: 43 }
-/** 안뜰의 서쪽에서 문 앞으로 돌아올 때 지나는 야영지 옆 */
-const CAMP_SIDE: Vec2 = { x: 456, z: 552 }
+/** 굴림바퀴의 터는 담이 18.4 m에 있다. 목을 지난 뒤에 바꾼다 */
+const WHEEL_REACH = { enter: 14, leave: 18 }
 /** 엔딩이 입력을 기다린 뒤 누르기까지(틱) */
 const ENDING_AFTER = 60
 /** 쓰려는 것이 이만큼 적 때문에 잠겨 있으면, 멀리서 맴도는 적까지 찾아가 싸운다 */
@@ -134,24 +136,22 @@ type Task = { name: string; done(): boolean } & (
   | { kind: 'loot' }
 )
 
+/** 거리는 벽이 모두 충돌체라 막힌 칸이 없다 */
+const NO_BLOCK = new Uint8Array(STREET_LAYOUT.size ** 2)
+
 export function runPond(options: PondRunOptions): PondRunResult {
-  const { world, seed, hand = 'standard', detour = false, until = 'pond', job } = options
-  const made = options.save ?? (job && createNewSave(hash(seed, 'run'), job))
-  const { echo: tier = 1 } = options
-  const save = until === 'echo' && made ? openTier(made, tier) : made
-  const {
-    maxTicks = { pond: 108_000, forest: 360_000, journey: 648_000, ending: 756_000, echo: 324_000 }[
-      until
-    ],
-  } = options
-  const order: readonly JourneyRegionId[] =
-    until === 'pond'
-      ? []
-      : until === 'forest'
-        ? ['region.charWood']
-        : (options.order ?? JOURNEY.map(({ region }) => region))
-  const { layout } = world.land
-  const { size } = layout
+  const { world, seed, hand = 'standard', detour = false, job, echo } = options
+  const made = options.save ?? createNewSave(hash(seed, 'run'), job)
+  const isRunning = echo !== undefined && made.echo?.tier === echo && (made.echo.ticks ?? 0) > 0
+  const save = echo === undefined || isRunning ? made : openTier(made, echo)
+  const map0 = stageHere()
+  const stage = map0.id
+  if (stageSaveOf(save).now !== stage) throw new Error(`저장의 스테이지가 다르다: ${stage}`)
+  const journey = journeyOf(map0)
+  const last = stage === 'stage.greatFoundry'
+  /** 45분. 마지막 스테이지는 엔딩까지 1시간이다 */
+  const { maxTicks = last ? 216_000 : 162_000 } = options
+  const { layout } = map0
   let seen: DeepReadonly<SimState> | null = null
   const recorded = createRecordedSim({
     ...{ build: 'pond', runSeed: hash(seed, 'run'), world, maxTicks: 10_000_000, save },
@@ -164,7 +164,9 @@ export function runPond(options: PondRunOptions): PondRunResult {
   const { player } = view
   const { run } = view
   if (!run) throw new Error('회차가 없는 월드다')
-  if (until === 'echo') sim.applyPaused([{ type: 'startEcho', tier }])
+  if (echo !== undefined && !isRunning) sim.applyPaused([{ type: 'startEcho', tier: echo }])
+  /** 지금 딛는 땅. 가라앉은 거리에 내려가 있으면 거리다 */
+  const ground = (): SimWorld => (run.street ? streetWorld() : world)
   const invariants = createInvariants(world)
   const eyes: { center: Vec2; near: number; sight: number } = {
     ...{ center: { x: player.x, z: player.z }, near: 0.5, sight: SIGHT },
@@ -182,43 +184,16 @@ export function runPond(options: PondRunOptions): PondRunResult {
   }
 
   // ── 할 일. 앞의 것부터 한다 ──
-  const usable = (poi: PoiId, kind: UsableDef['kind']) => {
-    const found = layout.usables?.find((each) => each.poi === poi && each.kind === kind)
+  const usable = (poi: PoiId, kind: UsableDef['kind'], within = layout) => {
+    const found = within.usables?.find((each) => each.poi === poi && each.kind === kind)
     if (!found) throw new Error(`쓸 것이 없다: ${poi}`)
     return found
   }
   const use = (poi: PoiId, kind: UsableDef['kind'], done: () => boolean): Task => ({
     ...{ name: `${kind}:${poi}`, kind: 'use', what: usable(poi, kind), done },
   })
-  const cold = layout.gates.find(({ kind }) => kind === 'coldGate')
-  if (!cold) throw new Error('식은 쇠문이 없다')
-  const back = Math.sign(
-    (layout.start.x - cold.at.x) * Math.cos(cold.facing) +
-      (layout.start.z - cold.at.z) * Math.sin(cold.facing),
-  )
-  const front = {
-    x: cold.at.x + back * 1.6 * Math.cos(cold.facing),
-    z: cold.at.z + back * 1.6 * Math.sin(cold.facing),
-  }
   const bell = (poi: PoiId) => use(poi, 'bell', () => run.bells.includes(poi))
-  const story = (): Task[] => [
-    {
-      ...{ name: 'gate', kind: 'forge', at: front, door: cold.at, heat: GATE_HEAT },
-      done: () => run.coldGateOpen,
-    },
-    bell('poi.sluiceBell'),
-    use('poi.oilVat', 'vat', () => run.done.includes('poi.oilVat')),
-    use('poi.millCamp', 'chest', () => run.chests.includes('poi.millCamp')),
-    ...(detour ? [bell('poi.jettyBell')] : []),
-    use('poi.pondAltar', 'altar', () => run.done.includes('poi.pondAltar')),
-    use('poi.pondAltar', 'rack', () => run.rackTaken),
-    bell('poi.gateBell'),
-    ...regionTasks(),
-    ...(until === 'ending' ? courtyardTasks() : []),
-    ...(options.visits ?? []).flatMap(visit),
-    ...questTasks(options.quests ?? 0),
-  ]
-  const tasks: Task[] = until === 'echo' ? echoTasks() : story()
+  const tasks: Task[] = echo === undefined ? story() : echoTasks()
   let chased: Vec2 | null = null
   /** 쫓은 틱. 벽 너머에 떨어진 것은 오래 쫓지 않고 버린다 */
   const chases = new Map<string, number>()
@@ -229,7 +204,7 @@ export function runPond(options: PondRunOptions): PondRunResult {
       !each.full &&
       distance(each, player) < reach &&
       (chases.get(`${each.x},${each.z}`) ?? 0) < CHASE_TICKS
-    if (until !== 'echo') return view.drops.find(isNear(LOOT_REACH))
+    if (echo === undefined) return view.drops.find(isNear(LOOT_REACH))
     // 돌아가는 길에 있는 것은 그 거리를 넘나들며 오락가락하게 된다. 고른 것은 주울 때까지 쫓는다
     const same = (each: Vec2) => each.x === chased?.x && each.z === chased?.z
     const found =
@@ -244,14 +219,20 @@ export function runPond(options: PondRunOptions): PondRunResult {
   }
 
   // ── 길 ──
+  const openGround = (state: DeepReadonly<SimState>) =>
+    run.street ? ground() : openWorld(world, state.land)
   let steps: Int32Array | null = null
   let goal: Vec2 | null = null
   let clearanceAt = world.walk.clearanceAt
   let best = { steps: Number.POSITIVE_INFINITY, tick: 0 }
+  let size = layout.size
+  let inside = false
   const headFor = (at: Readonly<Vec2>, state: DeepReadonly<SimState>, tick: number) => {
-    const live = openWorld(world, state.land)
+    const live = openGround(state)
     clearanceAt = live.walk.clearanceAt
-    const closed = world.blocked.map((_, cell) =>
+    size = live.land?.size ?? layout.size
+    const blocked = run.street ? NO_BLOCK : world.blocked
+    const closed = blocked.map((_, cell) =>
       live.walk.clearanceAt((cell % size) + 0.5, Math.floor(cell / size) + 0.5) === 0 ? 1 : 0,
     )
     goal = { x: at.x, z: at.z }
@@ -268,7 +249,7 @@ export function runPond(options: PondRunOptions): PondRunResult {
         to = { x, z }
       }
     }
-    steps = flood(world.blocked, size, to, closed)
+    steps = flood(blocked, size, to, closed)
     best = { steps: Number.POSITIVE_INFINITY, tick }
   }
   const stepAt = ({ x, z }: Readonly<Vec2>): number => {
@@ -282,7 +263,7 @@ export function runPond(options: PondRunOptions): PondRunResult {
     return least
   }
   const lookAhead = (state: DeepReadonly<SimState>) => {
-    const live = openWorld(world, state.land)
+    const live = openGround(state)
     let least = Number.POSITIVE_INFINITY
     for (let dj = -6; dj <= 6; dj++) {
       for (let di = -6; di <= 6; di++) {
@@ -405,6 +386,11 @@ export function runPond(options: PondRunOptions): PondRunResult {
       }
     } else if (state) {
       const task = tasks.find((each) => !each.done())
+      if (inside !== Boolean(run.street)) {
+        inside = Boolean(run.street)
+        goal = null
+        trail.clear()
+      }
       if (task && task !== current) goal = null
       if (task && task !== current) {
         advance(tick)
@@ -430,14 +416,17 @@ export function runPond(options: PondRunOptions): PondRunResult {
       const isThere =
         !drop &&
         task?.kind === 'use' &&
-        run.use?.poi === task.what.poi &&
+        (task.what.kind === 'wedge' || run.use?.poi === task.what.poi) &&
+        run.use &&
         // 마을 사람도 물목 종의 지점을 적는다. 봇은 말을 걸지 않는다
         run.use.kind !== 'npc' &&
-        // 굴 입구는 가까운 종의 지점을 적는다
+        // 굴 입구와 출구는 가까운 종의 지점을 적는다
         run.use.kind !== 'delve' &&
-        (['altar', 'rack', 'wedge', 'board'].includes(task.what.kind)
+        (['altar', 'rack', 'wedge', 'board', 'stageExit', 'street', 'streetExit'].includes(
+          task.what.kind,
+        )
           ? run.use.kind === task.what.kind
-          : true)
+          : run.use.kind !== 'stageExit')
       const isAtGate = !drop && task?.kind === 'forge' && distance(player, task.at) < 0.7
       // 문 앞 2 m는 여유 거리가 0이다. 사람처럼 문에 바짝 붙는다
       const nearGate =
@@ -455,9 +444,11 @@ export function runPond(options: PondRunOptions): PondRunResult {
       const yardReach =
         yard?.boss === 'boss.bellTongue'
           ? BELL_REACH[yardBot ? 'leave' : 'enter']
-          : yardBot || yard?.boss === 'boss.charMother'
-            ? YARD_REACH
-            : WALLED_REACH
+          : yard?.boss === 'boss.millWheel'
+            ? WHEEL_REACH[yardBot ? 'leave' : 'enter']
+            : yardBot || yard?.boss === 'boss.charMother'
+              ? YARD_REACH
+              : WALLED_REACH
       const inYard = yard !== null && distance(player, yard.at) < yardReach
       if (inYard !== (yardBot !== null)) changeHands(commands, inYard ? yard : null)
       commands.push(...(yardBot ?? bot)(view))
@@ -510,85 +501,102 @@ export function runPond(options: PondRunOptions): PondRunResult {
   out.xpTotal += out.save.xp
   return out
 
-  /** 지역마다의 주 진행(02의 4.2~4.4절). 쐐기를 얻으면 쐐기문으로 되돌아와 다음 받침에 박는다 */
-  function regionTasks(): Task[] {
-    if (!run) throw new Error('회차가 없는 월드다')
-    const sockets = layout.heatables.filter(({ kind }) => kind === 'wedge').map(({ at }) => at)
-    const isDone = (poi: PoiId) => run.done.includes(poi)
-    let index = run.wedgesDriven as number
-    return order.flatMap((region): Task[] => {
-      const found = JOURNEY.find((each) => each.region === region)
-      if (!found) throw new Error(`없는 지역이다: ${region}`)
-      const { steps, boss } = found
-      const yard = steps[steps.length - 1]
-      const isDriven = () => isDone(yard.poi) && run.wedgeFrom !== boss
-      const socket = sockets[Math.min(index, 2)]
-      if (!isDriven()) index += 1
-      const what: Usable = { ...socket, kind: 'wedge', poi: 'poi.gateBell' }
+  /** 이야기의 할 일. 권하는 차례대로 하고, 쐐기를 박고, 출구로 나간다 */
+  function story(): Task[] {
+    const { steps, socket, exit } = journey
+    const { boss } = STAGES[stage]
+    const isCleared = () => run?.stage?.cleared.includes(stage) === true
+    const sides = detour ? layout.pois.filter((p) => p.kind === 'sideBell' && !p.main) : []
+    const tasks = steps.flatMap((step, i) => [
+      ...(i === steps.length - 1 ? sides.map(({ id }) => bell(id)) : []),
+      ...taskOf(step),
+    ])
+    if (socket) {
+      const what: Usable = { ...socket, kind: 'wedge', poi: STAGES[stage].village }
       // 받침의 남쪽에 서서 친다
       const at = { x: socket.x, z: socket.z + 1.3 }
-      return [
-        ...steps.map(({ poi, use: kind, at: place }): Task => {
-          if (kind === 'yard')
-            return { name: 'yard', kind, at: place, boss, done: () => isDone(poi) }
-          if (kind === 'bell') return bell(poi)
-          if (kind === 'chest') return use(poi, kind, () => run.chests.includes(poi))
-          return use(poi, kind, () => isDone(poi))
-        }),
-        { name: 'seat', kind: 'use', what, done: () => isDriven() || run.wedge === 'seated' },
-        { name: 'drive', kind: 'forge', at, door: socket, heat: WEDGE_HEAT, done: isDriven },
-      ]
-    })
+      tasks.push(
+        ...([
+          { name: 'seat', kind: 'use', what, done: () => isCleared() || run?.wedge === 'seated' },
+          { name: 'drive', kind: 'forge', at, door: socket, heat: WEDGE_HEAT, done: isCleared },
+        ] as const),
+      )
+    }
+    if (last) {
+      const at = steps[steps.length - 1].at
+      const done = () => view.ending?.step === 'done'
+      tasks.push({ name: 'yard', kind: 'yard', at, boss, done })
+    }
+    tasks.push(...(options.visits ?? []).flatMap(visit), ...questTasks(options.quests ?? 0))
+    if (exit && !options.visits && !options.quests) tasks.push(leave())
+    return tasks
   }
 
-  /** 되울림. 지역마다 이번 단계에 남은 상자와 제단과 도편수, 끝으로 종의 혀. 종과 담금통과 쐐기는 이야기의 것이라 들르지 않는다 */
-  function echoTasks(): Task[] {
-    const slain = (boss: ReadyBossId) => run?.echo?.beaten.includes(boss) === true
-    const places = order.flatMap((region): Task[] => {
-      const { steps = [], boss } = JOURNEY.find((each) => each.region === region) ?? {}
-      return steps.flatMap(({ poi, use: kind, at }): Task[] => {
-        if (kind === 'yard' && boss)
-          return [{ name: 'yard', kind, at, boss, done: () => slain(boss) }]
-        if (kind === 'chest') return [use(poi, kind, () => run?.chests.includes(poi) === true)]
-        if (kind === 'altar') return [use(poi, kind, () => run?.echo?.sites.includes(poi) === true)]
-        return []
-      })
-    })
-    const boss = 'boss.bellTongue'
-    return [...places, { name: 'yard', kind: 'yard', at: BELL_YARD, boss, done: () => slain(boss) }]
+  function leave(): Task {
+    const what = layout.usables?.find(({ kind }) => kind === 'stageExit')
+    if (!what) throw new Error('출구가 없다')
+    return { name: 'exit', kind: 'use', what, done: () => out.finished }
   }
 
-  /**
-   * 안뜰(02의 4.5절). 03의 5.3절처럼 길 위의 무리 열과 야영지를 치우고, 담금통에서 병을 채운 뒤 종의 혀에게 간다.
-   * 종의 터를 가로지르지 않게 서쪽을 먼저 돌고 문 앞을 지나 동쪽으로 간다
-   */
-  function courtyardTasks(): Task[] {
-    const done = () => view.ending?.step === 'done'
-    // 치운 무리가 되살아나도 되돌아가지 않는다
-    const once = (name: string, at: Vec2, isDone: () => boolean): Task => {
-      let past = false
-      return { name, kind: 'room', at, done: () => (past ||= isDone()) }
+  function taskOf({ use: kind, poi, at }: JourneyStep): Task[] {
+    if (!run) return []
+    if (kind === 'coldGate') return [coldGate()]
+    if (!poi) return []
+    const isDone = () => run.done.includes(poi)
+    const { boss } = STAGES[stage]
+    if (kind === 'stair') return ringer(() => run.stage?.cleared.includes(stage) === true)
+    if (kind === 'yard') return last ? [] : [{ name: 'yard', kind, at, boss, done: isDone }]
+    if (kind === 'bell') return [bell(poi)]
+    if (kind === 'chest') return [use(poi, kind, () => run.chests.includes(poi))]
+    if (kind === 'rack') return [use(poi, kind, () => run.rackTaken)]
+    return [use(poi, kind, isDone)]
+  }
+
+  function coldGate(): Task {
+    const cold = layout.gates.find(({ kind }) => kind === 'coldGate')
+    if (!cold) throw new Error('식은 쇠문이 없다')
+    const [x, z] = [Math.cos(cold.facing), Math.sin(cold.facing)]
+    const side = (layout.start.x - cold.at.x) * x + (layout.start.z - cold.at.z) * z
+    const back = 1.6 * Math.sign(side)
+    const at = { x: cold.at.x + back * x, z: cold.at.z + back * z }
+    const done = () => run?.coldGateOpen === true
+    return { name: 'gate', kind: 'forge', at, door: cold.at, heat: GATE_HEAT, done }
+  }
+
+  /** 가라앉은 거리로 내려가 옛 종지기를 꺾고 올라온다 */
+  function ringer(isDone: () => boolean): Task[] {
+    const within = (kind: 'bell' | 'streetExit') => {
+      const found = STREET_LAYOUT.usables?.find((each) => each.kind === kind)
+      if (!found) throw new Error(kind)
+      return found
     }
-    const pack = (name: string): Task => {
-      const index = world.land.spawns.findIndex((each) => each.pack === name)
-      const spawn = world.land.spawns[index]
-      if (!spawn) throw new Error(`없는 무리다: ${name}`)
-      const all = 2 ** spawn.members.length - 1
-      return once(name, spawn, () => (seen?.land?.packs[index].dead ?? 0) === all)
-    }
-    const door = pack('pack.yardGate')
-    if (door.kind !== 'room') throw new Error('무리가 아니다')
+    const yard = STREET_LAYOUT.pois.find(({ id }) => id === 'poi.ringerYard')
+    if (!yard) throw new Error('종지기의 마당이 없다')
+    const stair: Usable = { ...STREET_GATE, kind: 'street', poi: 'poi.streetStair' }
+    const isIn = () => Boolean(run?.street)
     return [
-      door,
-      pack('pack.yardHunt'),
-      use('poi.frameCamp', 'chest', () => run?.chests.includes('poi.frameCamp') === true),
-      ...['pack.yardWestWall', 'pack.yardWestMarch', 'pack.yardWestFrames'].map(pack),
-      ...[CAMP_SIDE, door.at].map((at) => once('back', at, () => distance(player, at) < 8)),
-      ...['pack.yardSouthEast', 'pack.beforeBellVat', 'pack.yardEastMarch'].map(pack),
-      ...['pack.yardEastWall', 'pack.yardEastFrames'].map(pack),
-      use('poi.bellVat', 'vat', () => run?.done.includes('poi.bellVat') === true),
-      { name: 'yard', kind: 'yard', at: BELL_YARD, boss: 'boss.bellTongue', done },
+      { name: 'stair', kind: 'use', what: stair, done: () => isDone() || isIn() },
+      {
+        ...{ name: 'streetBell', kind: 'use', what: within('bell') },
+        done: () => isDone() || run?.street?.bell === true,
+      },
+      { name: 'yard', kind: 'yard', at: yard.at, boss: 'boss.oldRinger', done: isDone },
+      { name: 'up', kind: 'use', what: within('streetExit'), done: () => !isIn() },
     ]
+  }
+
+  /** 되울림. 이 스테이지에 남은 상자와 제단과 보스, 끝으로 출구. 종과 담금통과 쐐기는 이야기의 것이라 들르지 않는다 */
+  function echoTasks(): Task[] {
+    const { boss } = STAGES[stage]
+    const slain = () => run?.echo?.beaten.includes(boss) === true
+    const places = journey.steps.flatMap(({ poi, use: kind, at }): Task[] => {
+      if (!poi) return []
+      if (kind === 'yard') return [{ name: 'yard', kind, at, boss, done: slain }]
+      if (kind === 'chest') return [use(poi, kind, () => run?.chests.includes(poi) === true)]
+      if (kind === 'altar') return [use(poi, kind, () => run?.echo?.sites.includes(poi) === true)]
+      return []
+    })
+    return journey.exit ? [...places, leave()] : places
   }
 
   /** 선택 자리의 할 일. 굴은 칸을 차례로 치우고 시렁과 상자를 쓴다 */
@@ -617,7 +625,7 @@ export function runPond(options: PondRunOptions): PondRunResult {
     const near = (all: readonly Readonly<Vec2>[]) =>
       all.toSorted((a, b) => distance(player, a) - distance(player, b)).at(0)
     return [
-      use('poi.sluiceBell', 'board', () => over() || (run?.quests?.taken ?? 0) > 0),
+      use(STAGES[stage].village, 'board', () => over() || (run?.quests?.taken ?? 0) > 0),
       {
         ...{ name: 'quest', kind: 'room', done: over },
         get at() {
@@ -699,25 +707,20 @@ export function runPond(options: PondRunOptions): PondRunResult {
       }
       if (each.type === 'endingStep') {
         mark(`ending.${each.step}`, tick)
-        if (until === 'ending' && each.step === 'done') out.finished = true
+        if (last && each.step === 'done') out.finished = true
       }
-      const isLast = !options.visits && !options.quests
-      if (each.type === LAST_EVENT[until] && isLast) out.finished = true
+      if (each.type === 'stageLeft' || each.type === 'echoCleared') out.finished = true
+      if (each.type === 'stageCleared') mark('cleared', tick)
       if (each.type === 'gateOpened') mark(each.gate, tick)
       if (each.type === 'poiDone') mark(each.poi, tick)
-      if (until === 'echo' && each.type === 'bossSlain') mark(each.boss, tick)
+      if (each.type === 'bossSlain') mark(each.boss, tick)
       if (each.type === 'wedgeSeated' || each.type === 'wedgeDriven') {
-        mark(each.index === 0 ? each.type : `${each.type}${each.index + 1}`, tick)
+        mark(each.type, tick)
       }
       if (each.type === 'saveRequested') options.onSave?.(sim.exportSave(), each.reason, tick)
     }
   }
 }
-
-const LAST_EVENT = {
-  ...{ pond: 'pondFinished', forest: 'forestFinished', journey: 'allWedgesDriven', ending: null },
-  echo: 'echoCleared',
-} as const satisfies Record<string, SimEvent['type'] | null>
 
 /** 엔딩을 보고 그 단계까지 연 저장. 이미 되울림이 있으면 연 단계만 넓힌다 */
 function openTier(save: SaveData, tier: number): SaveData {
@@ -728,9 +731,15 @@ function openTier(save: SaveData, tier: number): SaveData {
 
 function foremanBot(boss: ReadyBossId, options: Parameters<typeof createYardBot>[0]): Bot {
   if (boss === 'boss.cauldronKeeper') return createKeeperBot(options)
-  if (boss === 'boss.greatBellows') return createBellowsBot({ ...options, anvils: BELLOWS_ANVILS })
-  if (boss === 'boss.bellTongue') return createTongueBot({ ...options, plates: BELL_PLATES })
-  return createYardBot(options)
+  const hot = (kind: string) =>
+    stageHere()
+      .layout.heatables.filter((each) => each.kind === kind)
+      .map(({ at }) => at)
+  if (boss === 'boss.greatBellows')
+    return createBellowsBot({ ...options, anvils: hot('bellowsAnvil') })
+  if (boss === 'boss.bellTongue') return createTongueBot({ ...options, plates: hot('bellPlate') })
+  if (boss === 'boss.charMother') return createYardBot(options)
+  return createKeeperBot({ ...options, boss })
 }
 
 /** 다 한 의뢰는 그 자리에서 받고, 판 앞에서는 걸어서 할 수 있는 것을 맡는다 */

@@ -19,11 +19,11 @@ import { encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const Q: Command = { type: 'skill', slot: 0 }
@@ -40,10 +40,11 @@ interface Setup {
 function saveOf({ job = DEFAULT_JOB, level = 12, skill, branch, head, uniques }: Setup): SaveData {
   const save = createNewSave(7, job)
   Object.assign(save, { level })
-  save.bells = { rung: ['poi.gateBell'], lastTouched: 'poi.gateBell' }
-  save.world.found = ['poi.gateBell']
-  save.world.done = ['poi.gateBell']
+  save.bells = { rung: ['poi.sluiceBell'], lastTouched: 'poi.sluiceBell' }
+  save.world.found = ['poi.sluiceBell']
+  save.world.done = ['poi.sluiceBell']
   save.world.coldGateOpen = true
+  save.stage = { now: 'stage.pond', cleared: ['stage.pond'], away: {} }
   save.tutorial.boilUnlocked = true
   if (head) save.equipped['slot.head'].head = head
   if (skill) {

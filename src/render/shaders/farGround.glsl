@@ -3,6 +3,7 @@
 // 휘도가 1인 색. 벌은 쇳빛에 기름의 갈색이 배었고 능선은 서리가 앉아 조금 차다
 const vec3 SLAG_TONE = vec3(1.17, 0.97, 0.79);
 const vec3 RIDGE_TONE = vec3(0.98, 1.0, 1.04);
+const vec3 SNOW_TONE = vec3(0.91, 1.0, 1.13);
 
 // 가장 가까운 두 씨앗까지의 거리의 차와 그 칸의 난수. 금은 차가 0인 곳이다
 vec2 crustCells(vec2 q, uint seed) {
@@ -191,10 +192,21 @@ void ridgeGround(
     slope = mix(slope, 0.4 * fine.rg - 0.6 * nose * gradient / max(tilt, 1e-3), stair);
   }
   float outer = smoothstep(0.0, 2.2, edge + 1.2 * (drift - 0.5)) * (1.0 - steep);
-  y = mix(y, 0.066 * (1.0 + 0.5 * fine.b + 0.6 * swept.b), outer);
+  y = mix(max(0.9 * y, 0.068), 0.066 * (1.0 + 0.5 * fine.b + 0.6 * swept.b), outer);
+
+  // 바람에 쓸려 길게 누운 눈. 걷는 땅의 끝에 두껍게 몰리고, 길과 비탈과 큰풀무의 터에서는 밟히고 날려 얇다
+  float heap = 0.62 * valueNoise(q / vec2(9.0, 2.6), 166u) + 0.38 * valueNoise(q / vec2(2.3, 1.0), 167u);
+  float bank = smoothstep(-3.0, -0.5, edge) * (1.0 - smoothstep(0.6, 3.2, edge));
+  float depth = heap + 0.17 * bank;
+  float snow = smoothstep(0.53, 0.63, depth) * (1.0 - steep) * (1.0 - 0.75 * stair) * (1.0 - 0.75 * inYard);
+  float crest = snow * (1.0 - smoothstep(0.63, 0.72, depth));
+  float fresh = mix(clamp(0.127 * (1.0 + 0.1 * swept.b + 0.1 * crest), 0.11, 0.135), 0.088 * (1.0 + 0.3 * swept.b), outer);
+  y = mix(y, fresh, snow);
+  cavity = mix(cavity, 1.0, 0.85 * snow);
+  slope = mix(slope, 0.16 * swept.rg + 0.3 * crest * vec2(-0.7071, 0.7071), 0.85 * snow);
 
   float keep = cover * (1.0 - 0.85 * road * (1.0 - max(steep, stair)));
-  g.albedo = mix(g.albedo, RIDGE_TONE * y, keep);
+  g.albedo = mix(g.albedo, mix(RIDGE_TONE, SNOW_TONE, snow) * y, keep);
   g.albedo = mix(g.albedo, RIDGE_TONE * dot(g.albedo, LUMA), 0.85 * cover * (1.0 - keep));
   g.cavity = mix(g.cavity, cavity, keep);
   g.slope = mix(g.slope, slope, keep);
@@ -217,5 +229,8 @@ vec3 farStain(vec3 albedo, vec3 world, vec3 n, float above, float land) {
   float bed = fract(world.y / 0.34 + 0.5 * valueNoise(world.xz / 1.9, 172u));
   float lines = (1.0 - smoothstep(0.6, 0.85, abs(n.y))) * (1.0 - smoothstep(0.08, 0.2, bed));
   vec3 bleached = mix(vec3(y), RIDGE_TONE * y, 0.6) * (1.1 + 0.25 * (blot - 0.5)) * (1.0 - 0.3 * lines);
+  // 위를 보는 면에 앉은 눈. 발치의 낮은 것에는 앉지 않는다
+  float dusted = smoothstep(0.72, 0.92, n.y) * smoothstep(0.35, 0.8, above) * smoothstep(0.3, 0.55, blot);
+  bleached = mix(bleached, SNOW_TONE * 0.2, 0.6 * dusted);
   return mix(albedo, bleached, 0.9 * much);
 }

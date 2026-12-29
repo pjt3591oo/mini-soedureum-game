@@ -9,16 +9,15 @@ import {
   HUNTS,
   QUEST,
   QUEST_CORE,
-  QUEST_COURTYARD_STAGE,
   QUEST_GOODS,
   QUEST_ITEMS,
   QUEST_KINDS,
-  QUEST_OUTER_BELL,
   QUEST_PAY,
   QUEST_REGIONS,
   questTier,
 } from '../../data/quests.ts'
 import { forgeScale } from '../../data/reforge.ts'
+import { STAGES, stageOfRegion } from '../../data/stages.ts'
 import { hash } from '../../shared/hash.ts'
 import type { RegionId } from '../../shared/ids.ts'
 import {
@@ -33,25 +32,19 @@ import type { DeepReadonly } from '../../shared/types.ts'
 import type { SimContext } from '../context.ts'
 import { pickWeighted } from '../growth/loot.ts'
 import type { RunState } from '../pond/run.ts'
-import { isStreetOpen } from '../street/state.ts'
+import { canGo, isPastPond } from '../stage/stage.ts'
 import type { QuestState } from './state.ts'
 import { supplyOf } from './supply.ts'
 
 export type Place = Pick<SimContext, 'state' | 'world'>
 type Run = DeepReadonly<RunState>
 
-/** 쐐기문 종을 울려 세 지역과 굴과 들판의 사건이 열렸는가 */
-export const isOuterOpen = (run: Run): boolean => run.done.includes(QUEST_OUTER_BELL)
+/** 첫 스테이지를 깨 굴과 들판의 사건이 열렸는가 */
+export const isOuterOpen = (run: Run): boolean => isPastPond(run)
 
 /** 지금 갈 수 있는 지역 */
-export function isRegionOpen({ state }: Place, run: Run, region: RegionId): boolean {
-  if (region === 'region.pondVillage') return true
-  if (!isOuterOpen(run)) return false
-  // 굴이나 거리 안에서도 골짜기의 진행으로 본다
-  if (region === 'region.sunkenStreet') return isStreetOpen(run, state.land?.beaten.length ?? 0)
-  // 대주조당의 의뢰는 안뜰의 것이다
-  if (region === 'region.greatFoundry') return (state.land?.sootStage ?? 3) <= QUEST_COURTYARD_STAGE
-  return true
+export function isRegionOpen(run: Run, region: RegionId): boolean {
+  return canGo(run, stageOfRegion(region))
 }
 
 /** 되울림의 단계. 굴의 깊이가 아니다 */
@@ -67,7 +60,8 @@ const more = (need: number, echo: number, step: number): number =>
 /** 지금 붙을 수 있는 것 모두. 판에 있는 것과 같은 일은 뺀다 */
 function draftsOf(ctx: Place, run: Run, kind: QuestKind, cells: readonly QuestCell[]): Draft[] {
   const echo = echoOf(run)
-  const regions = QUEST_REGIONS.filter((id) => isRegionOpen(ctx, run, id))
+  // 마을의 판에는 그 스테이지의 일만 붙는다
+  const regions = QUEST_REGIONS.filter((id) => id === STAGES[run.stage.now].region)
   const isUp = (test: (cell: QuestCell) => boolean) => cells.some((c) => c.kind === kind && test(c))
   switch (kind) {
     case 'hunt':
@@ -100,10 +94,12 @@ function draftsOf(ctx: Place, run: Run, kind: QuestKind, cells: readonly QuestCe
     }
     case 'delve':
       if (!isOuterOpen(run)) return []
-      return DELVE_QUESTS.map(({ gate, region }) => ({
-        ...{ kind, region, gate, need: 1 },
-        ...(echo > 0 && { depth: echo }),
-      }))
+      return DELVE_QUESTS.filter(({ region }) => regions.includes(region)).map(
+        ({ gate, region }) => ({
+          ...{ kind, region, gate, need: 1 },
+          ...(echo > 0 && { depth: echo }),
+        }),
+      )
     case 'event':
       return isOuterOpen(run) ? [{ kind, region: null, need: echo > 0 ? 2 : 1 }] : []
   }

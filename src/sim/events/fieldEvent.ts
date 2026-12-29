@@ -1,7 +1,8 @@
 // 들판의 사건을 내고 끝낸다(02의 8.6절). 언제 무엇이 날지는 회차의 시드와 센 수로 정하고, 걷는 동안에만 시계가 간다.
-import { DELVE_GATES, DELVE_OPENS_AT } from '../../data/delve.ts'
+
+import { DELVE_GATES } from '../../data/delve.ts'
 import { FIELD_EVENT, FIELD_EVENT_TICKS, SIEGE, SURGE } from '../../data/fieldEvents.ts'
-import { VILLAGE_BELL } from '../../data/village.ts'
+import { STAGES } from '../../data/stages.ts'
 import { FIELD_EVENT_IDS, type FieldEventGrade, type FieldEventId } from '../../shared/delve.ts'
 import { hash } from '../../shared/hash.ts'
 import { distance, TAU } from '../../shared/math.ts'
@@ -11,6 +12,7 @@ import type { SimContext } from '../context.ts'
 import { tierOf } from '../echo/tier.ts'
 import { regionAt } from '../pond/rewards.ts'
 import type { RunState } from '../pond/run.ts'
+import { isPastPond } from '../stage/stage.ts'
 import { canGo } from '../world/collide.ts'
 import { insidePolygon } from '../world/geometry.ts'
 import { inCourtyard } from '../world/packs.ts'
@@ -49,18 +51,23 @@ function canStart({ state, world }: SimContext, run: RunState): boolean {
   const { player, boss } = state
   const { land } = world
   if (!land || run.altar || run.street?.inside || boss || player.health <= 0) return false
-  if (!run.done.includes(DELVE_OPENS_AT)) return false
+  if (!isPastPond(run)) return false
   const { layout } = land
   if (inCourtyard(layout, player)) return false
   const { clear } = FIELD_EVENT
-  if (DELVE_GATES.some((gate) => distance(gate, player) < clear.gate)) return false
+  if (
+    DELVE_GATES.some(
+      (gate) => gate.region === STAGES[run.stage.now].region && distance(gate, player) < clear.gate,
+    )
+  )
+    return false
   if (layout.quietZones.some((zone) => insidePolygon(player.x, player.z, zone))) return false
   if (tierOf(state) > 0 && layout.deepYards?.some(({ at }) => distance(at, player) < clear.yard)) {
     return false
   }
   return layout.pois.every(({ id, kind, at }) => {
     const away = distance(at, player)
-    if (id === VILLAGE_BELL) return away >= clear.village
+    if (id === STAGES[run.stage.now].village) return away >= clear.village
     if (kind === 'foremanYard' || kind === 'greatBell') return away >= clear.yard
     return kind !== 'anvilAltar' || away >= clear.altar
   })

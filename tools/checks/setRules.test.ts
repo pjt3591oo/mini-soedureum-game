@@ -10,6 +10,7 @@ import type { GearTier, SetId, SetPieceId, SkillBranch } from '../../src/shared/
 import type { EnemyId, SkillId } from '../../src/shared/ids.ts'
 import { DEFAULT_JOB, JOB_IDS, type JobId } from '../../src/shared/jobs.ts'
 import { createRng } from '../../src/shared/rng.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import type { Command, Item, MenuCommand, SimEvent } from '../../src/shared/types.ts'
 import type { EnemyState } from '../../src/sim/ai/enemyState.ts'
 import { effectOf } from '../../src/sim/combat/effects.ts'
@@ -29,11 +30,12 @@ import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
+import { createStageWorld } from './stageWorld.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const Q: Command = { type: 'skill', slot: 0 }
@@ -67,10 +69,11 @@ const readBack = (save: SaveData) => {
 function saveOf({ job, skills = [], branch, set, pieces = 4, more }: Setup): SaveData {
   const save = createNewSave(7, job ?? (set && SETS[set].job) ?? DEFAULT_JOB)
   save.level = 12
-  save.bells = { rung: ['poi.gateBell'], lastTouched: 'poi.gateBell' }
-  save.world.found = ['poi.gateBell']
-  save.world.done = ['poi.gateBell']
+  save.bells = { rung: ['poi.sluiceBell'], lastTouched: 'poi.sluiceBell' }
+  save.world.found = ['poi.sluiceBell']
+  save.world.done = ['poi.sluiceBell']
   save.world.coldGateOpen = true
+  save.stage = { now: 'stage.pond', cleared: ['stage.pond'], away: {} }
   save.tutorial.boilUnlocked = true
   save.skills.owned = [...new Set([...save.skills.owned, ...skills])].sort()
   save.skills.slots = [skills[0] ?? null, skills[1] ?? null, null]
@@ -412,29 +415,48 @@ describe('벌의 뽑기', () => {
     expect(own).toBeGreaterThanOrEqual(6)
   })
 
-  /** 정예 열넷과 상자 여섯은 셋째 지역과 마당에 남은 것을 거의 다 잡은 셈이다 */
-  test('이야기 한 판에 하나에서 셋, 되울림 한 단계에 셋에서 다섯쯤이다', () => {
-    const at = (tier: number, elites: number, chests: number, foremen: number) =>
-      (elites * setChance('elite', tier) +
-        chests * setChance('chest', tier) +
-        foremen * setChance('foreman', tier)) /
-      1000
-    const story = at(0, 14, 6, 2)
-    expect(story).toBeGreaterThan(1)
-    expect(story + setChance('delve', 0) / 1000).toBeLessThan(3)
-    for (const tier of [1, 5, 10]) {
-      const elites = world.land.spawns.reduce(
-        (sum, spawn) =>
-          sum + echoRoster(spawn, spawn.members, tier).filter(({ elite }) => elite).length,
-        0,
-      )
-      const got = at(tier, elites, 14, 4)
-      expect(got, `${tier}단계`).toBeGreaterThan(3)
-      expect(got, `${tier}단계`).toBeLessThan(5)
+  /** 그 확률로 정예와 상자와 도편수를 다 잡았을 때의 벌 */
+  const got = (tier: number, elites: number, chests: number, foremen: number) =>
+    (elites * setChance('elite', tier) +
+      chests * setChance('chest', tier) +
+      foremen * setChance('foreman', tier)) /
+    1000
+
+  test('굴은 되울림에서 더 자주 주고 이름쇠의 덤은 하나가 안 된다', () => {
+    for (const tier of [1, 5, 10])
       expect(setChance('delve', tier)).toBeGreaterThan(setChance('delve', 0))
-    }
     expect(DELVE_REWARD.named.extra).toBeLessThan(1)
   })
+
+  test('되울림 한 단계를 다 돌면 셋에서 다섯쯤이다', () => {
+    const lands = STAGE_IDS.map((id) => createStageWorld(id).land)
+    const chests = lands.flatMap(({ layout }) =>
+      (layout.usables ?? []).filter(({ kind }) => kind === 'chest'),
+    )
+    for (const tier of [1, 5, 10]) {
+      const elites = lands
+        .flatMap(({ spawns }) => spawns)
+        .flatMap((spawn) => echoRoster(spawn, spawn.members, tier))
+        .filter(({ elite }) => elite)
+      const all = got(tier, elites.length, chests.length, 4)
+      expect(all, `${tier}단계`).toBeGreaterThan(3)
+      expect(all, `${tier}단계`).toBeLessThan(5)
+    }
+  }, 60_000)
+
+  // 벌은 도편수 둘을 꺾은 뒤부터 나온다. 남은 땅은 식은 능선, 가라앉은 거리, 대주조당이다
+  test('이야기 한 판에 하나에서 셋이다', () => {
+    const lands = STAGE_IDS.slice(3).map((id) => createStageWorld(id).land)
+    const elites = lands.flatMap(({ spawns }) =>
+      spawns.flatMap(({ members }) => members.filter(({ elite }) => elite)),
+    )
+    const chests = lands.flatMap(({ layout }) =>
+      (layout.usables ?? []).filter(({ kind }) => kind === 'chest'),
+    )
+    const story = got(0, elites.length, chests.length, 1)
+    expect(story).toBeGreaterThan(1)
+    expect(story).toBeLessThan(3)
+  }, 60_000)
 })
 
 const AFFIXES = ['affix.health', 'affix.armor', 'affix.moveSpeed'] as const
@@ -612,9 +634,8 @@ describe('모음집과 벌의 살림', () => {
         if (save.growth) save.growth.goods = { 'material.foremanCore': 1 }
       },
     })
-    it.run.done.push('poi.wedgeGate')
     const bell = world.land.layout.usables?.find(
-      ({ poi, kind }) => poi === 'poi.gateBell' && kind === 'bell',
+      ({ poi, kind }) => poi === 'poi.sluiceBell' && kind === 'bell',
     )
     if (!bell) throw new Error('곁종이 없다')
     it.step({ type: 'debug', op: 'teleport', x: bell.x, z: bell.z + bell.radius + 1 })

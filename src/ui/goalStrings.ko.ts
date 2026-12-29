@@ -125,7 +125,7 @@ export const GOAL_STRINGS = {
   'feat.mastery': { text: '벼린 단' },
   'feat.flawlessEcho': { text: '한 숨에' },
   'feat.level': { text: '익은 손' },
-  'feat.bells': { text: '아홉 종' },
+  'feat.bells': { text: '골짜기의 종' },
   'feat.foremen': { text: '세 도편수' },
   'feat.ending': { text: '먼동' },
   'feat.places': { text: '골짜기를 걷다' },

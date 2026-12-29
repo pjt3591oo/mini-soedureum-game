@@ -1,10 +1,13 @@
 // 도전 굴의 규칙(02의 8.5절): 땅이 이어지는가, 한 판의 처음과 끝, 쓰러짐, 저장, 재생. 싸움은 적의 생명을 없애 줄인다.
 import { describe, expect, test } from 'vitest'
-import { DEEP_YARDS, DELVE_CLASH, DELVE_GATES, frontOf } from '../../src/data/delve.ts'
+import { isDeepBoss } from '../../src/data/bosses.ts'
+import { DELVE_CLASH, DELVE_GATES, frontOf } from '../../src/data/delve.ts'
 import { tierLevels } from '../../src/data/echo.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { DELVE_HARD_IDS, DELVE_HELP_IDS, type DelveEnd } from '../../src/shared/delve.ts'
 import { hash } from '../../src/shared/hash.ts'
 import { distance } from '../../src/shared/math.ts'
+import type { StageId } from '../../src/shared/stages.ts'
 import type { Vec2 } from '../../src/shared/types.ts'
 import { buildDelveMap, insideRoom } from '../../src/sim/delve/map.ts'
 import { eliteCount, rosterOf, starOf, waveCount, waveSize } from '../../src/sim/delve/rooms.ts'
@@ -16,9 +19,9 @@ import { canGo } from '../../src/sim/world/collide.ts'
 import type { SimWorld } from '../../src/sim/world/world.ts'
 import { courtyardSave } from '../bots/courtyardSave.ts'
 import { goTo, HEAL, KILL, type Play, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { endedAt, worldOf } from './stageSaves.ts'
 
-const world = createPondWorld()
+const world = worldOf('stage.pond')
 
 const stateFor = (seed: number, end: DelveEnd = 'elites', more: Partial<DelveState> = {}) => {
   const delve: DelveState = {
@@ -185,9 +188,9 @@ describe('굴 한 판', () => {
     expect(again.finalHash).toBe(sim.hash())
   })
 
-  test('종을 울리기 전에는 닫혀 있다', () => {
+  test('못골을 깨기 전에는 닫혀 있다', () => {
     const save = storySave()
-    save.world.done = ['poi.sluiceBell']
+    save.stage = { now: 'stage.pond', cleared: [], away: {} }
     const played = play(world, save)
     enter(played)
     expect(played.run.delveOffer?.lock).toBe('shut')
@@ -254,33 +257,42 @@ test('서로 지우는 짝은 있는 조건뿐이다', () => {
 
 describe('들판의 새 보스', () => {
   const ended = withEnding({ ...courtyardSave(), level: 12, xp: 0 }, 5)
-  const echoSave = (tier: number) =>
-    reload({
-      ...ended,
-      echo: { tier, open: tier, beaten: [], sites: [], named: [], ticks: 0, kills: 0 },
-    })
-  const [yard] = DEEP_YARDS
+  const enterEcho = (tier: number, stage: StageId) => {
+    const echo = { ...{ tier, open: tier, beaten: [], sites: [], named: [] }, ticks: 0, kills: 0 }
+    return play(worldOf(stage), endedAt({ ...ended, echo }, stage))
+  }
+  const yardOf = (stage: StageId) => {
+    const { pois, deepYards = [] } = STAGE_MAPS[stage].layout
+    const yard = [...pois, ...deepYards].find(({ boss }) => boss && isDeepBoss(boss))
+    if (!yard?.boss) throw new Error(stage)
+    return { at: yard.at, boss: yard.boss }
+  }
+  const slay = (played: Play, stage: StageId) => {
+    const { at, boss } = yardOf(stage)
+    const { step, sim, events } = played
+    step([goTo({ x: at.x + 6, z: at.z })], 5)
+    expect(sim.view.boss?.id).toBe(boss)
+    for (let i = 0; i < 20 && sim.view.boss; i++) step([HEAL, KILL], 10)
+    expect(events.find((event) => event.type === 'bossSlain')?.boss).toBe(boss)
+    step([HEAL], 30)
+    expect(sim.view.boss).toBeNull()
+    expect(reload(sim.exportSave()).echo?.beaten).toEqual([boss])
+    expect(played.broken).toEqual([])
+  }
 
-  test('1단계에는 서지 않고, 2단계부터 서고, 꺾으면 이번 단계에는 다시 서지 않는다', () => {
-    const first = play(world, echoSave(1))
-    first.step([goTo(yard.at)], 5)
+  test('찌끼벌의 모루등은 1단계에는 서지 않고, 2단계부터 서고, 꺾으면 이번 단계에는 다시 서지 않는다', () => {
+    const first = enterEcho(1, 'stage.slagFlat')
+    first.step([goTo(yardOf('stage.slagFlat').at)], 5)
     expect(first.sim.view.boss).toBeNull()
-    for (const { at, boss } of DEEP_YARDS) {
-      const played = play(world, echoSave(2))
-      const { step, sim, events } = played
-      step([goTo({ x: at.x + 6, z: at.z })], 5)
-      expect(sim.view.boss?.id).toBe(boss)
-      for (let i = 0; i < 20 && sim.view.boss; i++) step([HEAL, KILL], 10)
-      expect(events.find((event) => event.type === 'bossSlain')?.boss).toBe(boss)
-      step([HEAL], 30)
-      expect(sim.view.boss).toBeNull()
-      expect(reload(sim.exportSave()).echo?.beaten).toEqual([boss])
-      expect(played.broken).toEqual([])
-    }
+    slay(enterEcho(2, 'stage.slagFlat'), 'stage.slagFlat')
+  })
+
+  test('못골의 끝 보스인 굴림바퀴는 1단계부터 서고, 꺾으면 이번 단계에는 다시 서지 않는다', () => {
+    slay(enterEcho(1, 'stage.pond'), 'stage.pond')
   })
 
   test('되울림에서는 이어 온 단계 이하의 깊이를 고르고, 상자가 그 단계를 따른다', () => {
-    const played = play(world, echoSave(3))
+    const played = enterEcho(3, 'stage.pond')
     const { step, run, menu } = played
     step([goTo(MOUTH)], 2)
     expect(run.delveOffer?.most).toBe(3)

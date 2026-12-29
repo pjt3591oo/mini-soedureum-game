@@ -1,4 +1,6 @@
 // 못골의 계기. HudLayer 곁에 놓는다. 화면 가운데와 발밑을 비우고 가장자리에만 둔다(04의 14.2절).
+import { nextStage, stageNo, stageOfRegion } from '../data/stages.ts'
+import { stageHere } from '../data/world/stages/index.ts'
 import type { EliteId, EnemyId } from '../shared/ids.ts'
 import { Art } from './art.tsx'
 import { BossGauge, PassageLine } from './bossHud.tsx'
@@ -6,7 +8,7 @@ import { type Hud, readAimed } from './bridge.ts'
 import { itemName, lookOf } from './gear.ts'
 import { RATTLE_GLYPHS, SKILL_GLYPHS } from './icons.tsx'
 import type { ShownNotice } from './notices.ts'
-import { type PondHud, readBlock, readOthers } from './pondBridge.ts'
+import { type PondHud, readBlock } from './pondBridge.ts'
 import './pondHud.css'
 import { DelvePanel, EventPanel } from './delve/fieldHud.tsx'
 import type { GrowthHud } from './growthBridge.ts'
@@ -53,7 +55,7 @@ function Lead({ hud, labels }: KeyedProps) {
       ) : street ? (
         <StreetPanel now={street} way={hud.delveWay.value} />
       ) : (
-        <Goal hud={hud} labels={labels} brief={event !== null || over !== null} />
+        <Goal hud={hud} />
       )}
       <EventPanel now={event} over={over} />
       <QuestLines
@@ -98,35 +100,17 @@ function StreetPanel({ now, way }: { now: StreetNow; way: string }) {
   )
 }
 
-/** 할 일 하나. 고를 지역이 있으면 그 아래에 다른 지역과 가는 쪽을 함께 보인다 */
-function Goal({ hud, labels, brief }: KeyedProps & { brief: boolean }) {
+/** 할 일 하나 */
+function Goal({ hud }: LayerProps) {
   const goal = hud.goal.value
   // 도편수와 싸우는 동안에는 그의 계기만 남긴다
   if (goal === null || hud.boss.value !== null) return null
-  const region = hud.goalRegion.value
-  // 사건이 벌어지는 동안에는 한 줄만 둔다
-  const others = brief ? [] : readOthers(hud.others.value)
-  const suggested = hud.suggested.value
   return (
     <div class="goals">
       <p key={goal} class="goal-line plate">
-        {region && <b>{say(region)}</b>}
         {say(`goal.${goal}`)}
         <GoalWay hud={hud} />
       </p>
-      {others.map((each) => (
-        <p key={each.region} class="goal-other plate">
-          <b>{say(each.region)}</b>
-          <Way packed={each.way} />
-          {each.region === suggested && <span>{say('where.suggested')}</span>}
-        </p>
-      ))}
-      {others.length > 0 && (
-        <p class="goal-pick">
-          <kbd>{labels.pause}</kbd>
-          {say('where.pick')}
-        </p>
-      )}
     </div>
   )
 }
@@ -203,6 +187,7 @@ function RegionName({ hud }: LayerProps) {
   if (region === null) return null
   return (
     <div key={region} class="region-name">
+      <small>{say(`stageNo.${stageNo(stageOfRegion(region)) as 1}`)}</small>
       <b>{placeName(region)}</b>
       <span>{say(`enter.${region}`)}</span>
     </div>
@@ -402,6 +387,7 @@ export function UseLine({ hud, labels }: KeyedProps) {
   if (use === null) return null
   const locked = hud.useLocked.value
   const npc = hud.useNpc.value
+  const next = nextStage(stageHere().id)
   if (locked) {
     return (
       <p class="prompt plate use-locked">
@@ -414,6 +400,7 @@ export function UseLine({ hud, labels }: KeyedProps) {
     <p class="prompt plate use-line">
       <kbd>{labels.use}</kbd>
       {npc && <b>{say('npc.full', say(`${npc}.trade`), say(npc))}</b>}
+      {use === 'stageExit' && next && <b>{say(next)}</b>}
       {say(`use.${use}`)}
     </p>
   )

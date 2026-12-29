@@ -26,11 +26,11 @@ import { createNewSave, type SaveData, withJobSkill } from '../../src/sim/save/s
 import type { SimState } from '../../src/sim/state.ts'
 import { castWalls } from '../../src/sim/world/collide.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const Q: Command = { type: 'skill', slot: 0 }
@@ -49,10 +49,11 @@ interface Setup {
 function saveOf({ job = DEFAULT_JOB, level = 12, skill, branch, rank, head }: Setup): SaveData {
   const save = createNewSave(7, job)
   Object.assign(save, { level })
-  save.bells = { rung: ['poi.gateBell'], lastTouched: 'poi.gateBell' }
-  save.world.found = ['poi.gateBell']
-  save.world.done = ['poi.gateBell']
+  save.bells = { rung: ['poi.sluiceBell'], lastTouched: 'poi.sluiceBell' }
+  save.world.found = ['poi.sluiceBell']
+  save.world.done = ['poi.sluiceBell']
   save.world.coldGateOpen = true
+  save.stage = { now: 'stage.pond', cleared: ['stage.pond'], away: {} }
   save.tutorial.boilUnlocked = true
   if (head) save.equipped['slot.head'].head = head
   if (skill) {
@@ -183,7 +184,7 @@ describe('기본 공격', () => {
   test('불줄기는 벽에서 멈추고 너머의 적을 태우지 않는다. 짧아진 길이를 알린다', () => {
     const it = open({ job: 'job.bellows', head: 'head.pick' })
     // 벽이 가까운 자리
-    it.step({ type: 'debug', op: 'teleport', x: 100, z: 850 })
+    it.step({ type: 'debug', op: 'teleport', x: 385, z: 870 })
     it.wait(2)
     const { x, z } = it.player
     const shareAt = (turn: number) =>
@@ -691,7 +692,7 @@ describe('직업 바꾸기', () => {
   const atBell = (setup: Setup) => {
     const it = open(setup)
     const bell = world.land.layout.usables?.find(
-      ({ poi, kind }) => poi === 'poi.gateBell' && kind === 'bell',
+      ({ poi, kind }) => poi === 'poi.sluiceBell' && kind === 'bell',
     )
     if (!bell) throw new Error('곁종이 없다')
     const op = { type: 'debug', op: 'teleport' } as const

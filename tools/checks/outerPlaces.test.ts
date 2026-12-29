@@ -1,40 +1,44 @@
 // 선택 자리의 규칙(02의 8.1~8.3·16.1절): 거푸집 굴 넷, 비문 넷, 고개 제단 둘. 자리를 옮기고 적을 부수는 데만
-// 디버그 명령을 쓴다. 닿는지는 `pond.test.ts`와 `slagRidge.test.ts`가 상태마다 본다.
-import { beforeAll, describe, expect, test } from 'vitest'
+// 디버그 명령을 쓴다. 닿는지는 `stages.test.ts`가 본다.
+import { describe, expect, test } from 'vitest'
 import { PACK } from '../../src/data/packs.ts'
 import { ALTAR, ALTAR_WAVES } from '../../src/data/waves.ts'
 import { PLATES } from '../../src/data/world/outerPlaces.ts'
 import { PITS, type PitName } from '../../src/data/world/outerTerrain.ts'
-import { VALLEY_LAYOUT } from '../../src/data/world/valleyLayout.ts'
+import { findPoi, STAGE_MAPS, stageOfPoi } from '../../src/data/world/stages/index.ts'
 import type { PoiId } from '../../src/shared/ids.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
 import type { Command, DeepReadonly, SimEvent, Vec2 } from '../../src/shared/types.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import { createRecordedSim, playReplay } from '../../src/sim/replay.ts'
 import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
-import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
 import { sayIfAny } from '../../src/ui/pondStrings.ko.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { worldOf } from './stageSaves.ts'
 
-let world: GeneratedWorld
-beforeAll(() => {
-  world = createPondWorld()
-})
+/** 그 자리가 있는 스테이지 */
+const stageOf = (poi: PoiId): StageId => {
+  const id = stageOfPoi(poi)
+  if (!id) throw new Error(poi)
+  return id
+}
 
 const FOREMEN = ['boss.charMother', 'boss.cauldronKeeper', 'boss.greatBellows'] as const
-/** 쇠문을 열고 도편수 셋을 꺾어 쐐기를 모두 박은 저장 */
-function driven(): SaveData {
+/** 쇠문을 열고 도편수 셋을 꺾어 쐐기를 모두 박은 저장. 그 자리가 있는 스테이지에 선다 */
+function driven(poi: PoiId): SaveData {
   const save = createNewSave(7)
   save.world.coldGateOpen = true
   save.bells = { rung: ['poi.sluiceBell'], lastTouched: 'poi.sluiceBell' }
   save.world.found = ['poi.sluiceBell']
   save.world.done = ['poi.sluiceBell']
   save.foremen = { beaten: [...FOREMEN].sort(), wedgesDriven: 3 }
+  save.stage = { now: stageOf(poi), cleared: STAGE_IDS.slice(0, 4), away: {} }
   return save
 }
 
 function stage(save: SaveData) {
+  const world = worldOf(save.stage?.now ?? 'stage.pond')
   let state: DeepReadonly<SimState> | null = null
   const recorded = createRecordedSim({
     ...{ build: 'test', runSeed: 7, world, save },
@@ -82,17 +86,19 @@ function stage(save: SaveData) {
 }
 const typesOf = (events: readonly SimEvent[]) => events.map(({ type }) => type)
 const usable = (poi: PoiId, kind: string): Vec2 => {
-  const found = VALLEY_LAYOUT.usables?.find((each) => each.poi === poi && each.kind === kind)
+  const { usables } = STAGE_MAPS[stageOf(poi)].layout
+  const found = usables?.find((each) => each.poi === poi && each.kind === kind)
   if (!found) throw new Error(`${poi}에 ${kind}이 없다`)
   return found
 }
 
 describe.each(Object.keys(PITS) as PitName[])('%s', (name) => {
   const poi = `poi.${name}` as PoiId
+  const world = worldOf(stageOf(poi))
   const packs = () => world.spawns.filter(({ place }) => place === poi)
 
   test('칸을 모두 치워야 시렁이 열리고, 고르면 끝나며, 다시 와도 나오지 않는다', () => {
-    const it = stage(driven())
+    const it = stage(driven(poi))
     const rack = usable(poi, 'rack')
     const rooms = PITS[name].rooms
     // 적이 남아 있으면 시렁이 열리지 않는다. 문 앞의 첫 칸만 치우고 시렁으로 간다
@@ -145,7 +151,8 @@ describe.each(Object.keys(PITS) as PitName[])('%s', (name) => {
 })
 
 test('굴의 일부만 치우고 저장하면 치운 만큼만 비어 있다', () => {
-  const it = stage(driven())
+  const world = worldOf(stageOf('poi.nearPit'))
+  const it = stage(driven('poi.nearPit'))
   it.clear(PITS.nearPit.rooms[0])
   const save = it.sim.exportSave()
   const gone = save.world.spentSpawns.filter((each) => each.startsWith('wave.nearPit:'))
@@ -163,7 +170,7 @@ test('굴의 일부만 치우고 저장하면 치운 만큼만 비어 있다', (
 describe.each(Object.entries(PLATES))('%s', (id, at) => {
   test('읽을 때마다 글이 뜨고 경험치는 처음 한 번이다', () => {
     const poi = id as PoiId
-    const it = stage(driven())
+    const it = stage(driven(poi))
     it.clear({ x: at.x - 0.9, z: at.z + 0.9 })
     expect(it.run.use).toMatchObject({ kind: 'plate', poi, locked: null })
     const total = () => it.run.level * 100_000 + it.run.xp
@@ -191,7 +198,7 @@ describe.each([
     const { stages } = ALTAR_WAVES[wave]
     expect(stages.map(({ length }) => length)).toEqual(counts)
     const { x, z } = usable(poi, 'altar')
-    const it = stage(driven())
+    const it = stage(driven(poi))
     it.clear({ x: x - 1.2, z: z + 1.2 })
     expect(typesOf(it.step({ type: 'use' }))).toContain('altarStarted')
     const all: SimEvent[] = []
@@ -204,11 +211,11 @@ describe.each([
     }
     expect(typesOf(all)).toEqual(expect.arrayContaining(['altarCleared', 'skillGained']))
     expect(it.run.done).toContain(poi)
-    const gives = VALLEY_LAYOUT.pois.find(({ id }) => id === poi)?.gives
+    const gives = findPoi(poi)?.poi.gives
     expect(it.run.skills).toContain(gives)
 
     // 앞의 세 칸이 찼고 넷째가 비었으면 거기에 든다. 저장에도 남는다
-    const loaded = driven()
+    const loaded = driven(poi)
     const worn = ['skill.ringIron', 'skill.bellowsBreath', 'skill.sparkCast'] as const
     loaded.skills = { owned: [...worn].sort(), slots: [...worn] }
     const full = stage(loaded)

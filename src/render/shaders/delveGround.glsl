@@ -1,6 +1,6 @@
 // 굴 "깊은 거푸집"의 바닥(04의 9.5절). 방마다 재질이 다르다: 주철판, 주물 모래, 내화벽돌, 둥글게 깐 쇠.
 // 알베도 0.068~0.135를 지킨다. 자료의 짝은 build/delveFloor.ts다.
-#ifdef DELVE
+#if defined(DELVE) || defined(SUNKEN)
 // 휘도가 1인 색
 const vec3 PLATE_TONE = vec3(0.98, 1.0, 1.06);
 const vec3 SAND_TONE = vec3(1.12, 0.98, 0.82);

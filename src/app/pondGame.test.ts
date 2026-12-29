@@ -1,36 +1,57 @@
 // 못골의 사건이 저장과 화면으로 이어지는지 본다. sim은 진짜이고 저장소와 탭 잠금만 가짜다.
 import { signal } from '@preact/signals'
-import { beforeAll, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { POND_SAVE_V1 } from '../../tools/checks/pondSaveV1.ts'
-import { createPondWorld } from '../../tools/checks/pondWorld.ts'
-import { WEDGE_SOCKETS } from '../data/journey.ts'
-import { NPCS } from '../data/village.ts'
-import { CHAR_YARD_MOUTH } from '../data/world/forestPlaces.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { createStageWorld } from '../../tools/checks/stageWorld.ts'
+import { journeyOf } from '../data/journey.ts'
+import { STAGES } from '../data/stages.ts'
+import { enterStage, findPoi, folkHere, STAGE_MAPS, stageHere } from '../data/world/stages/index.ts'
+import type { NpcId, PoiId } from '../shared/ids.ts'
+import type { StageId } from '../shared/stages.ts'
 import type { Command, SimEvent, Vec2 } from '../shared/types.ts'
 import { createNewSave, type SaveData } from '../sim/save/schema.ts'
+import { stageSaveOf } from '../sim/save/stageCodec.ts'
 import { createSim } from '../sim/sim.ts'
 import type { GeneratedWorld } from '../sim/world/generate.ts'
 import type { Screen } from '../ui/gameUi.tsx'
 import { openSave } from './autosave.ts'
+import { handOver, takeOver } from './passing.ts'
 import { createPondGame } from './pondGame.ts'
-import { loadRunNotes, saveRunNotes } from './runNotes.ts'
+import { loadRunNotes } from './runNotes.ts'
 import type { Stage } from './session.ts'
 import { createMemoryStore, SAVE_KEY } from './storage.ts'
 
-let world: GeneratedWorld
-beforeAll(() => {
-  world = createPondWorld()
-})
+const worlds = new Map<StageId, GeneratedWorld>()
+/** 무대처럼 그 스테이지에 들어선다 */
+function worldOf(id: StageId): GeneratedWorld {
+  enterStage(id)
+  const world = worlds.get(id) ?? createStageWorld(id)
+  worlds.set(id, world)
+  return world
+}
+/** 지금 스테이지에서 F로 쓰는 것의 자리 */
+function useOf(kind: string, poi?: PoiId): Vec2 {
+  const { usables = [] } = stageHere().layout
+  const found = usables.find((each) => each.kind === kind && (!poi || each.poi === poi))
+  if (!found) throw new Error(`${kind} ${poi}가 없다`)
+  return { x: found.x, z: found.z }
+}
+const besideFolk = (id: NpcId): Vec2 => {
+  const found = folkHere(id)
+  if (!found) throw new Error(id)
+  return { x: found.x - 0.9, z: found.z + 0.9 }
+}
+const { village: KILN_TOWN, yard: CHAR_YARD } = STAGES['stage.charWood']
+const YARD_AT = findPoi(CHAR_YARD)?.poi.at as Vec2
+/** 숯어미의 터 안. 들어서면 싸움이 열린다 */
+const IN_YARD = { x: YARD_AT.x, z: YARD_AT.z + 7 }
+const SOCKET = journeyOf(STAGE_MAPS['stage.charWood']).socket as Vec2
 
 type Store = ReturnType<typeof createMemoryStore>
 const locks = {
   request: (_name: string, _options: LockOptions, held: (lock: Lock | null) => unknown) =>
     Promise.resolve(held({ name: 'save', mode: 'exclusive' })),
 } as unknown as LockManager
-
-const RACK = { x: 508, z: 753.5 }
-const GATE_BELL = { x: 530, z: 627.6 }
 
 /** 물목 종까지 온 저장 */
 function begun(change: (save: SaveData) => void = () => {}): Store {
@@ -47,11 +68,13 @@ const stored = (store: Store): SaveData | null =>
 
 async function open(store: Store, known: readonly string[] = [], notes = store) {
   const opened = await openSave(store, locks)
-  const sim = createSim({ runSeed: 5, world, save: opened.save ?? undefined })
+  const now = opened.save ? stageSaveOf(opened.save).now : 'stage.pond'
+  const sim = createSim({ runSeed: 5, world: worldOf(now), save: opened.save ?? undefined })
   const { run } = sim.view
   if (!run) throw new Error('회차가 없다')
   const screen = signal<Screen>('none')
   const shown: Screen[] = []
+  const moved: unknown[] = []
   const game = createPondGame({
     ...{ stage: { sim, exportSave: sim.exportSave } as unknown as Stage, run, opened },
     ...{ isNew: false, screen, knownHints: () => known, notes },
@@ -61,6 +84,7 @@ async function open(store: Store, known: readonly string[] = [], notes = store) 
       if (next !== 'ritual') screen.value = next
     },
     ...{ onBagOpened() {}, onSkillWorn() {}, onNew() {}, onPractice() {} },
+    onStage: (held) => moved.push(held),
   })
   const present = () => {
     const events: SimEvent[] = [...sim.drainEvents()]
@@ -71,7 +95,7 @@ async function open(store: Store, known: readonly string[] = [], notes = store) 
     present()
   }
   return {
-    ...{ game, run, screen, shown, step, present, view: sim.view },
+    ...{ game, run, screen, shown, moved, step, present, view: sim.view },
     revive() {
       sim.applyPaused([{ type: 'revive' }])
       present()
@@ -91,7 +115,7 @@ test('종을 울리면 저장하고, 다시 열면 그 뒤에서 잇는다', asy
   const store = createMemoryStore()
   const first = await open(store)
   first.step({ type: 'debug', op: 'gate', id: 'gate.cold', open: true })
-  first.go({ x: 374, z: 881.6 })
+  first.go(useOf('bell', 'poi.sluiceBell'))
   expect(stored(store)?.bells.rung ?? []).toEqual([])
   first.step({ type: 'use' })
   expect(stored(store)?.bells.rung).toEqual(['poi.sluiceBell'])
@@ -107,9 +131,7 @@ test('마을 사람에게 F를 쓰면 그 사람의 화면이 열리고, 산 것
     save.scrap = 1000
   })
   const { game, go, step, present, screen, run } = await open(store)
-  const smith = NPCS.find(({ id }) => id === 'npc.smith')
-  if (!smith) throw new Error('대장장이가 없다')
-  go({ x: smith.x - 0.9, z: smith.z + 0.9 })
+  go(besideFolk('npc.smith'))
   step({ type: 'use' })
   expect(screen.value).toBe('npc')
   expect(game.ui.npc.value).toBe('npc.smith')
@@ -131,7 +153,7 @@ test('시렁은 고르지 않고 닫아도, 다시 열어도 또 열린다. 고�
     save.skills.owned = ['skill.ringIron']
   })
   const first = await open(store)
-  first.go(RACK)
+  first.go(useOf('rack'))
   first.step({ type: 'use' })
   expect(first.screen.value).toBe('choice')
   expect(first.game.ui.offer.value).toHaveLength(3)
@@ -139,7 +161,7 @@ test('시렁은 고르지 않고 닫아도, 다시 열어도 또 열린다. 고�
   first.wait(5)
 
   const again = await open(store)
-  again.go(RACK)
+  again.go(useOf('rack'))
   again.step({ type: 'use' })
   expect(again.screen.value).toBe('choice')
   const [rattle] = again.game.ui.offer.value
@@ -150,38 +172,69 @@ test('시렁은 고르지 않고 닫아도, 다시 열어도 또 열린다. 고�
   expect(again.run.rackTaken).toBe(true)
 })
 
-test('쐐기문 종을 울려도 멈추지 않고, 한 줄을 띄운 채 세 지역이 열린다', async () => {
+test('끝 보스를 꺾으면 한 줄로 알리고, 떨어진 것이 보인 뒤에 마무리 화면을 연다', async () => {
   const store = begun()
   const it = await open(store)
-  it.go(GATE_BELL)
-  it.step({ type: 'use' })
-  expect(stored(store)?.bells.rung).toContain('poi.gateBell')
+  const at = findPoi(STAGES['stage.pond'].yard)?.poi.at as Vec2
+  it.step({ type: 'debug', op: 'teleport', x: at.x - 4, z: at.z + 6 })
+  for (let i = 0; i < 600 && !it.run.stage?.cleared.length; i++) {
+    it.step(...(it.view.boss ? [{ type: 'debug', op: 'kill' } as const] : []))
+  }
+  expect(it.run.stage?.open).toEqual(['stage.pond', 'stage.charWood'])
+  expect(stored(store)?.stage?.cleared).toEqual(['stage.pond'])
   expect(it.game.ui.hud.passage.value).toBe('pond')
-  expect(it.game.ui.hud.regions.value.map(({ state }) => state)).toEqual(['open', 'open', 'open'])
-  it.wait(400)
+  expect(it.game.ui.hud.goal.value).toBe('stageExit')
+  it.wait(470)
   expect(it.screen.value).toBe('none')
-  expect(it.game.ui.hud.passage.value).toBe(null)
-  // 쐐기를 박기 전에는 종에 다시 F를 써도 결과가 열리지 않는다
-  it.step({ type: 'use' })
-  it.wait(5)
+  it.wait(20)
+  expect(it.screen.value).toBe('clear')
+
+  // 닫으면 그 땅에 남고, 단추를 누르면 다음 땅에 선 저장으로 다시 연다
+  it.screen.value = 'none'
+  it.go(it.view.player)
+  it.wait(600)
   expect(it.screen.value).toBe('none')
+  it.step({ type: 'goStage', to: 'stage.charWood' })
+  expect(it.moved).toEqual([null])
+  expect(it.game.covering).toBe(true)
+  expect(stored(store)?.stage).toMatchObject({ now: 'stage.charWood', cleared: ['stage.pond'] })
+  const next = await open(store)
+  expect(next.run.stage?.now).toBe('stage.charWood')
 })
 
-test('못골만 있던 때의 저장은 세 지역을 고르는 데서 이어진다', async () => {
+test('저장하지 못한 채 건너가면 저장을 손에 들려 보낸다', async () => {
+  const store = begun((save) => {
+    save.stage = { now: 'stage.pond', cleared: ['stage.pond'], away: {} }
+  })
+  const it = await open(store)
+  // 다른 탭이 같은 회차를 더 나아가 저장했다
+  store.setItem(SAVE_KEY, JSON.stringify({ ...stored(store), saveId: 99 }))
+  it.go(it.view.player)
+  it.step({ type: 'goStage', to: 'stage.charWood' })
+  expect(it.moved).toMatchObject([{ stopped: true, save: { stage: { now: 'stage.charWood' } } }])
+  const passed = createMemoryStore()
+  handOver(passed, it.moved[0] as Parameters<typeof handOver>[1])
+  const none = { save: null, trouble: null, slot: null }
+  expect(takeOver(passed, none).save?.stage?.now).toBe('stage.charWood')
+  expect(takeOver(passed, none).save).toBeNull()
+})
+
+test('못골만 있던 때의 저장은 못골을 깬 것으로 치고 숲에서 이어진다', async () => {
   const it = await open(createMemoryStore({ [SAVE_KEY]: POND_SAVE_V1 }))
   it.wait(1)
-  expect(it.game.ui.save).toMatchObject({ bell: 'poi.gateBell', level: 3 })
+  expect(it.game.ui.save).toMatchObject({ level: 3 })
   expect(it.run.wedge).toBe('none')
-  expect(it.game.ui.hud.regions.value.map(({ state }) => state)).toEqual(['open', 'open', 'open'])
+  expect(it.run.stage).toMatchObject({ now: 'stage.charWood', cleared: ['stage.pond'] })
 })
 
 /** 숯어미를 꺾은 저장 */
 const slain = (save: SaveData) => {
-  save.bells.rung = ['poi.ashBell', 'poi.gateBell', 'poi.sluiceBell', 'poi.stokeBell']
-  save.bells.lastTouched = 'poi.ashBell'
+  save.stage = { now: 'stage.charWood', cleared: ['stage.pond'], away: {} }
+  save.bells.rung = [KILN_TOWN, 'poi.sluiceBell']
+  save.bells.lastTouched = KILN_TOWN
   save.foremen.beaten = ['boss.charMother']
   for (const list of [save.world.found, save.world.done]) {
-    list.push('poi.gateBell', 'poi.stokeBell', 'poi.ashBell', 'poi.charMotherYard')
+    list.push(KILN_TOWN, CHAR_YARD)
     list.sort()
   }
 }
@@ -191,33 +244,32 @@ test('숯어미와 싸우다 쓰러지면 터의 어귀에서 일어난다고 �
     begun((save) => {
       slain(save)
       save.foremen.beaten = []
-      save.world.done = save.world.done.filter((id) => id !== 'poi.charMotherYard')
+      save.world.done = save.world.done.filter((id) => id !== CHAR_YARD)
     }),
   )
   it.wait(1)
   const { hud, fallen } = it.game.ui
-  expect(hud.goal.value).toBe('charMotherYard')
-  // go()는 둘레를 비우므로 서 있는 숯어미까지 쓰러뜨린다
-  it.step({ type: 'debug', op: 'teleport', ...CHAR_YARD_MOUTH })
-  it.wait(3)
   expect(hud.boss.value).toBe(null)
-  it.step({ type: 'debug', op: 'teleport', x: 124, z: 812 })
+  it.step({ type: 'debug', op: 'teleport', ...IN_YARD })
   it.wait(3)
   expect([hud.boss.value, hud.bossPlatesMax.value, hud.goalWay.value]).toEqual([
     ...['boss.charMother', 3, ''],
   ])
   for (let i = 0; i < 6000 && it.view.player.motion !== 'dead'; i++) it.step()
   expect(it.view.player.motion).toBe('dead')
-  expect(fallen.value).toMatchObject({ bell: 'poi.ashBell', boss: 'boss.charMother', scar: 0 })
+  expect(fallen.value).toMatchObject({ bell: KILN_TOWN, boss: 'boss.charMother', scar: 0 })
   it.revive()
   it.wait(2)
-  expect(Math.hypot(it.view.player.x - 137.6, it.view.player.z - 775)).toBeLessThan(2)
+  const far = Math.hypot(it.view.player.x - YARD_AT.x, it.view.player.z - YARD_AT.z)
+  expect(far).toBeGreaterThan(20)
+  expect(far).toBeLessThan(50)
   expect([hud.boss.value, fallen.value.boss]).toEqual([null, null])
 })
 
 /** 끼운 쐐기를 두드려 달군 뒤 백열에서 모아 친다 */
-function drive(it: Awaited<ReturnType<typeof open>>, { x, z }: Vec2 = { x: 490, z: 615 }) {
-  it.step({ type: 'aim', x: x * 32, z: z * 32 }, { type: 'light', down: true })
+function drive(it: Awaited<ReturnType<typeof open>>, { x, z }: Vec2 = SOCKET) {
+  const aim = { type: 'aim', x: Math.round(x * 32), z: Math.round(z * 32) } as const
+  it.step(aim, { type: 'light', down: true })
   for (let i = 0; i < 1800 && it.view.player.heat < 800; i++) it.step()
   it.step({ type: 'light', down: false }, { type: 'heavy', phase: 'press' })
   for (let i = 0; i < 120 && it.view.player.charge01 < 1; i++) it.step()
@@ -230,124 +282,53 @@ test('쐐기를 들거나 끼운 저장은 다시 손에 든 채로, 박은 저�
   const held = await open(store)
   held.wait(1)
   expect([held.run.wedge, held.game.ui.hud.goal.value]).toEqual(['held', 'seatWedge'])
-  held.go({ x: 490, z: 616.4 })
+  held.go({ x: SOCKET.x, z: SOCKET.z + 1.4 })
   expect(held.game.ui.hud.use.value).toBe('wedge')
   held.step({ type: 'use' })
   held.wait(1)
   expect([held.run.wedge, held.game.ui.hud.goal.value]).toEqual(['seated', 'driveWedge'])
 
-  // 끼우면 쐐기문 종에 닿은 것이라, 창을 닫아도 온 길을 다시 걷지 않는다
   const again = await open(store)
   again.wait(1)
-  expect(again.game.ui.save).toMatchObject({ bell: 'poi.gateBell' })
-  expect(Math.hypot(again.view.player.x - 490, again.view.player.z - 615)).toBeLessThan(50)
   expect([again.run.wedge, again.game.ui.hud.goal.value]).toEqual(['held', 'seatWedge'])
 
   drive(held)
   expect(held.run.wedgesDriven).toBe(1)
-  // 첫 쐐기는 줄 하나로 알리고 놀이를 끊지 않는다. 다음 지역이 바로 열려 있다
   const { hud } = held.game.ui
-  expect([hud.passage.value, hud.passageValues.value]).toEqual(['driven', ['숯막 숲', 2]])
-  expect(hud.regions.value.map(({ state }) => state)).toEqual(['done', 'open', 'open'])
-  expect(hud.goal.value).not.toBe(null)
-  expect(stored(store)?.foremen.wedgesDriven).toBe(1)
-  held.wait(600)
+  expect([hud.passage.value, hud.passageValues.value]).toEqual(['driven', ['숯막 숲']])
+  expect(hud.goal.value).toBe('stageExit')
+  expect(stored(store)).toMatchObject({
+    foremen: { wedgesDriven: 1 },
+    stage: { cleared: ['stage.pond', 'stage.charWood'] },
+  })
+
+  // 박자마자 쓰러졌으면 일어난 뒤에 연다. 마무리 앞에 도면으로 물러난다
+  held.step({ type: 'debug', op: 'kill' })
+  held.step({ type: 'debug', op: 'health', value: 0 })
+  held.wait(500)
   expect(held.screen.value).toBe('none')
-  held.go(GATE_BELL)
-  held.step({ type: 'use' })
-  held.wait(5)
-  expect(held.screen.value).toBe('none')
-})
-
-/** 쐐기 둘을 박고 셋째를 든 저장. 식힌 차례는 능선, 숲, 벌이다 */
-const last = (save: SaveData) => {
-  slain(save)
-  save.foremen.beaten = ['boss.cauldronKeeper', 'boss.charMother', 'boss.greatBellows']
-  save.foremen.wedgesDriven = 2
-  save.wedgeFrom = 'boss.cauldronKeeper'
-  save.world.done.push('poi.bellowsYard', 'poi.keeperYard')
-  save.world.done.sort()
-  save.world.found.push('poi.bellowsYard', 'poi.keeperYard')
-  save.world.found.sort()
-}
-
-test('셋째 쐐기를 박으면 마무리 화면을 한 번 열고, 그 뒤에는 종에서 다시 본다', async () => {
-  const store = begun(last)
-  const order = ['boss.greatBellows', 'boss.charMother'] as const
-  saveRunNotes(store, 5, { order, cleared: false, hints: [], foes: [] })
-  const it = await open(store)
-  it.wait(1)
-  expect([it.run.wedge, it.run.wedgesDriven]).toEqual(['held', 2])
-  it.go({ x: WEDGE_SOCKETS[2].x, z: WEDGE_SOCKETS[2].z + 1.4 })
-  it.step({ type: 'use' })
-  expect(it.run.wedge).toBe('seated')
-  drive(it, WEDGE_SOCKETS[2])
-  expect(it.run.wedgesDriven).toBe(3)
-  expect(it.game.ui.hud.passage.value).toBe('last')
-
-  // 둘레의 떼에 쫓기는 동안에는 도면도 마무리도 열지 않는다
-  it.wait(400)
-  expect([it.run.safe, it.screen.value]).toEqual([false, 'none'])
-  it.step({ type: 'debug', op: 'kill' })
-  // 박자마자 쓰러졌으면 일어난 뒤에 연다
-  it.step({ type: 'debug', op: 'health', value: 0 })
-  it.wait(480)
-  expect(it.screen.value).toBe('none')
-  it.revive()
-  it.wait(2)
-  expect(it.screen.value).toBe('clear')
-  // 그 앞에 도면으로 물러나 둑이 걷히는 것을 보인다
-  expect(it.shown.filter((each) => each !== 'none')).toEqual(['ritual', 'clear'])
-  expect(it.game.ui.drawing.value).toMatchObject({
-    ...{ kind: 'ritual', banksBefore: { 'bank.courtyard': false } },
-    land: { banksOpen: { 'bank.courtyard': true } },
+  held.revive()
+  for (let i = 0; i < 600 && held.screen.value === 'none'; i++) {
+    held.step({ type: 'debug', op: 'kill' })
+  }
+  expect(held.screen.value).toBe('clear')
+  expect(held.shown.filter((each) => each !== 'none')).toEqual(['ritual', 'clear'])
+  expect(held.game.ui.summary.value).toMatchObject({
+    ...{ stage: 'stage.charWood', next: 'stage.slagFlat', boss: 'boss.charMother' },
   })
-  expect(it.game.ui.summary.value).toMatchObject({
-    ...{ bells: 4, ordered: true },
-    bosses: ['boss.greatBellows', 'boss.charMother', 'boss.cauldronKeeper'],
-  })
-
-  // 닫으면 이어서 돌아다닌다. 다시 열리지 않는다
-  it.screen.value = 'none'
-  it.wait(600)
-  expect([it.screen.value, it.game.ui.hud.goal.value]).toEqual(['none', 'frameCamp'])
-  it.go(GATE_BELL)
-  expect(it.game.ui.hud.use.value).toBe('bellRecord')
-  it.step({ type: 'use' })
-  expect(it.screen.value).toBe('clear')
-
-  const again = await open(store)
-  expect(again.game.ui.save).toMatchObject({ wedges: 3 })
-  again.wait(600)
-  expect(again.screen.value).toBe('none')
-})
-
-test('마무리 화면을 보기 전에 닫은 회차는 이으면 연다. 차례를 모르면 이름만 적는다', async () => {
-  const store = begun((save) => {
-    last(save)
-    save.foremen.wedgesDriven = 3
-    delete save.wedgeFrom
-  })
-  const it = await open(store)
-  it.wait(100)
-  expect(it.screen.value).toBe('none')
-  it.wait(30)
-  expect(it.screen.value).toBe('clear')
-  expect(it.game.ui.summary.value?.ordered).toBe(false)
-  expect(it.game.ui.summary.value?.bosses).toHaveLength(3)
 })
 
 test('거듭 쓰러지면 다음 싸움에서 깎일 생명을 미리 알리고, 그만큼 깎여 시작한다', async () => {
   const store = begun((save) => {
     slain(save)
     save.foremen.beaten = []
-    save.world.done = save.world.done.filter((id) => id !== 'poi.charMotherYard')
+    save.world.done = save.world.done.filter((id) => id !== CHAR_YARD)
     save.yardFalls = 1
   })
   const it = await open(store)
   const { hud, fallen } = it.game.ui
   const enter = () => {
-    it.step({ type: 'debug', op: 'teleport', x: 124, z: 812 })
+    it.step({ type: 'debug', op: 'teleport', ...IN_YARD })
     it.wait(3)
   }
   enter()
@@ -367,7 +348,7 @@ test('정비 화면에서 스킬을 바꿔 들면 두 칸이 바뀌고 저장된
     save.skills = { owned: ['skill.bellowsBreath', 'skill.ringIron'], slots: [...SLOTS] }
   })
   const it = await open(store)
-  it.go(GATE_BELL)
+  it.go(useOf('bell', 'poi.sluiceBell'))
   it.game.openTidy('skills')
   const worn = () => it.game.ui.tidy.value?.player.skills.map(({ id }) => id)
   expect(it.game.ui.tidy.value?.tab).toBe('skills')
@@ -383,13 +364,13 @@ test('도편수와 싸우는 동안에는 멀리 떨어져도 스킬을 바꾸�
   const store = begun((save) => {
     slain(save)
     save.foremen.beaten = []
-    save.world.done = save.world.done.filter((id) => id !== 'poi.charMotherYard')
+    save.world.done = save.world.done.filter((id) => id !== CHAR_YARD)
     // 익힐 점수를 남기고 셋째 칸을 비운다
     save.level = 8
     save.skills = { owned: ['skill.bellowsBreath', 'skill.ringIron'], slots: [...SLOTS] }
   })
   const it = await open(store)
-  it.step({ type: 'debug', op: 'teleport', x: 124, z: 812 })
+  it.step({ type: 'debug', op: 'teleport', ...IN_YARD })
   it.wait(3)
   expect(it.view.boss).not.toBeNull()
   const foe = it.view.enemies.find(({ id }) => id === 'boss.charMother')
@@ -450,10 +431,10 @@ test('숯어미를 꺾으면 쐐기를 얻었다고 알리고, 본 안내는 저
   const store = begun((save) => {
     slain(save)
     save.foremen.beaten = []
-    save.world.done = save.world.done.filter((id) => id !== 'poi.charMotherYard')
+    save.world.done = save.world.done.filter((id) => id !== CHAR_YARD)
   })
   const it = await open(store, ['hint.ashWind', 'hint.moths'])
-  it.step({ type: 'debug', op: 'teleport', x: 124, z: 812 })
+  it.step({ type: 'debug', op: 'teleport', ...IN_YARD })
   it.wait(3)
   it.step({ type: 'debug', op: 'kill' })
   expect(it.game.ui.hud.passage.value).toBe('taken')
@@ -470,8 +451,12 @@ test('막 때린 참이어도 적이 없으면 가방에서 갈아 끼울 수 �
     save.bag[0] = { slot: 'slot.tongGloves', tier: 'blackIron', itemLevel: 2, affixes: [] }
   })
   const it = await open(store)
-  it.go({ x: 411, z: 913 })
-  it.step({ type: 'aim', x: 412 * 32, z: 912 * 32 }, { type: 'light', down: true })
+  const gate = journeyOf(stageHere()).steps[0].at
+  it.go({ x: gate.x, z: gate.z + 1.4 })
+  it.step(
+    { type: 'aim', x: Math.round(gate.x * 32), z: Math.round(gate.z * 32) },
+    { type: 'light', down: true },
+  )
   for (let i = 0; i < 60 && it.run.safe; i++) it.step()
   expect(it.run.safe).toBe(false)
   it.game.openTidy(null)
@@ -488,9 +473,7 @@ test('지킨 수레의 덤은 잡화상에게 말을 걸 때 화면에 한 번 �
     save.gifts = 2
   })
   const { game, go, step, screen } = await open(store)
-  const grocer = NPCS.find(({ id }) => id === 'npc.grocer')
-  if (!grocer) throw new Error('잡화상이 없다')
-  go({ x: grocer.x - 0.9, z: grocer.z + 0.9 })
+  go(besideFolk('npc.grocer'))
   step({ type: 'use' })
   expect(screen.value).toBe('npc')
   expect(game.ui.gift.value).toContainEqual({ good: 'material.ironScale', amount: 8 })
@@ -501,15 +484,10 @@ test('지킨 수레의 덤은 잡화상에게 말을 걸 때 화면에 한 번 �
 
 test('굴은 다 덮은 뒤에 들어가고, 덮는 사이 화면을 닫으면 들어가지 않는다', async () => {
   const store = begun((save) => {
-    save.world.done = ['poi.sluiceBell', 'poi.gateBell']
-    save.bells.rung = ['poi.sluiceBell', 'poi.gateBell']
+    save.stage = { now: 'stage.pond', cleared: ['stage.pond'], away: {} }
   })
   const { game, go, step, screen, run } = await open(store)
-  const gate = VALLEY_LAYOUT.usables?.find(
-    (each) => each.kind === 'delve' && each.poi === 'poi.sluiceBell',
-  )
-  if (!gate) throw new Error('입구가 없다')
-  go(gate)
+  go(useOf('delve'))
   step({ type: 'use' })
   expect(screen.value).toBe('delve')
 

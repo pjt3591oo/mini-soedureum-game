@@ -2,8 +2,7 @@
 
 import { FLASK } from '../../data/player.ts'
 import { FAVOR_STEPS, HELPS, QUEST } from '../../data/quests.ts'
-import type { NpcId } from '../../shared/ids.ts'
-import type { BountyId, QuestCell, QuestItemId, QuestSave } from '../../shared/quests.ts'
+import type { BountyId, FavorNpc, QuestCell, QuestItemId, QuestSave } from '../../shared/quests.ts'
 import type { DeepReadonly, EntityRef } from '../../shared/types.ts'
 import type { PlayerState } from '../player/playerState.ts'
 import type { RunState } from '../pond/run.ts'
@@ -76,7 +75,7 @@ export const packQuests = (quests: DeepReadonly<QuestState>): QuestSave | undefi
 
 type Helped = DeepReadonly<Pick<RunState, 'quests'>>
 /** 그 사람의 부탁 셋을 다 마쳤는가 */
-export const hasHelp = ({ quests }: Helped, npc: NpcId): boolean =>
+export const hasHelp = ({ quests }: Helped, npc: FavorNpc): boolean =>
   (quests?.favors[npc]?.done ?? 0) >= FAVOR_STEPS
 
 /** 대장장이의 다시 굴리기와 등급 올리기의 쇳조각 */

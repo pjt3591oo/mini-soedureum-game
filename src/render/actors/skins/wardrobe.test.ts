@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest'
+import { NPCS } from '../../../data/village.ts'
 import { DEFAULT_JOB } from '../../../shared/jobs.ts'
+import { STAGE_IDS } from '../../../shared/stages.ts'
+import { FOLK } from '../rigs/folk.ts'
 import { bodyOf, createVisual } from '../rigs.ts'
 import { BONE_INDEX, BONE_STRIDE, BONES, POSE_SIZE, solveSkeleton } from '../skeleton.ts'
 import { ROW_FLOATS, writeSkin } from './fit.ts'
@@ -54,4 +57,20 @@ test('모형을 입으면 손에 든 것만 남고, 뼈의 관절이 뼈대의 �
 test('모형마다 쓰는 몸이 있다', () => {
   const used = [...Object.values(FOE_SKINS).flat(), ...Object.values(FOLK_SKINS)]
   expect(new Set([...used, ...Object.values(JOB_SKINS)])).toEqual(new Set(SKIN_IDS))
+})
+
+test('한 마을의 사람은 저마다 다른 모형을 입고, 다른 마을 사람은 쓴 것과 지닌 것이 남는다', () => {
+  for (const stage of STAGE_IDS) {
+    const folk = NPCS.filter((each) => each.stage === null || each.stage === stage)
+    expect(new Set(folk.map(({ id }) => FOLK_SKINS[id])).size, stage).toBe(folk.length)
+  }
+  const wardrobe = createWardrobe()
+  wardrobe.open(SKIN_IDS.map((id) => [id, HEADER]))
+  const kept = NPCS.filter(({ stage }) => stage && stage !== 'stage.pond').map(({ id }) => {
+    const { parts, skin } = wardrobe.folk(FOLK[id].visual, id)
+    expect(skin?.id, id).toBe(FOLK_SKINS[id])
+    expect(parts.length, id).toBeGreaterThanOrEqual(2)
+    return parts.map(({ shape }) => shape).join()
+  })
+  expect(new Set(kept).size).toBe(20)
 })

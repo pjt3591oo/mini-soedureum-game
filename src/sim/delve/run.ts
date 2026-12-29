@@ -1,4 +1,5 @@
 // 굴 한 판의 들고 남과 방의 진행(02의 8.5절). 틱마다의 일은 14단계에서 한다.
+
 import {
   DELVE,
   DELVE_GATES,
@@ -9,6 +10,7 @@ import {
 } from '../../data/delve.ts'
 import { USE } from '../../data/places.ts'
 import { PLAYER_RADIUS } from '../../data/player.ts'
+import { STAGES } from '../../data/stages.ts'
 import type { DelveGateId, DelvePick, DelveResult } from '../../shared/delve.ts'
 import { distance } from '../../shared/math.ts'
 import type { DeepReadonly, Vec2 } from '../../shared/types.ts'
@@ -42,7 +44,9 @@ import { delveMapOf } from './world.ts'
 export function gateHere({ player, run }: DeepReadonly<SimState>): DelveGateId | null {
   if (!run || run.delve) return null
   const near = DELVE_GATES.find(
-    (each) => distance(player, frontOf(each)) - DELVE_MOUTH.radius <= USE.reach,
+    (each) =>
+      each.region === STAGES[run.stage.now].region &&
+      distance(player, frontOf(each)) - DELVE_MOUTH.radius <= USE.reach,
   )
   return near?.id ?? null
 }

@@ -1,7 +1,6 @@
 // 지역이 바꾸는 겉모습(04의 10.7절): 비틀쇠의 색과 등의 조각, 네 종의 색과 덧붙은 조각, 개체마다의 크기, 새 적의 팔 색.
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { regionHere } from '../../data/world/stages/here.ts'
 import type { RegionId } from '../../shared/ids.ts'
-import type { Vec2 } from '../../shared/types.ts'
 import type { ShapeId } from '../build/partMesh.ts'
 import { FOE_PAINTS } from '../materials/palette.ts'
 import type { Rgb } from '../post/toneMap.ts'
@@ -90,27 +89,8 @@ export const FOE_ARMS: Readonly<Record<string, Rgb>> = {
   'boss.oldRinger': times(FOE_PAINTS.coat, 1.1),
 }
 
-function isInside(points: readonly Readonly<Vec2>[], x: number, z: number): boolean {
-  let inside = false
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const [a, b] = [points[i], points[j]]
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-  }
-  return inside
-}
-/** 골짜기의 (x, z)가 든 지역. 거리와 굴의 좌표로는 묻지 않는다. 원으로 정한 대주조당이 먼저다 */
-export function regionAt(x: number, z: number): RegionId | null {
-  const { regions } = VALLEY_LAYOUT
-  for (let i = regions.length - 1; i >= 0; i--) {
-    const { id, area } = regions[i]
-    const isIn =
-      'polygon' in area
-        ? isInside(area.polygon, x, z)
-        : Math.hypot(x - area.circle.x, z - area.circle.z) <= area.radius
-    if (isIn) return id
-  }
-  return null
-}
+/** 지금 스테이지의 (x, z)가 든 지역. 거리와 굴의 좌표로는 묻지 않는다 */
+export const regionAt = regionHere
 
 /** 칸과 세대로만 정해지는 난수 0~1. 저장을 다시 열어도 같다 */
 function lot(index: number, gen: number, a: number, b: number): number {

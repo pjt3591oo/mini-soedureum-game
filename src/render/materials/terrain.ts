@@ -29,6 +29,8 @@ export function createTerrainMaterial(
   originZ: number,
   isWild = false,
   yards: readonly DeepYardMark[] = [],
+  /** 가라앉은 거리의 윗동네면 참이다(shaders/sunkenGround.glsl) */
+  isSunken = false,
 ): ShaderMaterial {
   return createShaderMaterial(
     shared,
@@ -40,8 +42,11 @@ export function createTerrainMaterial(
       uDeepYard: new Uniform(yardUniform(yards)),
     },
     vertex,
-    joinChunks([...GROUND], fragment),
-    { defines: isWild ? { ...LIT_BY_POINTS, WILD: 1 } : { ...LIT_BY_POINTS } },
+    joinChunks(
+      [...GROUND, ...(isSunken ? (['delveGround', 'streetGround', 'sunkenGround'] as const) : [])],
+      fragment,
+    ),
+    { defines: { ...LIT_BY_POINTS, ...(isWild && { WILD: 1 }), ...(isSunken && { SUNKEN: 1 }) } },
   )
 }
 

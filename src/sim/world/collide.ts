@@ -13,6 +13,7 @@ const OPEN: ReadonlySet<Kind> = new Set([
   ...(['ashDrift', 'hangingChain', 'coldLeaf', 'wedgeLeaf', 'gateGrille', 'wedge'] as const),
   ...(['barredWindow', 'steps', 'jetty', 'waterReed', 'folkMat'] as const),
   ...(['castShutter', 'meltRun', 'canalEdge'] as const),
+  'iceFall',
 ])
 const ROUND: ReadonlySet<Kind> = new Set([
   ...(['clusteredPillar', 'fallenBell', 'lamp', 'quenchVat', 'brazier'] as const),
@@ -21,6 +22,9 @@ const ROUND: ReadonlySet<Kind> = new Set([
   ...(['greatBell', 'firepit', 'cauldronRig'] as const),
   ...(['castPillar', 'crucible', 'meltVat'] as const),
   ...(['flowPillar', 'streetLamp', 'streetWell'] as const),
+  'pipeFlare',
+  'blastFurnace',
+  'bellowsTower',
 ])
 /** 두 설주만 막아 가운데로 지나가는 틀과 그 구멍의 반폭(m) */
 const POSTS: Partial<Record<Kind, number>> = {
@@ -28,10 +32,13 @@ const POSTS: Partial<Record<Kind, number>> = {
   sideBellFrame: 0.62,
   gateFrame: 1.95,
   lanternRope: 2.7,
+  scrapLine: 2.7,
   castDoorway: 1.9,
   chainHoist: 1.2,
   streetArch: 1.9,
   hangingBell: 1.35,
+  outerGate: 4,
+  gantryCrane: 6,
 }
 
 /** 공중 버팀의 받침 깊이(m) */

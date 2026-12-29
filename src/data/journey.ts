@@ -1,178 +1,131 @@
-// 못골을 지난 뒤 세 지역의 할 일(02의 4.2~4.4절). 화면과 봇이 함께 쓴다. 뷰의 `run`을 그대로 넣으면 된다.
-// 지역은 어떤 순서로 돌아도 되므로 하나를 정해 주지 않고, 지역마다 남은 일과 가까운 곳을 낸다.
+// 스테이지마다 한 줄로 이어지는 할 일(01의 14절). 화면과 봇이 함께 쓴다. 뷰의 `run`을 그대로 넣으면 된다.
+// 배치의 `main` 지점이 적힌 차례가 곧 권하는 차례다. 끝 보스를 꺾고, 쐐기가 있으면 출구에 박고, 다음 스테이지로 나간다.
 import type { ForemanId, PoiId, RegionId } from '../shared/ids.ts'
+import type { StageId } from '../shared/stages.ts'
 import type { Vec2 } from '../shared/types.ts'
-import { VALLEY_LAYOUT } from './world/valleyLayout.ts'
+import { isReadyBoss, YARDS } from './bosses.ts'
+import { STAGES } from './stages.ts'
+import { STREET_GATE } from './street.ts'
+import type { StageMap } from './world/stages/stageMap.ts'
+import type { PoiKind } from './world/worldDef.ts'
 
-export type JourneyRegionId = Extract<
-  RegionId,
-  'region.charWood' | 'region.slagFlat' | 'region.coldRidge'
->
-/** `yard`는 도편수를 꺾는 일이다. 나머지는 `UsableDef.kind`와 같은 이름이다 */
-export type StepUse = 'bell' | 'chest' | 'vat' | 'altar' | 'yard'
+/** 쐐기를 가진 도편수의 스테이지 셋. 기록과 되울림이 이 차례로 보인다 */
+export const STORY_BOSSES = [
+  storyOf('stage.charWood', 'boss.charMother', 'region.charWood'),
+  storyOf('stage.slagFlat', 'boss.cauldronKeeper', 'region.slagFlat'),
+  storyOf('stage.coldRidge', 'boss.greatBellows', 'region.coldRidge'),
+] as const
+
+function storyOf<R extends RegionId>(stage: StageId, boss: ForemanId, region: R) {
+  return { stage, boss, region, yard: STAGES[stage].yard }
+}
+
+/** `yard`는 보스를 꺾는 일, `stair`는 가라앉은 거리로 내려가는 일이다. 나머지는 `UsableDef.kind`와 같은 이름이다 */
+export type StepUse = 'coldGate' | 'bell' | 'chest' | 'vat' | 'altar' | 'rack' | 'yard' | 'stair'
 
 export interface JourneyStep {
-  poi: PoiId
+  /** 할 일의 이름. 지점의 일이면 지점의 이름이다 */
+  goal: string
   use: StepUse
+  /** 식은 쇠문에는 없다 */
+  poi: PoiId | null
   /** 지점의 가운데가 아니라 쓰는 물건의 자리. 터는 가운데다 */
   at: Readonly<Vec2>
 }
-export interface JourneyRegion {
-  region: JourneyRegionId
-  boss: ForemanId
-  /** 권하는 차례. 마지막은 도편수의 터다. 앞의 것을 지나쳐도 터에는 들어갈 수 있다 */
+
+export interface Journey {
+  stage: StageId
+  /** 권하는 차례. 앞의 것을 지나쳐도 된다. 마지막은 끝 보스다 */
   steps: readonly JourneyStep[]
+  /** 쐐기를 박는 받침 */
+  socket: Readonly<Vec2> | null
+  exit: Readonly<Vec2> | null
 }
 
-const step = (poi: PoiId, use: StepUse): JourneyStep => {
-  const { usables = [], pois } = VALLEY_LAYOUT
-  const found =
-    use === 'yard'
-      ? pois.find(({ id }) => id === poi)?.at
-      : usables.find((each) => each.poi === poi && each.kind === use)
-  if (!found) throw new Error(`배치에 없는 할 일이다: ${poi}`)
-  return { poi, use, at: { x: found.x, z: found.z } }
+const USES: Partial<Record<PoiKind, StepUse>> = {
+  sideBell: 'bell',
+  camp: 'chest',
+  moldPit: 'chest',
+  quenchVat: 'vat',
+  anvilAltar: 'altar',
+  foremanYard: 'yard',
+  greatBell: 'yard',
 }
+const spotOf = ({ x, z }: Readonly<Vec2>): Vec2 => ({ x, z })
 
-export const JOURNEY: readonly JourneyRegion[] = [
-  {
-    ...{ region: 'region.charWood', boss: 'boss.charMother' },
-    steps: [
-      step('poi.stokeBell', 'bell'),
-      step('poi.kilnCamp', 'chest'),
-      step('poi.eavesVat', 'vat'),
-      step('poi.charAltar', 'altar'),
-      step('poi.logCamp', 'chest'),
-      step('poi.ashBell', 'bell'),
-      step('poi.charMotherYard', 'yard'),
-    ],
-  },
-  {
-    ...{ region: 'region.slagFlat', boss: 'boss.cauldronKeeper' },
-    steps: [
-      step('poi.stackBell', 'bell'),
-      step('poi.ladleCamp', 'chest'),
-      step('poi.mireBell', 'bell'),
-      step('poi.slagAltar', 'altar'),
-      step('poi.rainVat', 'vat'),
-      step('poi.pipeCamp', 'chest'),
-      step('poi.keeperYard', 'yard'),
-    ],
-  },
-  {
-    ...{ region: 'region.coldRidge', boss: 'boss.greatBellows' },
-    steps: [
-      step('poi.stepBell', 'bell'),
-      step('poi.buttressCamp', 'chest'),
-      step('poi.leewardBell', 'bell'),
-      step('poi.ridgeAltar', 'altar'),
-      step('poi.ribCamp', 'chest'),
-      step('poi.cinderVat', 'vat'),
-      step('poi.bellowsYard', 'yard'),
-    ],
-  },
-]
+const made = new WeakMap<StageMap, Journey>()
 
-/** 쐐기문의 받침 셋. 박은 순서대로 채운다 */
-export const WEDGE_SOCKETS: readonly Readonly<Vec2>[] = VALLEY_LAYOUT.heatables
-  .filter(({ kind }) => kind === 'wedge')
-  .map(({ at }) => at)
-
-/** 못골의 끝. 이 종을 울리면 세 지역을 고른다 */
-const GATE_BELL: PoiId = 'poi.gateBell'
+export function journeyOf(map: StageMap): Journey {
+  const known = made.get(map)
+  if (known) return known
+  const { pois, usables = [], gates, heatables } = map.layout
+  const cold = gates.find(({ kind }) => kind === 'coldGate')
+  const steps: JourneyStep[] = cold
+    ? [{ goal: 'coldGate', use: 'coldGate', poi: null, at: spotOf(cold.at) }]
+    : []
+  for (const { id, kind, main, at, boss, facing } of pois) {
+    const use = USES[kind]
+    if (!main || !use) continue
+    const find = (wanted: string) =>
+      usables.find((each) => each.poi === id && each.kind === wanted) ?? null
+    const goal = id.slice('poi.'.length)
+    // 먼동종의 싸움터는 종이 아니라 그 앞마당이다
+    const ahead = boss && isReadyBoss(boss) ? (YARDS[boss].ahead ?? 0) : 0
+    const yard = { x: at.x + ahead * Math.cos(facing), z: at.z + ahead * Math.sin(facing) }
+    steps.push({ goal, use, poi: id, at: spotOf(find(use) ?? yard) })
+    const rack = use === 'altar' ? find('rack') : null
+    if (rack) steps.push({ goal: 'rack', use: 'rack', poi: id, at: spotOf(rack) })
+  }
+  if (map.id === 'stage.sunkenStreet') {
+    steps.push({ goal: 'ringerYard', use: 'stair', poi: 'poi.ringerYard', at: spotOf(STREET_GATE) })
+  }
+  const socket = heatables.find(({ kind }) => kind === 'wedge')
+  const journey = {
+    ...{ stage: map.id, steps },
+    socket: socket ? spotOf(socket.at) : null,
+    exit: map.exit && spotOf(map.exit),
+  }
+  made.set(map, journey)
+  return journey
+}
 
 /** `RunView`가 모두 가진 칸이다 */
 export interface JourneyNow {
   bells: readonly PoiId[]
   chests: readonly PoiId[]
   done: readonly PoiId[]
+  coldGateOpen: boolean
+  rackTaken: boolean
   wedge: 'none' | 'held' | 'seated'
-  wedgesDriven: number
   wedgeFrom?: ForemanId | null
+  stage?: { cleared: readonly StageId[] } | null
 }
 
-export interface RegionTask extends JourneyRegion {
-  /**
-   * `closed`는 못골을 아직 지나지 않았다. `open`은 도편수가 남았다. `wedge`는 도편수를 꺾고 쐐기를 아직 박지 않았다.
-   * `done`은 쐐기까지 박았다. 끝낸 지역에도 `left`가 남을 수 있다
-   */
-  state: 'closed' | 'open' | 'wedge' | 'done'
-  /** 아직 하지 않은 일. 차례대로다 */
-  left: readonly JourneyStep[]
-  /** 다음에 알릴 일. 가장 멀리 간 데의 다음이다. 도편수를 꺾었으면 null이다 */
-  next: JourneyStep | null
-  /** 다른 도편수의 쐐기를 들고 있어 터의 문이 닫혀 있다. 까닭을 보일 때 쓴다 */
-  yardShut: boolean
-  /** 하나라도 했다 */
-  begun: boolean
-}
-
-export interface Journey {
-  /** 쐐기를 들었으면 이것이 먼저다. 받침의 자리와 순번(0~2)이다. 들지 않았으면 null이다 */
-  wedge: {
-    task: 'seat' | 'drive'
-    index: number
-    at: Readonly<Vec2>
-    boss: ForemanId | null
-  } | null
-  /** 늘 셋이고 차례는 `JOURNEY`와 같다 */
-  regions: readonly RegionTask[]
-  /** 권하는 지역. 하던 지역이 먼저이고 그 안에서 가깝다. 고를 것이 없거나 쐐기를 들었으면 null이다 */
-  suggested: JourneyRegionId | null
-  /** 쐐기 셋을 모두 박았다 */
-  finished: boolean
-}
-
-const straight = (a: Readonly<Vec2>, b: Readonly<Vec2>) => Math.hypot(a.x - b.x, a.z - b.z)
-
-/** 권한 곳보다 이만큼은 가까워야 다른 곳을 권한다(m). 두 지역의 사이에서 몇 걸음에 뒤집히지 않게 한다 */
-const SWITCH_NEARER = 40
-
-/** `from`은 플레이어의 자리다. `far`는 그 자리에서 할 일까지의 거리로, 빼면 직선이다. 화면은 길을 따라 잰 것을 넣는다. `kept`는 앞서 권한 지역이다 */
-export function journeyOf(
-  now: JourneyNow,
-  from: Readonly<Vec2>,
-  far: (from: Readonly<Vec2>, to: Readonly<Vec2>) => number = straight,
-  kept: JourneyRegionId | null = null,
-): Journey {
-  const isDone = ({ poi, use }: JourneyStep) =>
-    (use === 'bell' ? now.bells : use === 'chest' ? now.chests : now.done).includes(poi)
-  const holding = now.wedge !== 'none'
-  const isOut = now.bells.includes(GATE_BELL)
-  const regions = JOURNEY.map((each): RegionTask => {
-    const { steps, boss } = each
-    const beaten = isDone(steps[steps.length - 1])
-    const begun = steps.some(isDone)
-    const own = holding && now.wedgeFrom === boss
-    const open = isOut || begun ? 'open' : 'closed'
-    return {
-      ...each,
-      state: beaten ? (own ? 'wedge' : 'done') : open,
-      left: steps.filter((it) => !isDone(it)),
-      next: beaten ? null : steps[steps.findLastIndex(isDone) + 1],
-      yardShut: holding && !beaten,
-      begun,
-    }
-  })
-  const choices = regions.flatMap(({ state, next, region, begun }) =>
-    state === 'open' && next ? [{ region, begun, away: far(from, next.at) }] : [],
-  )
-  choices.sort((a, b) => Number(b.begun) - Number(a.begun) || a.away - b.away)
-  const [best] = choices
-  const last = choices.find(({ region }) => region === kept)
-  const holds = last && last.begun === best.begun && last.away - best.away < SWITCH_NEARER
-  const index = now.wedgesDriven
-  const finished = index === WEDGE_SOCKETS.length
-  return {
-    wedge:
-      holding && WEDGE_SOCKETS[index]
-        ? {
-            ...{ task: now.wedge === 'seated' ? 'drive' : 'seat', index },
-            ...{ at: WEDGE_SOCKETS[index], boss: now.wedgeFrom ?? null },
-          }
-        : null,
-    regions,
-    suggested: holding ? null : ((holds ? last : best)?.region ?? null),
-    finished,
+const isDone =
+  ({ bells, chests, done, coldGateOpen, rackTaken }: JourneyNow) =>
+  ({ poi, use }: JourneyStep): boolean => {
+    if (use === 'coldGate') return coldGateOpen
+    if (use === 'rack') return rackTaken
+    const list = use === 'bell' ? bells : use === 'chest' ? chests : done
+    return poi !== null && list.includes(poi)
   }
+
+export interface Task {
+  /** 할 일의 이름. `JourneyStep.goal`이거나 `seatWedge`, `driveWedge`, `stageExit`이다 */
+  goal: string
+  at: Readonly<Vec2>
+}
+
+/** 지금 할 일. 가장 멀리 간 데의 다음이다. 마지막 스테이지까지 깼으면 null이다 */
+export function taskOf({ stage, steps, socket, exit }: Journey, now: JourneyNow): Task | null {
+  if (now.stage?.cleared.includes(stage)) return exit && { goal: 'stageExit', at: exit }
+  // 다른 스테이지의 쐐기는 여기에 박지 못한다
+  const isOwn = !now.wedgeFrom || now.wedgeFrom === STAGES[stage].boss
+  if (socket && now.wedge !== 'none' && isOwn) {
+    return { goal: now.wedge === 'seated' ? 'driveWedge' : 'seatWedge', at: socket }
+  }
+  // 끝 보스를 꺾기 전에는 그 일이 남는다
+  const last = steps.length - 1
+  const next = steps[Math.min(steps.findLastIndex(isDone(now)) + 1, last)]
+  return next ? { goal: next.goal, at: next.at } : null
 }

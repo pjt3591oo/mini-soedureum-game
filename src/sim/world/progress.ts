@@ -12,6 +12,8 @@ export interface Progress {
   /** 꺾고 얻은 쐐기를 아직 박지 않았다 */
   holding: boolean
   coldGateOpen: boolean
+  /** 지금 선 스테이지를 깼다 */
+  cleared?: true
 }
 
 /** 3(짙음)에서 박은 쐐기마다 한 단 내려간다 */
@@ -33,6 +35,8 @@ export function isGateOpen(layout: WorldLayout, gate: GateDef, progress: Progres
       return progress.coldGateOpen
     case 'sootStage':
       return sootStage(progress) <= gate.opens.at
+    case 'cleared':
+      return progress.cleared === true
     case 'noWedgeInHand': {
       const boss = layout.pois.find(({ id }) => id === gate.yard)?.boss
       return !progress.holding || (boss !== undefined && progress.slain.includes(boss))
@@ -62,9 +66,6 @@ export function enemyLevels(slainCount: number, playerLevel: number, tier = 0): 
   return { common: [base, base + 1], elite: base + 1, foreman: base + 2 }
 }
 
-/** 못골 밖에 있지만 못골의 마지막 지점으로 센다(03의 5.2절) */
-const LAST_OF_POND: PoiId = 'poi.gateBell'
-
 /** 1회성 지점의 경험치를 셈하는 레벨과 상자의 아이템 레벨. 레벨이 고정된 못골은 정한 값이고, 밖은 그때의 적 레벨 기준이다 */
 export function siteLevels(
   layout: WorldLayout,
@@ -77,7 +78,7 @@ export function siteLevels(
   const { pois, regions, courtyard } = layout
   const place = pois.find(({ id }) => id === poi)
   const region = place?.region
-  if (poi === LAST_OF_POND || regions.find(({ id }) => id === region)?.level) {
+  if (regions.find(({ id }) => id === region)?.level) {
     return { xp: POND_LEVELS.sites, chest: POND_LEVELS.chest }
   }
   const [base] = enemyLevels(slainCount, playerLevel).common

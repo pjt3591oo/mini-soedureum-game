@@ -1,9 +1,12 @@
 // 지도의 기호(04의 14.5절). 모두 직접 그린 단색 선이다. 가운데가 (0, 0)이고 크기 1이 한 변이다.
 import { isDeepBoss } from '../../data/bosses.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { type NpcService, serviceOf } from '../../data/village.ts'
+import { isDeepHere } from '../../data/world/stages/here.ts'
+import { perStage } from '../../data/world/stages/index.ts'
 import type { PoiDef, PoiKind } from '../../data/world/worldDef.ts'
 import type { MapMarkKind } from '../../shared/growthIds.ts'
 import type { NpcId, PoiId } from '../../shared/ids.ts'
+import type { StageId } from '../../shared/stages.ts'
 
 type Point = readonly [x: number, y: number]
 interface Shape {
@@ -220,10 +223,10 @@ const MARKS: Readonly<Record<MapMarkKind, Shape>> = {
   },
 }
 
-/** 마을 사람. 저마다 손에 든 것이다 */
-const FOLK: Readonly<Record<NpcId, Shape>> = {
+/** 마을 사람. 맡은 일마다 손에 든 것이다. 어느 마을에서나 같다 */
+const FOLK: Readonly<Record<NpcService | 'guide', Shape>> = {
   // 등
-  'npc.guide': {
+  guide: {
     outline: [
       [-0.26, -0.18],
       [0.26, -0.18],
@@ -245,7 +248,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
   // 끝이 굽은 지팡이
-  'npc.elder': {
+  talk: {
     outline: [
       ...([
         [-0.1, 0.46],
@@ -263,7 +266,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
   // 세운 메
-  'npc.smith': {
+  smith: {
     outline: [
       ...([
         [-0.42, -0.4],
@@ -281,7 +284,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
   // 뚜껑을 맨 단지
-  'npc.grocer': {
+  grocer: {
     outline: [
       ...([
         [-0.24, -0.4],
@@ -304,7 +307,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
   // 귀를 묶은 보따리
-  'npc.peddler': {
+  peddler: {
     outline: [
       ...([
         [0, -0.18],
@@ -322,7 +325,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
   // 열쇠
-  'npc.keeper': {
+  keeper: {
     outline: around(10, 0.22).map(([x, y]) => [x, y - 0.24]),
     lines: [
       [
@@ -337,6 +340,7 @@ const FOLK: Readonly<Record<NpcId, Shape>> = {
     ],
   },
 }
+const folkShape = (id: NpcId): Shape => FOLK[id === 'npc.guide' ? 'guide' : serviceOf(id)]
 
 export const GROUND_INK = '#060605'
 const WARM_INK = '#b59b6c'
@@ -561,8 +565,8 @@ export const drawFolk = (
   y: number,
   size: number,
 ): void =>
-  drawShape(ink, FOLK[id], x, y, {
-    ...{ size, filled: true, ink: FOLK_INK, weight: id === 'npc.keeper' ? size / 7 : 1 },
+  drawShape(ink, folkShape(id), x, y, {
+    ...{ size, filled: true, ink: FOLK_INK, weight: serviceOf(id) === 'keeper' ? size / 7 : 1 },
   })
 
 /** 지금 할 일. 속이 빈 마름모에 점. 길 위에서도 눈에 띄게 달빛색이다 */
@@ -637,8 +641,8 @@ export function symbolPaths(id: SymbolId): {
       ? GATE
       : id in QUESTS
         ? QUESTS[id as keyof typeof QUESTS]
-        : id in FOLK
-          ? FOLK[id as NpcId]
+        : id.startsWith('npc.')
+          ? folkShape(id as NpcId)
           : id in POIS
             ? POIS[id as PoiKind]
             : MARKS[id as MapMarkKind]
@@ -649,18 +653,34 @@ export function symbolPaths(id: SymbolId): {
   }
 }
 
-/** 지도에 찍힐 수 있는 지점. 새 보스의 터는 이야기의 셈에 들지 않아 따로 적혀 있다 */
-export const MAP_POIS: readonly PoiDef[] = [
-  ...VALLEY_LAYOUT.pois,
-  ...(VALLEY_LAYOUT.deepYards ?? []),
-]
+/** 지금 스테이지의 지도에 찍힐 수 있는 지점. 되울림의 새 보스의 터는 이야기의 셈에 들지 않아 따로 적혀 있다 */
+export const mapPois = perStage(({ layout }): readonly PoiDef[] => [
+  ...layout.pois,
+  ...(layout.deepYards ?? []),
+])
 /** 되울림의 새 보스가 서기 시작하는 단계. 규칙은 sim의 foreman.ts와 같다 */
 export const DEEP_FROM_TIER = 2
-/** 지도에 찍을 지점. 찾은 것과, 새 보스가 서는 단계라면 그 터다. 서지 않는 동안에는 터를 숨긴다 */
+interface OnMap {
+  found: readonly PoiId[]
+  echo?: { tier: number } | null
+}
+/** 지도에 찍을 지점. 찾은 것과, 새 보스가 서는 단계라면 그 터다. 이야기에서 만나는 끝 보스의 터는 찾으면 늘 남는다 */
 export const isOnMap = (
   { id, boss }: Pick<PoiDef, 'id' | 'boss'>,
-  { found, echo }: { found: readonly PoiId[]; echo?: { tier: number } | null },
-): boolean => (boss && isDeepBoss(boss) ? (echo?.tier ?? 0) >= DEEP_FROM_TIER : found.includes(id))
+  { found, echo }: OnMap,
+): boolean => {
+  if (boss && isDeepBoss(boss) && (echo?.tier ?? 0) >= DEEP_FROM_TIER) return true
+  return !isDeepHere(boss) && found.includes(id)
+}
+
+/** 굴이 열렸는가. 못골을 지나면 어느 스테이지의 굴이나 열린다. 규칙은 sim의 delve/offer.ts와 같다 */
+export const isDelveOpen = ({
+  stage,
+  echo,
+}: {
+  stage?: { cleared: readonly StageId[] }
+  echo?: object | null
+}): boolean => Boolean(echo) || (stage?.cleared.includes('stage.pond') ?? false)
 
 /** 떨어진 장비. 이름쇠는 마름모, 벌은 네 토막 고리, 담금강은 점이다 */
 export function drawDrop(

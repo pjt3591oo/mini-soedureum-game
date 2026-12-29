@@ -32,13 +32,13 @@ export interface FolkPaints {
   brass: Rgb
   lamp: Rgb
 }
-interface Workshop {
+export interface Workshop {
   part: PartBuilder
   rng: RngState
   colors: PartPalette
 }
 
-const cloth = (color: Rgb): Finish => ({
+export const cloth = (color: Rgb): Finish => ({
   color,
   rough: 0.92,
   smooth: 0.7,
@@ -46,9 +46,9 @@ const cloth = (color: Rgb): Finish => ({
   rust: { color, share: 0, clean: [0.94, 1.06] },
 })
 const skin = (color: Rgb): Finish => ({ color, rough: 0.82, smooth: 0.8, edge: 1.06 })
-const plain = (color: Rgb, edge = 1.25): Finish => ({ color, rough: 0.84, edge })
-const metal = (color: Rgb): Finish => ({ color, rough: 0.44, edge: 1.7 })
-const leather = ({ hide: color }: FolkPaints): Finish => ({
+export const plain = (color: Rgb, edge = 1.25): Finish => ({ color, rough: 0.84, edge })
+export const metal = (color: Rgb): Finish => ({ color, rough: 0.44, edge: 1.7 })
+export const leather = ({ hide: color }: FolkPaints): Finish => ({
   color,
   rough: 0.84,
   smooth: 0.4,
@@ -56,7 +56,7 @@ const leather = ({ hide: color }: FolkPaints): Finish => ({
 })
 
 /** 모서리를 깎은 상자 */
-const chunk = (part: PartBuilder, at: Vec, size: Vec, turn: Vec = [0, 0, 0], tone = 1) =>
+export const chunk = (part: PartBuilder, at: Vec, size: Vec, turn: Vec = [0, 0, 0], tone = 1) =>
   part.at(at, turn, () => {
     const [hx, hz] = [size[0] / 2, size[2] / 2]
     part.loft(
@@ -69,14 +69,14 @@ const chunk = (part: PartBuilder, at: Vec, size: Vec, turn: Vec = [0, 0, 0], ton
   })
 
 /** 가는 막대. y를 따라 선다 */
-const rod = (part: PartBuilder, low: number, high: number, radius: number, x = 0, z = 0) =>
+export const rod = (part: PartBuilder, low: number, high: number, radius: number, x = 0, z = 0) =>
   part.loft([
     { y: low, x, z, hx: radius, hz: radius },
     { y: high, x, z, hx: radius * 0.86, hz: radius * 0.86 },
   ])
 
 /** 목에서 이마까지. 코와 눈썹과 눈이 있어 보는 쪽이 읽힌다. 머리 위는 저마다 다르다 */
-function face(part: PartBuilder, C: FolkPaints, hair: Rgb, tone: Rgb = C.skin): void {
+export function face(part: PartBuilder, C: FolkPaints, hair: Rgb, tone: Rgb = C.skin): void {
   part.use(skin(tone)).loft([
     { y: -0.06, x: -0.01, hx: 0.062, hz: 0.062, open: true },
     { y: 0.03, x: 0.0, hx: 0.07, hz: 0.068 },
@@ -97,7 +97,7 @@ function face(part: PartBuilder, C: FolkPaints, hair: Rgb, tone: Rgb = C.skin): 
 }
 
 /** 다리를 덮는 치마나 겉옷 자락. 허리에서 `hem`까지 여덟모로 퍼지고 세로 주름이 접힌다 */
-function skirt(
+export function skirt(
   part: PartBuilder,
   color: Rgb,
   hem: number,
@@ -138,7 +138,7 @@ function skirt(
 }
 
 /** 가슴과 어깨. 원점은 가슴뼈이고 허리까지 덮는다 */
-function torso(part: PartBuilder, color: Rgb, shoulder: number, girth = 1, tone = 1): void {
+export function torso(part: PartBuilder, color: Rgb, shoulder: number, girth = 1, tone = 1): void {
   part.use(cloth(color)).loft(
     [
       { y: -0.14, hx: 0.135 * girth, hz: 0.17 * girth, tone: 0.86 },
@@ -153,7 +153,12 @@ function torso(part: PartBuilder, color: Rgb, shoulder: number, girth = 1, tone 
 }
 
 /** 허리띠와 버클 */
-function belt(part: PartBuilder, C: FolkPaints, y: number, half: readonly [number, number]): void {
+export function belt(
+  part: PartBuilder,
+  C: FolkPaints,
+  y: number,
+  half: readonly [number, number],
+): void {
   part.use(leather(C)).loft([
     { y: y - 0.03, hx: half[0], hz: half[1] },
     { y: y + 0.03, hx: half[0], hz: half[1] },
@@ -163,7 +168,7 @@ function belt(part: PartBuilder, C: FolkPaints, y: number, half: readonly [numbe
 }
 
 /** 매듭을 지은 보따리 */
-function bundle(part: PartBuilder, at: Vec, size: number, color: Rgb, turn = 0): void {
+export function bundle(part: PartBuilder, at: Vec, size: number, color: Rgb, turn = 0): void {
   part.use(cloth(color)).at(at, [turn, 0, 0], () => {
     // 크게 깎아야 천으로 싼 것처럼 둥글다
     const cut = 0.14

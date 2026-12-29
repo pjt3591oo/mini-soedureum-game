@@ -2,6 +2,7 @@
 import { HASH_INTERVAL_TICKS } from '../../src/shared/constants.ts'
 import { hash } from '../../src/shared/hash.ts'
 import type { HeadId } from '../../src/shared/ids.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import type { Command, DeepReadonly } from '../../src/shared/types.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import { createRecordedSim, type Replay } from '../../src/sim/replay.ts'
@@ -71,6 +72,8 @@ export function tongueSave(seed: number, head: HeadId = 'head.pick'): SaveData {
       ...{ stash: [], goods: {}, quick: [], slot3: null, marks: [] },
     },
     world: { ...save.world, found: [...rung], done: [...rung] },
+    ringerDown: true,
+    stage: { now: 'stage.greatFoundry', cleared: STAGE_IDS.slice(0, -1), away: {} },
   } as SaveData
 }
 

@@ -2,6 +2,7 @@
 // 명령만 보낸다. 카드는 저장의 들어간 횟수를 골라 맞추므로 게임에 없는 조건은 만들지 않는다.
 import { DELVE_GATES, frontOf } from '../../src/data/delve.ts'
 import { LEVEL_MAX } from '../../src/data/levels.ts'
+import { STAGES, stageOfRegion } from '../../src/data/stages.ts'
 import { AIM_STEPS_PER_METER } from '../../src/shared/constants.ts'
 import type {
   DelveEnd,
@@ -13,13 +14,16 @@ import type {
 import type { DeepBossId } from '../../src/shared/ids.ts'
 import type { JobId } from '../../src/shared/jobs.ts'
 import { distance } from '../../src/shared/math.ts'
+import type { StageId } from '../../src/shared/stages.ts'
 import type { Command, DeepReadonly, Vec2 } from '../../src/shared/types.ts'
 import { gateStand, PICKS } from '../../src/sim/delve/offer.ts'
 import { delveWorldOf } from '../../src/sim/delve/world.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import { createRecordedSim, type Replay } from '../../src/sim/replay.ts'
+import { withEnding } from '../../src/sim/save/ending.ts'
 import { jobPart, type SaveData, withJobSkill } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
+import { moveSave } from '../../src/sim/stage/stage.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import { canGo } from '../../src/sim/world/collide.ts'
 import type { SimWorld } from '../../src/sim/world/world.ts'
@@ -27,9 +31,11 @@ import { type Bot, createBot, HANDS, type HandId } from './bot.ts'
 import { courtyardSave } from './courtyardSave.ts'
 import { createKeeperBot } from './keeperBot.ts'
 import { withLearned } from './learned.ts'
+import { stageSave } from './stageSave.ts'
 import { yardSave } from './yardRun.ts'
 
 export interface DelveRunOptions {
+  /** `delveStage(gate)`의 땅 */
   world: SimWorld
   seed: number
   /** 0은 이야기다 */
@@ -49,32 +55,36 @@ export interface DelveRunOptions {
   maxTicks?: number
 }
 
+const gateOf = (id: DelveGateId = 'delve.village') => {
+  const def = DELVE_GATES.find((each) => each.id === id)
+  if (!def) throw new Error('없는 입구다')
+  return def
+}
+/** 입구가 있는 스테이지. `world`는 이 땅이어야 한다 */
+export const delveStage = (gate?: DelveGateId): StageId => stageOfRegion(gateOf(gate).region)
+
 /** 그 깊이에 들 수 있는 저장. 되울림은 엔딩을 본 레벨 12의 안뜰 저장이라 단계의 장비가 없다 */
 export function delveSave({
   depth = 0,
   job = 'job.quencher',
   level = 8,
-}: Partial<DelveRunOptions>) {
+  gate,
+}: Partial<DelveRunOptions>): SaveData {
+  const stage = delveStage(gate)
   if (depth > 0) {
-    const save = courtyardSave()
-    const driven = { beaten: save.foremen.beaten, wedgesDriven: 3 as const }
     return withJobSkill({
-      ...{ ...save, level: LEVEL_MAX, xp: 0, foremen: { ...save.foremen, ...driven } },
-      ...{ ending: { seen: true, bestBells: 5 }, ...jobPart(job) },
+      ...moveSave(withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5), stage),
+      ...jobPart(job),
       echo: { tier: depth, open: depth, beaten: [], sites: [], named: [], ticks: 0, kills: 0 },
     })
   }
-  const save = yardSave(1, 'head.pick', level)
-  const add = (list: readonly string[]) =>
-    [...new Set([...list, 'poi.gateBell', 'poi.sluiceBell'])].sort() as never
-  return withJobSkill({
-    ...{ ...save, ...jobPart(job) },
-    bells: { rung: add(save.bells.rung), lastTouched: 'poi.sluiceBell' },
-    world: {
-      ...{ ...save.world, coldGateOpen: true },
-      ...{ found: add(save.world.found), done: add(save.world.done) },
-    },
-  })
+  // 굴은 못골을 깨야 열린다
+  const body = yardSave(1, 'head.pick', level)
+  const save =
+    stage === 'stage.pond'
+      ? stageSave(stage, { body, cleared: true })
+      : stageSave(stage, { body, did: [STAGES[stage].village] })
+  return withJobSkill({ ...save, ...jobPart(job) })
 }
 
 export interface DelveRunResult {
@@ -125,8 +135,7 @@ function findCard(world: SimWorld, save: SaveData, options: DelveRunOptions, fro
 
 export function runDelve(options: DelveRunOptions): DelveRunResult {
   const { world, seed, depth = 0, hand = 'standard', maxTicks = DEFAULT_TICKS } = options
-  const def = DELVE_GATES.find(({ id }) => id === (options.gate ?? 'delve.village'))
-  if (!def) throw new Error('없는 입구다')
+  const def = gateOf(options.gate)
   const front = frontOf(def)
   const base = { ...(options.save ?? delveSave(options)), runSeed: seed }
   const { entered, pick } = findCard(world, base, options, front)

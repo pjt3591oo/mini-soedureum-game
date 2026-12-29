@@ -61,7 +61,7 @@ const heap = (x: number, z: number, degrees = 0): Structure =>
 const stack = (x: number, z: number): Structure => moduleAt('chimney', at(x, z), 0)
 
 /** (x, z)에서 `degrees` 쪽으로 이은 기름 관. P가 관 한 토막, 빈칸이 끊긴 2.4 m다 */
-function pipes(x: number, z: number, degrees: number, row: string): Structure[] {
+export function pipes(x: number, z: number, degrees: number, row: string): Structure[] {
   const facing = toRadians(degrees)
   const placed: Structure[] = []
   let along = 0

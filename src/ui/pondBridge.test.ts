@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import { XP_TO_NEXT } from '../data/levels.ts'
+import { STAGE_MAPS } from '../data/world/stages/index.ts'
 import type { EnemyView, SimView } from '../sim/view.ts'
-import { aimOf, type PondProgress } from './goals.ts'
-import { createPondBridge, eliteOf, levelShare, readOthers } from './pondBridge.ts'
-import { gainedLines, reviveLine, scarLine, summaryLines } from './pondResult.ts'
+import type { PondProgress } from './goals.ts'
+import { createPondBridge, eliteOf, levelShare } from './pondBridge.ts'
+import { reviveLine, scarLine } from './pondResult.ts'
 
 const START: PondProgress = {
   coldGateOpen: false,
@@ -12,7 +13,7 @@ const START: PondProgress = {
   done: [],
   rackTaken: false,
   wedge: 'none',
-  wedgesDriven: 0,
+  stage: { cleared: [] },
 }
 test('경험치 막대는 다 차기 전에 가득으로 보이지 않는다', () => {
   expect(levelShare(1, 0)).toBe(0)
@@ -66,23 +67,6 @@ test('부활하는 곳', () => {
   expect(scarLine('boss.greatBellows', 0)).toBe(null)
   expect(scarLine(null, 20)).toBe(null)
   expect(scarLine('boss.greatBellows', 20)).toContain('큰풀무의 생명이 20%')
-})
-
-test('끝낸 뒤의 줄', () => {
-  const summary = {
-    playTicks: 60 * (14 * 60 + 5) + 59,
-    kills: 52,
-    level: 3,
-    bells: 2,
-    bosses: ['boss.charMother'],
-    ordered: true,
-    items: 6,
-    scrap: 118,
-    skills: ['skill.ringIron'],
-    rattles: ['rattle.downbeat'],
-  } as const
-  expect(summaryLines(summary).map(({ text }) => text)).toEqual(['14분 05초', '52', '3', '2'])
-  expect(gainedLines(summary)).toEqual(['울림쇠', '센박 방울', '장비 6점', '쇳조각 118'])
 })
 
 test('제단의 파도를 버티는 동안에는 화살표를 거둔다', () => {
@@ -141,37 +125,14 @@ test('깎인 채 시작한 싸움은 시작할 때의 상처만 적고, 큰풀�
   expect(hud.bossScar.value).toBe(0)
 })
 
-test('앞마당의 두 지역 경계를 오가도 권하는 곳이 뒤집히지 않는다', () => {
+test('할 일과 가는 쪽을 함께 알리고, 도편수와 싸우는 동안에는 가리키지 않는다', () => {
   const { hud, publish } = createPondBridge()
-  const progress = { ...START, coldGateOpen: true, bells: ['poi.gateBell'] } as const
-  const at = (x: number) => {
-    publish({ ...viewOf(0), player: { x, z: 616 } } as unknown as SimView, {
-      ...{ level: 3, xp: 0, progress, use: null, useLocked: null },
-    })
-    return hud.goalRegion.value
-  }
-  const first = at(490)
-  expect([495, 500, 505, 510, 490, 510].map(at)).toEqual(Array(6).fill(first))
-  // 매번 새로 고르면 이 사이에서 뒤집힌다
-  const fresh = [490, 510].map((x) => aimOf(progress, { x, z: 616 }).region)
-  expect(fresh[0]).not.toBe(fresh[1])
-})
-
-test('못골을 지나면 겨눈 곳과 다른 두 지역을 함께 보이고, 고르면 바뀌고, 시작하면 한 줄만 둔다', () => {
-  const { hud, publish, pick } = createPondBridge()
-  const out = { ...START, coldGateOpen: true, bells: ['poi.sluiceBell', 'poi.gateBell'] } as const
-  const show = (progress: PondProgress) =>
-    publish({ ...viewOf(0), player: { x: 530, z: 627.6 } } as unknown as SimView, {
-      ...{ level: 3, xp: 0, progress, use: null, useLocked: null },
-    })
-  show(out)
-  const { value: first } = hud.goalRegion
-  expect(first).toBe(hud.suggested.value)
-  expect(readOthers(hud.others.value)).toHaveLength(2)
-  expect(readOthers(hud.others.value).every(({ way }) => /^-?\d+:\d+$/.test(way))).toBe(true)
-  pick('region.coldRidge')
-  show(out)
-  expect([hud.goalRegion.value, hud.goal.value]).toEqual(['region.coldRidge', 'stepBell'])
-  show({ ...out, bells: [...out.bells, 'poi.stepBell'] })
-  expect([hud.goal.value, hud.others.value]).toEqual(['buttressCamp', ''])
+  const { start } = STAGE_MAPS['stage.pond'].layout
+  const now = { level: 3, xp: 0, progress: START, use: null, useLocked: null }
+  const view = { ...viewOf(0), player: { ...start } } as unknown as SimView
+  publish(view, now)
+  expect(hud.goal.value).toBe('coldGate')
+  expect(hud.goalWay.value).toMatch(/^-?\d+:\d+$/)
+  publish({ ...view, boss: { id: 'boss.millWheel' } } as unknown as SimView, now)
+  expect(hud.goalWay.value).toBe('')
 })

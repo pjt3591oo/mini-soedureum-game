@@ -1,6 +1,7 @@
 // 굴의 보스 한 판. 굴에서처럼 몸을 바로 세우고 싸운다. 불변식과 맞은 공격을 함께 센다.
 import type { DeepBossId } from '../../src/shared/ids.ts'
 import type { JobId } from '../../src/shared/jobs.ts'
+import type { StageId } from '../../src/shared/stages.ts'
 import type { SimEvent } from '../../src/shared/types.ts'
 import { raiseDeepBoss } from '../../src/sim/ai/foreman.ts'
 import { createContext } from '../../src/sim/context.ts'
@@ -13,10 +14,18 @@ import { HANDS, type HandId } from './bot.ts'
 import { DEEP_YARD } from './deepWorld.ts'
 import { createKeeperBot } from './keeperBot.ts'
 import { withLearned } from './learned.ts'
+import { stageSave } from './stageSave.ts'
 import { yardSave } from './yardRun.ts'
 
-export const deepSave = (job: JobId, level: number): SaveData =>
-  withJobSkill({ ...yardSave(1, 'head.pick', level), ...jobPart(job) })
+/** `stage`는 싸우는 땅이다. 굴의 보스는 저를 끝 보스로 둔 스테이지에서는 굴 밖에도 서므로 능선에 둔다 */
+export const deepSave = (
+  job: JobId,
+  level: number,
+  stage: StageId = 'stage.coldRidge',
+): SaveData => {
+  const body = yardSave(1, 'head.pick', level)
+  return withJobSkill({ ...stageSave(stage, { body }), ...jobPart(job) })
+}
 
 /** 상태를 손에 쥔 채 도는 판. `raise`가 보스를 세운다 */
 export function openDeep(world: GeneratedWorld, save: SaveData = deepSave('job.quencher', 8)) {

@@ -7,8 +7,8 @@ import { toRadians } from '../../shared/math.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { mouthsIn } from '../delve.ts'
 import { QUEST_BOARD } from '../quests.ts'
-import { NPCS } from '../village.ts'
 import { moduleAt, type Structure } from './structures.ts'
+import { POND_FOLK } from './villageFolk.ts'
 
 /** 앞면이 카메라를 보게 놓은 모듈의 폭 방향 */
 const FACE_CAMERA = toRadians(45)
@@ -16,7 +16,7 @@ const put = (kind: Parameters<typeof moduleAt>[0], x: number, z: number, degrees
   moduleAt(kind, { x, z }, toRadians(degrees))
 
 /** 사람이 선 깔개. 밟고 지난다 */
-const MATS = NPCS.map(({ x, z }) => moduleAt('folkMat', { x, z }, FACE_CAMERA))
+const MATS = POND_FOLK.map(({ x, z }) => moduleAt('folkMat', { x, z }, FACE_CAMERA))
 
 export const VILLAGE_STRUCTURES: readonly Structure[] = [
   ...MATS,

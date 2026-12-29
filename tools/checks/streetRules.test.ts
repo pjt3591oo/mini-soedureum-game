@@ -4,17 +4,13 @@ import { tierLevels } from '../../src/data/echo.ts'
 import { ENEMIES } from '../../src/data/enemies.ts'
 import { LEVEL_MAX } from '../../src/data/levels.ts'
 import { PACK } from '../../src/data/packs.ts'
-import {
-  STREET_BELL,
-  STREET_GATE,
-  STREET_OPENS_AT,
-  STREET_PLATE,
-  STREET_YARD,
-} from '../../src/data/street.ts'
+import { STAGES } from '../../src/data/stages.ts'
+import { STREET_BELL, STREET_GATE, STREET_PLATE, STREET_YARD } from '../../src/data/street.ts'
 import { STREET_LAYOUT } from '../../src/data/world/streetLayout.ts'
 import { STREET_MAP } from '../../src/data/world/streetMap.ts'
-import type { EnemyId, PoiId } from '../../src/shared/ids.ts'
+import type { EnemyId } from '../../src/shared/ids.ts'
 import { distance } from '../../src/shared/math.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import { STREET_REGION } from '../../src/shared/street.ts'
 import type { Command, Vec2 } from '../../src/shared/types.ts'
 import type { SimContext } from '../../src/sim/context.ts'
@@ -27,20 +23,25 @@ import { createState } from '../../src/sim/state.ts'
 import { streetLand, streetWorld } from '../../src/sim/street/world.ts'
 import { placeBody } from '../../src/sim/world/collide.ts'
 import { courtyardSave } from '../bots/courtyardSave.ts'
-import { goTo, HEAL, KILL, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { stageSave } from '../bots/stageSave.ts'
+import { openStage } from '../bots/storyRun.ts'
+import { goTo, HEAL, KILL, play, reload } from './deepPlay.ts'
 
-const world = createPondWorld()
+const HERE = 'stage.sunkenStreet'
+const TOWN = STAGES[HERE].village
+const world = openStage(HERE)
 const F: Command = { type: 'use' }
 
-/** 도편수 둘을 꺾고 쐐기 둘을 박은 이야기 */
-function openSave(): SaveData {
-  const save = storySave()
-  save.level = 10
-  save.foremen = { beaten: ['boss.cauldronKeeper', 'boss.charMother'], wedgesDriven: 2 }
-  save.world.found = [...save.world.found, 'poi.charMotherYard', 'poi.keeperYard'].sort() as PoiId[]
-  save.world.done = [...save.world.done, 'poi.charMotherYard', 'poi.keeperYard'].sort() as PoiId[]
-  return reload(save)
+/** 앞의 넷을 깨고 등잔 마을의 종을 울렸다 */
+const openSave = () => stageSave(HERE, { did: [TOWN] })
+/** 이야기를 끝내고 이 땅에 다시 온 저장 */
+function echoSave(): SaveData {
+  const save = withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5)
+  return reload({
+    ...save,
+    bells: { ...save.bells, lastTouched: TOWN },
+    stage: { now: HERE, cleared: [...STAGE_IDS], away: {} },
+  })
 }
 const enter = (save = openSave()) => {
   const game = play(world, save)
@@ -165,15 +166,14 @@ describe('지도', () => {
 })
 
 describe('드나듦', () => {
-  test('도편수 둘을 꺾어야 열리고 F로 드나든다', () => {
-    const shut = play(world, storySave())
+  test('이 땅에서만 열려 있고 F로 드나든다', () => {
+    const shut = play(openStage('stage.slagFlat'), stageSave('stage.slagFlat'))
     shut.step([goTo(STREET_GATE)], 2)
     expect(shut.run.streetLog?.open).toBe(false)
     expect(shut.run.use).toBe(null)
     expect(kinds(shut.step([{ type: 'enterStreet' }]))).toContain('commandRejected')
 
     const game = play(world, openSave())
-    expect(STREET_OPENS_AT).toBe(2)
     game.step([goTo(STREET_GATE)], 200)
     expect(game.run.use?.kind).toBe('street')
     const came = game.step([F], 2)
@@ -194,10 +194,9 @@ describe('드나듦', () => {
     // 골짜기의 무리 하나를 깨워 몇을 쓰러뜨린다
     const land = game.state().land
     if (!land || !world.land) throw new Error('땅이 없다')
-    const near = world.land.spawns.findIndex(
-      ({ x, z }: Vec2) => distance({ x, z }, STREET_GATE) < 60,
+    const [spot] = world.land.spawns.toSorted(
+      (a, b) => distance(a, STREET_GATE) - distance(b, STREET_GATE),
     )
-    const spot = world.land.spawns[near]
     game.step([goTo({ x: spot.x, z: spot.z + 3 })], 4)
     game.step([KILL], 3)
     const died = land.packs.map(({ diedAt }) => diedAt)
@@ -253,7 +252,11 @@ describe('안에서 하는 일', () => {
   test('상자, 종, 비문은 거리의 기록에만 남고 되살아나고 옮겨 다니는 자리가 된다', () => {
     const game = enter()
     const run = () => runOf(game)
-    const before = { rung: [...(game.state().land?.rung ?? [])], done: [...run().done] }
+    const before = {
+      rung: [...(game.state().land?.rung ?? [])],
+      done: [...run().done],
+      chests: [...run().chests],
+    }
     expect(kinds(use(game, 'poi.streetChest4'))).toContain('chestOpened')
     expect(kinds(use(game, STREET_PLATE))).toContain('plateRead')
     // 종을 울리기 전에 쓰러지면 계단 앞이다
@@ -265,8 +268,8 @@ describe('안에서 하는 일', () => {
     expect(game.run.street?.chests.filter(Boolean)).toHaveLength(1)
     expect(game.state().land?.rung).toEqual(before.rung)
     expect(run().done).toEqual(before.done)
-    expect(run().chests).toEqual([])
-    expect(run().lastTouched).toBe('poi.sluiceBell')
+    expect(run().chests).toEqual(before.chests)
+    expect(run().lastTouched).toBe(TOWN)
     game.step([HEAL, goTo(STREET_MAP.start), KILL], 5)
     game.step([{ type: 'debug', op: 'health', value: 0 }], 2)
     game.menu({ type: 'revive' })
@@ -276,7 +279,7 @@ describe('안에서 하는 일', () => {
 
     // 종 곁은 골짜기의 곁종과 같은 자리이고, 지도로 골짜기와 오간다
     game.step([KILL], 200)
-    game.menu({ type: 'travel', bell: 'poi.sluiceBell' } as never)
+    game.menu({ type: 'travel', bell: TOWN } as never)
     game.step()
     expect(game.run.street).toBe(null)
     expect(kinds(game.events)).toContain('streetLeft')
@@ -306,17 +309,16 @@ describe('안에서 하는 일', () => {
     const fell = game.step([KILL], 3)
     expect(kinds(fell)).toContain('bossSlain')
     expect(game.run.street?.ringer).toBe('down')
-    expect(game.state().land?.beaten).toHaveLength(2)
+    expect(game.state().land?.beaten).toHaveLength(3)
     game.step([HEAL], 60)
     expect(game.run.street?.ringer).toBe('down')
     // 골짜기의 기록에 거리의 이름이 섞이지 않아 저장이 고칠 것 없이 열린다
-    expect(savedOf(game)).toMatchObject({ ringerDown: true, foremen: { wedgesDriven: 2 } })
+    expect(savedOf(game)).toMatchObject({ ringerDown: true, foremen: { wedgesDriven: 3 } })
     expect(game.broken).toEqual([])
   })
 })
 
 describe('되울림', () => {
-  const echoSave = () => reload(withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5))
   test('거리 안에서 새로 시작해도 선 자리 그대로 상자와 정예와 무리가 돌아온다', () => {
     const game = enter(echoSave())
     const spot = streetLand().spawns[elitePack()]
@@ -392,7 +394,7 @@ describe('저장', () => {
 
 test('거리에서는 이름쇠와 벌이 더 자주 나온다', () => {
   const count = (region: 'region.sunkenStreet' | 'region.slagFlat') => {
-    const game = play(world, reload(withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5)))
+    const game = play(world, echoSave())
     const run = game.state().run
     if (!run) throw new Error('회차가 없다')
     const ctx = {

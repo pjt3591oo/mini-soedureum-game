@@ -1,5 +1,5 @@
 // 세 지역, 종, 보상, 화면의 파형(02의 15.2절 12·17·20·23~27·29~35·37·39번). 환경음은 `ambience.ts`에 있다.
-import { DRONE_NOTES, SIDE_BELLS } from '../../data/bellNotes.ts'
+import { BELL_NOTES, DRONE_NOTES } from '../../data/bellNotes.ts'
 import type { CueVariant, SkillKind, StrikeJob } from '../../data/soundCues.ts'
 import { nextFloat, type RngState } from '../../shared/rng.ts'
 import { ambience } from './ambience.ts'
@@ -516,7 +516,7 @@ function pickup({ kind }: Variant<'cue.pickup'>, rng: RngState) {
 /** 바람이 종 아가리를 스친다. 좁은 숨이 음을 만들고 종의 배음은 받침이다 */
 function sideBellHum({ bell: index }: Variant<'cue.sideBellHum'>, rng: RngState) {
   const length = 6
-  const { hz } = SIDE_BELLS[index]
+  const hz = BELL_NOTES[index]
   const out = createLoop(length, 0.8, { peakDb: 0, lowCut: 60 }, (long) => {
     const [gust, waver] = [drift(rng, length, 5), drift(rng, length, 17)]
     const breath = (t: number) => 0.45 + 0.4 * gust(t) + 0.15 * waver(t)
@@ -555,7 +555,7 @@ function sideBellRing({ bell: index }: Variant<'cue.sideBellRing'>, rng: RngStat
     const sides = finishWide(out, rng, 0.6, { peakDb: -6.4, drive: 2, lowCut: 34, fadeOut: 0.9 })
     return pin(quarterRate(sides))
   }
-  const { hz } = SIDE_BELLS[index]
+  const hz = BELL_NOTES[index]
   const length = 4.4 - 0.2 * index
   const out = createWave(length)
   const at = 0.002

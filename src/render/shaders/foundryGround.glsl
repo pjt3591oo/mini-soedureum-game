@@ -141,6 +141,88 @@ void foundryGround(inout Ground g, vec2 p, float px, float edge, float share, fl
   g.wet = mix(g.wet, 0.34 * body * (1.0 - outer), keep);
 }
 
+// ── 담장 밖의 주조 도시 ──
+// 재와 쇳가루가 다져진 바닥에 주철 바닥판이 군데군데 남았고, 큰 물길에는 쇳물이 굳어 있다. 길의 돌판은 그대로 둔다.
+const float CHANNEL_REACH = 14.0;
+/** 바닥판 한 변(m) */
+const float PLATE = 2.4;
+
+// `run`은 담장 밖에서 큰 물길의 한가운데까지의 거리를 담은 값이다
+void cityGround(inout Ground g, vec2 p, float px, float border, float edge, float yard, float run, float shelter) {
+  vec2 dx = dFdx(p);
+  vec2 dy = dFdy(p);
+  vec4 fine = grainAt(p / 1.9, dx / 1.9, dy / 1.9);
+  vec4 broad = grainAt(p.yx / 8.1, dx.yx / 8.1, dy.yx / 8.1);
+  // 도시가 없는 땅은 담장 밖이 0이다
+  float keep = step(0.05, run) * (1.0 - yard);
+  if (keep <= 0.0) return;
+  float soft = max(px, 0.012);
+  float wavy = 0.65 * valueNoise(p / 3.1, 241u) + 0.35 * valueNoise(p / 0.8, 242u);
+  float mid = (1.0 - run) / (1.0 - RUN_LEAST) * CHANNEL_REACH;
+  // 물길의 안에서는 돌판도 쇠에 덮였다
+  float bed = 1.0 - smoothstep(9.0, 12.5, mid + 2.0 * (wavy - 0.5));
+  keep *= max(smoothstep(0.2, 2.6, border + 1.6 * (wavy - 0.5)), bed);
+  if (keep <= 0.0) return;
+
+  // 다져진 재와 쇳가루
+  float soot = smoothstep(0.1, 0.6, blotch(p + 310.0, 17.0) + 0.3 * shelter);
+  float tone = 0.62 * fine.b + 0.42 * broad.a - 0.3 * soot;
+  vec3 hue = mix(vec3(1.05, 0.99, 0.91), IRON_TONE, 0.5 * soot);
+  float y = 0.094 * (1.0 + tone);
+  vec2 slope = 0.55 * fine.rg + 0.42 * broad.rg;
+  float cavity = 1.0;
+  float wet = 0.0;
+
+  // 주철 바닥판. 공장이 섰던 자리에만 이어지고 가장자리에서 이가 빠진다
+  vec2 turned = vec2(0.8829 * p.x + 0.4695 * p.y, 0.8829 * p.y - 0.4695 * p.x);
+  ivec2 id = ivec2(floor(turned / PLATE)) + 2048;
+  vec2 in_ = (fract(turned / PLATE) - 0.5) * PLATE;
+  float laid = valueNoise((vec2(id) + 0.5) / 5.3, 243u) + 0.22 * (hash01(id, 244u) - 0.5);
+  float plate = step(0.52, laid) * (1.0 - bed);
+  if (plate > 0.0) {
+    vec2 rim = 0.5 * PLATE - abs(in_);
+    float d = min(rim.x, rim.y) + 0.05 * min(fine.b, 0.0);
+    float body = smoothstep(0.03, 0.03 + soft, d);
+    float lip = body * (1.0 - smoothstep(0.1, 0.16 + soft, d));
+    // 네 귀의 못과 미끄럼을 막는 마름모 무늬
+    float stud = 1.0 - smoothstep(0.05, 0.06 + soft, length(rim - 0.24));
+    vec2 grid = abs(fract(vec2(in_.x + in_.y, in_.x - in_.y) / 0.42) - 0.5);
+    float tread = (1.0 - smoothstep(0.05, 0.09 + soft, min(grid.x, grid.y))) * clamp(1.0 - px / 0.05, 0.0, 1.0);
+    float rust = smoothstep(0.5, 0.75, valueNoise(p / 1.7, 245u));
+    float iron = 0.088 * (1.0 + 0.24 * (hash01(id, 246u) - 0.5) + 0.42 * lip + 0.4 * stud + 0.13 * tread + 0.4 * fine.b);
+    y = mix(y, iron, body);
+    hue = mix(hue, mix(IRON_TONE, vec3(1.32, 0.94, 0.66), 0.3 * rust), body);
+    slope = mix(slope, (vec2(hash01(id, 247u), hash01(id, 248u)) - 0.5) * 0.3 + 0.22 * fine.rg, body);
+    cavity = mix(1.0 - 0.5 * smoothstep(-0.08, 0.02, d), 1.0, body);
+    wet = 0.2 * body * (1.0 - rust);
+  }
+
+  // 큰 물길. 그을은 바닥 한가운데로 굳은 쇳물이 겹겹이 누웠다
+  if (bed > 0.0) {
+    float half_ = 2.6 + 3.2 * valueNoise(p / 6.3, 249u);
+    float bank = half_ - mid + 0.8 * (wavy - 0.5);
+    float body = smoothstep(-0.03, 0.04 + soft, bank);
+    float fold = fract(0.4 * mid + 2.8 * valueNoise(p / 4.7, 250u) + 0.7 * wavy);
+    float crease = 1.0 - smoothstep(0.03, 0.1 + clamp(px, 0.0, 0.3), fold);
+    float lip = body * (1.0 - smoothstep(0.08, 0.4, bank));
+    float floor_ = 0.074 * (1.0 + 0.5 * fine.b + 0.4 * broad.b);
+    float iron = 0.09 * (1.0 + 0.5 * lip + 0.45 * fine.b + 0.3 * broad.b - 0.2 * crease);
+    y = mix(y, mix(floor_, iron, body), bed);
+    hue = mix(hue, IRON_TONE, bed);
+    slope = mix(slope, 0.4 * fine.rg + 0.4 * broad.rg, bed * body);
+    cavity *= 1.0 - bed * (0.4 * crease * body + 0.4 * (1.0 - smoothstep(0.0, 0.3, -bank)) * (1.0 - body));
+    wet = mix(wet, 0.36 * body, bed);
+  }
+
+  // 걷지 못하는 데는 어둡게 가라앉는다
+  float outer = smoothstep(-0.2, 1.8, edge + 1.2 * (wavy - 0.5));
+  y = mix(clamp(y, 0.066, 0.135), 0.058 * (1.0 + 0.6 * fine.b + 0.5 * broad.b), outer);
+  g.albedo = mix(g.albedo, hue * y, keep);
+  g.cavity = mix(g.cavity, cavity, keep);
+  g.slope = mix(g.slope, slope, keep);
+  g.wet = mix(g.wet, wet * (1.0 - outer), keep);
+}
+
 // 무너진 천장에 남은 갈비가 달빛을 막은 그림자. 가운데는 다 떨어져 비었고 바깥으로 갈수록 이어진다. 남은 달빛 0~1이다
 float vaultLight(vec2 p, float share) {
   if (share <= 0.0) return 1.0;

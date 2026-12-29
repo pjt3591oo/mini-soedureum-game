@@ -76,6 +76,7 @@ function startEcho(ctx: SimContext, run: RunState, tier: number): RejectReason |
   sleepAll(ctx, land)
   for (const pack of land.packs) Object.assign(pack, { dead: 0, diedAt: -1, cast: null })
   land.deadElites = []
+  for (const each of Object.values(run.stage.away)) each.deadElites = []
   land.tier = tier
   resetStreet(ctx, run, tier)
   run.chests = []

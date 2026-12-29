@@ -93,20 +93,20 @@ export const SET_FROM_BEATEN = 2
 export type SetSource = DropSource | 'foreman' | 'delve'
 export const SET_CHANCE: Readonly<Record<SetSource, number>> = {
   common: 0,
-  elite: 40,
-  chest: 80,
+  elite: 8,
+  chest: 40,
   foreman: 600,
   delve: 120,
 }
 /** 되울림. 정예는 단계마다 수가 늘어나므로 하나의 확률을 `ELITE_LESS`씩 던다. 한 단계에 넷쯤으로 맞춘다 */
 export const SET_CHANCE_ECHO: Readonly<Record<SetSource, number>> = {
   common: 0,
-  elite: 20,
-  chest: 80,
+  elite: 6,
+  chest: 40,
   foreman: 300,
   delve: 250,
 }
-const ELITE_LESS = 1
+const ELITE_LESS = 0.35
 export const setChance = (source: SetSource, tier: number): number =>
   tier === 0
     ? SET_CHANCE[source]

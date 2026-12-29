@@ -104,7 +104,13 @@ export function createTidy({ view, run, ...parts }: TidyParts): Tidy {
           const { x, z } = view.player
           send({ type: 'travel', bell })
           // 받아들여지면 몸이 그 자리에서 바로 옮겨진다
-          return view.player.x !== x || view.player.z !== z
+          return view.player.x !== x || view.player.z !== z || !!run.stage?.leaving
+        })
+      },
+      onStage(to) {
+        parts.travel(() => {
+          send({ type: 'goStage', to })
+          return !!run.stage?.leaving
         })
       },
     }

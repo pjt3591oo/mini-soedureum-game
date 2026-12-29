@@ -1,12 +1,13 @@
 // 의뢰판과 마을 사람의 부탁의 값(01의 12.9절, 02의 3.3절, 03의 10.2절). 값은 모두 [가설]이다. 시간은 틱, 거리는 m다.
 import type { DelveGateId } from '../shared/delve.ts'
 import type { GearTier, GoodId, MaterialId } from '../shared/growthIds.ts'
-import type { EliteId, Medium, NpcId, PoiId, RegionId } from '../shared/ids.ts'
+import type { EliteId, Medium, PoiId, RegionId } from '../shared/ids.ts'
 import {
   BOUNTY_IDS,
   type BountyId,
   type FavorId,
   type FavorKind,
+  type FavorNpc,
   type QuestItemId,
   type QuestKind,
 } from '../shared/quests.ts'
@@ -36,11 +37,6 @@ export const QUEST = {
 export const QUEST_BOARD: Readonly<Vec2 & { facing: number; radius: number }> = {
   ...{ x: 380.8, z: 864.8, facing: Math.PI / 4, radius: 1 },
 }
-
-/** 이 종을 울린 뒤에 숯막 숲, 찌끼벌, 식은 능선의 의뢰가 섞인다. 대주조당은 안뜰의 둑이 걷힌 뒤다 */
-export const QUEST_OUTER_BELL: PoiId = 'poi.gateBell'
-/** 안뜰의 둑이 걷힌 그을음 단계. 쐐기를 박을 때마다 3에서 하나씩 내려간다 */
-export const QUEST_COURTYARD_STAGE = 0
 
 export const QUEST_REGIONS: readonly RegionId[] = [
   ...(['region.pondVillage', 'region.charWood', 'region.slagFlat'] as const),
@@ -349,7 +345,7 @@ export const FAVOR_PAY = [
   { xp: 20, scrap: 200, tickets: 2 },
 ] as const
 export const FAVOR_STEPS = FAVOR_PAY.length
-export const favorOf = (npc: NpcId, step: number): FavorId =>
+export const favorOf = (npc: FavorNpc, step: number): FavorId =>
   `favor.${npc.slice('npc.'.length)}.${step + 1}` as FavorId
 
 /** 셋을 다 마친 사람의, 오래 남는 보탬 */

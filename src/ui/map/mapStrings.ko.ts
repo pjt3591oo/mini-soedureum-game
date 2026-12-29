@@ -55,7 +55,6 @@ export const MAP_STRINGS = {
   'map.lock.calm': { text: '싸움이 멎고 조금 뒤에 갈 수 있다' },
   'map.lock.altar': { text: '제단의 파도가 끝나야 갈 수 있다' },
   'map.lock.boss': { text: '도편수의 터에서는 갈 수 없다' },
-  'map.lock.closed': { text: '쐐기문 종을 울리면 울린 종 사이를 오갈 수 있다' },
   'map.bells': { text: '울린 곁종' },
   'map.noBells': { text: '곁종을 울리면 여기에 적힌다' },
   'map.back': { text: '곁종 목록' },
@@ -71,7 +70,7 @@ export const MAP_STRINGS = {
   'map.toMe': { text: '나에게로' },
   'map.closer': { text: '가까이' },
   'map.farther': { text: '멀리' },
-  'map.summary': { text: '곁종 {0}/{1} · 쐐기 {2}/3 · 밝힌 구역 {0}/{1}' },
+  'map.summary': { text: '울린 곁종 {0}/{1} · 지난 땅 {2}/{3}' },
   'map.label': { text: '지도. 화살표로 옮기고 Enter로 가운데의 것을 고른다' },
   'map.keys': { text: '화살표로 옮긴다. + - 확대, C 나에게로, X 표식' },
 

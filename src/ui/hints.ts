@@ -1,10 +1,10 @@
 // 첫 판의 한 줄 안내(01의 16절). 그 상황이 처음 생겼을 때 하나씩 띄우고, 그 동작을 하면 거둔다.
 import { CHAR_MOTHER } from '../data/bosses.ts'
-import { WEDGE_SOCKETS } from '../data/journey.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { journeyOf } from '../data/journey.ts'
+import { perStage, stageHere } from '../data/world/stages/index.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { EnemyId } from '../shared/ids.ts'
-import type { SimEvent } from '../shared/types.ts'
+import type { SimEvent, Vec2 } from '../shared/types.ts'
 import type { EnemyView, SimView, UseView } from '../sim/view.ts'
 
 const SHOW_TICKS = 8 * TICKS_PER_SEC
@@ -50,19 +50,16 @@ const near = ({ player, enemies }: SimView, test: (enemy: EnemyView) => boolean 
 const later = ({ wave, run }: SimView) =>
   (wave !== null && wave.number > 0) || (run?.bells.length ?? 0) > 0
 
-/** 달구는 문. 배치에서 하나뿐이다 */
-const COLD_GATE = VALLEY_LAYOUT.gates.find(({ kind }) => kind === 'coldGate')?.at
+/** 달구는 문. 첫 스테이지에 하나뿐이다 */
+const COLD_GATE = perStage(({ layout }) => layout.gates.find(({ kind }) => kind === 'coldGate')?.at)
 const GATE_REACH = 7
+const isBeside = (at: Readonly<Vec2> | null | undefined, { player }: SimView) =>
+  !!at && Math.hypot(at.x - player.x, at.z - player.z) <= GATE_REACH
 const atGate = (view: SimView) =>
-  COLD_GATE !== undefined &&
-  view.run?.coldGateOpen === false &&
-  Math.hypot(COLD_GATE.x - view.player.x, COLD_GATE.z - view.player.z) <= GATE_REACH &&
-  !near(view)
+  view.run?.coldGateOpen === false && isBeside(COLD_GATE(), view) && !near(view)
 /** 끼운 쐐기 앞에 섰다 */
-const atWedge = ({ run, player }: SimView) => {
-  const socket = run?.wedge === 'seated' ? WEDGE_SOCKETS[run.wedgesDriven] : undefined
-  return !!socket && Math.hypot(socket.x - player.x, socket.z - player.z) <= GATE_REACH
-}
+const atWedge = (view: SimView) =>
+  view.run?.wedge === 'seated' && isBeside(journeyOf(stageHere()).socket, view)
 /** 사격을 시작하는 거리다. 다른 적보다 멀리서 알려야 한다(m) */
 const NEEDLER_NEAR = 13
 const OIL_NEAR = 5
@@ -243,9 +240,9 @@ export const HINTS = [
     learned: () => false,
   },
   {
-    // 지도를 열면 app이 알린다. 쐐기문 종을 울려야 오갈 수 있다
+    // 지도를 열면 app이 알린다. 종을 하나 울려야 오갈 데가 있다
     id: 'hint.map',
-    when: (view) => view.run?.bells.includes('poi.gateBell') === true && isCalm(view),
+    when: (view) => (view.run?.bells.length ?? 0) > 0 && isCalm(view),
     learned: () => false,
   },
   {

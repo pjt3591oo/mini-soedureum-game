@@ -2,6 +2,7 @@
 
 import { PLAYER_RADIUS } from '../../data/player.ts'
 import { STREET_BELL } from '../../data/street.ts'
+import { stageOfPoi } from '../../data/world/stages/index.ts'
 import type { PoiId } from '../../shared/ids.ts'
 import type { RejectReason } from '../../shared/types.ts'
 import { isThreatened } from '../ai/threat.ts'
@@ -12,13 +13,11 @@ import { endMotion } from '../player/motion.ts'
 import { requestSave } from '../pond/rewards.ts'
 import { type RunState, returnSpot } from '../pond/run.ts'
 import { BELL_IDS } from '../save/catalog.ts'
+import { goStage } from '../stage/stage.ts'
 import type { SimState } from '../state.ts'
 import { goToStreetBell, leaveStreet } from '../street/run.ts'
 import { landPlayer } from '../systems/moveAll.ts'
 import { placeBody } from '../world/collide.ts'
-
-/** 이 종을 울려야 지도에서 이동할 수 있다. 못골을 끝낸 것이다 */
-const OPENS_AT: PoiId = 'poi.gateBell'
 
 export function travelLock(
   state: SimState,
@@ -36,9 +35,13 @@ export function travel(ctx: SimContext, run: RunState, bell: PoiId): RejectReaso
   if (!isStreet && !BELL_IDS.includes(bell)) return 'invalid'
   if (state.player.health <= 0 || state.ending) return 'unavailable'
   const rung = isStreet ? run.street?.land.rung : state.land?.rung
-  if (!run.done.includes(OPENS_AT) || !rung?.includes(bell)) return 'unavailable'
+  if (!rung?.includes(bell)) return 'unavailable'
   const lock = travelLock(state, run)
   if (lock) return lock === 'foe' ? 'foe' : 'unavailable'
+  const stage = isStreet ? 'stage.sunkenStreet' : stageOfPoi(bell)
+  if (stage && stage !== run.stage.now) {
+    return goStage(ctx, run, { type: 'goStage', to: stage, ...(!isStreet && { bell }) })
+  }
   if (isStreet) goToStreetBell(ctx, run, 'map')
   else returnTo(ctx, run, bell, 'map')
   return null

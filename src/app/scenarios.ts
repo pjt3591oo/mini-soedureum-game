@@ -2,8 +2,9 @@
 // 좌표 (u, v)는 플레이어를 원점으로 한 화면 오른쪽과 위쪽(m)이다(04의 1.2절).
 import { BELL_TONGUE } from '../data/bellTongue.ts'
 import { ENEMIES } from '../data/enemies.ts'
+import { STAGES } from '../data/stages.ts'
+import { STAGE_MAPS } from '../data/world/stages/index.ts'
 import { ashAt, moduleAt, type Structure } from '../data/world/structures.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
 import { WORLD_DEF } from '../data/world/worldDef.ts'
 import type {
   ParticleBurst,
@@ -17,6 +18,7 @@ import { hash, hashState } from '../shared/hash.ts'
 import type { Medium } from '../shared/ids.ts'
 import { STATUS_IDS } from '../shared/ids.ts'
 import { createRng, nextFloat } from '../shared/rng.ts'
+import { STAGE_IDS, type StageId } from '../shared/stages.ts'
 import type { Vec2 } from '../shared/types.ts'
 import { FOREMAN_IDS } from '../sim/save/catalog.ts'
 import { createNewSave } from '../sim/save/schema.ts'
@@ -94,15 +96,40 @@ const VALLEY_SPOTS: Readonly<Record<ValleyPlace, readonly [x: number, z: number]
   ...{ vault: [575, 447], bellVat: [566, 563], bell: [512, 473] },
 }
 
+/** 자리가 있는 스테이지. 여기 없으면 안뜰이다 */
+const PLACE_STAGES: readonly (readonly [StageId, readonly ValleyPlace[]])[] = [
+  [
+    'stage.charWood',
+    ['way', 'stoke', 'kiln', 'vat', 'altar', 'logs', 'ash', 'mouth', 'yard', 'bank'],
+  ],
+  ['stage.slagFlat', ['slag', 'stack', 'ladle', 'cinder', 'pipe', 'mire', 'mireBell', 'keeper']],
+  ['stage.coldRidge', ['ridge', 'step', 'stairs', 'buttress', 'lee', 'wind', 'rib', 'bellows']],
+]
+const stageAt = (at: ValleyPlace): StageId =>
+  PLACE_STAGES.find(([, places]) => places.includes(at))?.[0] ?? 'stage.greatFoundry'
+
+/** 앞의 것을 모두 깨고 그 스테이지에 막 들어선 저장의 칸들. 앞 땅의 쐐기는 모두 박았다 */
+function arrived(now: StageId) {
+  const before = STAGE_IDS.slice(0, STAGE_IDS.indexOf(now))
+  const beaten = before.flatMap((id) => FOREMAN_IDS.filter((boss) => boss === STAGES[id].boss))
+  return {
+    stage: { now, cleared: before, away: {} },
+    foremen: { beaten: beaten.sort(), wedgesDriven: beaten.length as 0 | 1 | 2 | 3 },
+    ...(before.includes('stage.sunkenStreet') && { ringerDown: true as const }),
+  }
+}
+const bellsOf = (id: StageId) => STAGE_MAPS[id].layout.districts.map(({ bell }) => bell).sort()
+
 /** 배포판과 같은 무대에 주소로 고른 시설의 모습만 덧씌운다 */
 function createPond(params: PondParams): Stage {
   const { seed, quality, restored, gate, used, at, soot, wedges } = params
+  const now = at ? stageAt(at) : STAGE_IDS[params.stage - 1]
   const heat = ['cold', 'warm', 'hot', 'bright'].indexOf(gate)
   const fresh = createNewSave(seed ?? 1)
   // 이미 울린 회차를 이어 하는 것과 같다. 되살아날 종이 없어 시작 못에서 열린다
-  const bells = VALLEY_LAYOUT.districts.map(({ bell }) => bell)
+  const bells = { rung: restored ? bellsOf(now) : [], lastTouched: null }
   const stage = createPondStage(fresh.runSeed, quality, {
-    ...(restored && { save: { ...fresh, bells: { rung: bells, lastTouched: null } } }),
+    ...((restored || now !== 'stage.pond') && { save: { ...fresh, ...arrived(now), bells } }),
     opened: gate === 'open',
     shown: {
       ...(heat > 0 && { gateHeat: { 'gate.cold': heat as 1 | 2 | 3 } }),
@@ -128,18 +155,18 @@ function createPond(params: PondParams): Stage {
 }
 
 /**
- * 종의 혀 2막의 끝. 아홉 종을 울리고 쐐기 셋을 박은 회차에서 디버그 명령으로 1막을 넘기고 종판을 다 달군다.
+ * 종의 혀 2막의 끝. 그 땅의 종을 모두 울리고 쐐기 셋을 박은 회차에서 디버그 명령으로 1막을 넘기고 종판을 다 달군다.
  * 저장하지 않는 회차다. 다음 틱에 엔딩이 열려 화면이 그 사건을 처음부터 받는다
  */
 function createEnding({ seed, quality }: EndingParams): Stage {
   const fresh = createNewSave(seed ?? 1)
-  const rung = VALLEY_LAYOUT.districts.map(({ bell }) => bell).sort()
+  const rung = bellsOf('stage.greatFoundry')
   const stage = createPondStage(fresh.runSeed, quality, {
     save: {
       ...fresh,
       level: BELL_TONGUE.level,
       bells: { rung, lastTouched: null },
-      foremen: { beaten: [...FOREMAN_IDS].sort(), wedgesDriven: 3 },
+      ...arrived('stage.greatFoundry'),
       world: { ...fresh.world, coldGateOpen: true, found: [...rung], done: [...rung] },
     },
   })

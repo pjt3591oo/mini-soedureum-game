@@ -38,8 +38,8 @@
 | T-13 | 개체 모델 | ECS-lite: 종류별 풀(플레이어, 적, 투사체, 장판, 드롭, 상호작용물) + 고정 순서의 시스템 함수. 범용 ECS 라이브러리는 쓰지 않는다 | 활성 개체가 수백 이하 |
 | T-14 | 충돌 | 2.5D. 개체는 원, 정적 장애물은 원·축정렬 박스·방향 박스. 균일 격자 공간 해시(셀 2 m). 높이는 높이맵에서 읽고 판정에는 쓰지 않는다. 물리 엔진 없음 | 고정 쿼터뷰 전투에 충분하다 |
 | T-15 | 길찾기 | 1 m 보행 격자. 추적은 플레이어 중심 흐름장(48×48 m 창, **15틱마다 갱신**) + 분리 조향. 귀환·순찰은 직선+장애물 회피. 내비메시 없음 | 적이 많아도 싸고 결정적이다 |
-| T-16 | 월드 데이터 | 1,024×1,024 m, 64 m 청크 16×16. 손으로 정한 거시 구조(`WorldDef`: 지역 마스크, 도로 그래프, POI 앵커, 관문, 둑, 구역) + 고정 시드 절차 디테일. **월드 시드는 빌드 상수**다. sim용 데이터(높이, 보행 격자, 충돌체, 생성점, POI)는 시작할 때 월드 전체를 한 번에 만든다 `[가설·M2 실측: 1초 안팎]`. render용 메시와 구이만 Web Worker에서 스트리밍한다 | 월드 검증기와 봇이 Worker 없는 Node에서 같은 함수를 쓴다. Worker 도착 시점이 sim 결과를 바꾸지 않는다 |
-| T-17 | 스트리밍(render) | 플레이어 주변 3×3 청크 활성(192×192 m), 진행 방향 선행 생성, 5×5 밖은 해제, 결과는 LRU 캐시(상한 49청크 `[가설·M2]`). 페이드 연출 없음: 새 청크는 64 m 이상 밖에서 생기고 가장 먼 가시 지면 모서리는 16.3 m, 카메라 거리 32 m에서 26.1 m다 `[계산]`. 로딩 화면은 시작과 순간 이동 때만 | 256청크를 모두 캐시하면 메모리가 과하다 |
+| T-16 | 월드 데이터 | **스테이지 여섯이 저마다 지도 하나다**(`STAGE_MAPS`). 지도는 1,024×1,024 m, 64 m 청크 16×16. 손으로 정한 거시 구조(`WorldLayout`: 지역 하나, 도로 그래프, POI 앵커, 관문, 둑, 구역) + 고정 시드 절차 디테일. **월드 시드는 빌드 상수**다. sim용 데이터(높이, 보행 격자, 충돌체, 생성점, POI)는 스테이지를 열 때 그 지도 전체를 한 번에 만든다. 한 번에 한 스테이지만 산다 `[가설·M2 실측: 1초 안팎]`. render용 메시와 구이만 Web Worker에서 스트리밍한다 | 월드 검증기와 봇이 Worker 없는 Node에서 같은 함수를 쓴다. Worker 도착 시점이 sim 결과를 바꾸지 않는다 |
+| T-17 | 스트리밍(render) | 플레이어 주변 3×3 청크 활성(192×192 m), 진행 방향 선행 생성, 5×5 밖은 해제, 결과는 LRU 캐시(상한 49청크 `[가설·M2]`). 페이드 연출 없음: 새 청크는 64 m 이상 밖에서 생기고 가장 먼 가시 지면 모서리는 16.3 m, 카메라 거리 32 m에서 26.1 m다 `[계산]`. 로딩 화면은 시작, 순간 이동, 스테이지를 건널 때만 | 256청크를 모두 캐시하면 메모리가 과하다 |
 | T-18 | 실내 | 지붕 있는 실내, 층 겹침, 점프, 수영, 탈것 없음. 폐허는 지붕이 무너진 것으로 통일하고 "굴"은 지붕 없는 구덩이·협곡으로 만든다. 종의 혀의 전투 공간은 종 앞 안뜰이다 | 실내 컷어웨이와 별도 씬 로딩을 피한다 |
 | T-19 | 저장 | `localStorage` JSON, 스키마 버전 + 마이그레이션 함수. 상세는 12절 | 정적 호스팅이고 서버가 없다 |
 | T-20 | 캐릭터 표현 | 강체 파트 14~18개(그을음나방은 예외로 마리당 3개)를 표준 휴머노이드 뼈대 이름(Hips, Spine, Chest, Head, UpperArm.L …)에 붙이고 CPU 절차 애니메이션(키 포즈+이징+스프링+2본 IK)으로 움직인다. 같은 모양의 파트는 인스턴싱으로 묶는다. 게임 로직은 `idle`, `run`, `attack1` 같은 동작 이름만 참조한다 | 스키닝과 외부 클립 없이 만든다 |
@@ -106,7 +106,7 @@ render·ui·audio가 sim에서 가져올 수 있는 타입은 이름이 `…View
 
 ## 3. 디렉터리 구조
 
-계층과 폴더 경계는 고정이고 파일 이름은 2026-12-26의 코드다. 시험(`*.test.ts`)은 적지 않았다.
+계층과 폴더 경계는 고정이고 파일 이름은 2026-12-29의 코드다. 시험(`*.test.ts`)은 적지 않았다.
 
 ```text
 /
@@ -119,14 +119,19 @@ render·ui·audio가 sim에서 가져올 수 있는 타입은 이름이 `…View
 ├─ src/
 │  ├─ shared/                 ids.ts(ID의 유니온)  types.ts(Command, SimEvent)  constants.ts  math.ts  rng.ts  hash.ts
 │  │                          growth.ts  growthIds.ts  growthLimits.ts(넓힌 성장의 타입, ID, 상한)  trade.ts(상점의 타입)  echo.ts(되울림과 벼린 단의 타입)
+│  │                          stages.ts(스테이지의 ID, 저장 칸, 명령과 사건)  jobs  delve  street  quests  goals  spree
 │  ├─ data/
 │  │  ├─ 싸움: balance  player  heads  rules  loadout  skills  learnedSkills  effects  mediums  enemies  moths  bosses
 │  │  │        greatBellows  bellTongue
 │  │  ├─ 성장: levels  attributes  passives  affixes  items  gearExtra  uniques  drops  goods  reforge  chimes(방울)
-│  │  ├─ 진행: packs  waves  places  journey  bellNotes  village  trade  echo
+│  │  ├─ 진행: stages(여섯의 차례)  packs  waves  places  journey(스테이지마다 할 일)  bellNotes  village  trade  echo
+│  │  │        quests  goals  delve  endless  fieldEvents  street  sets
 │  │  ├─ 화면과 소리: soundCues  colorAid  strings.ko
-│  │  └─ world/               worldDef  valleyLayout  valleyTerrain  landStrips  structures  wayTrees  arena
-│  │                          pond·forest·slag·ridge·outer·courtyard마다 …Places  …Packs  …Terrain
+│  │  └─ world/               worldDef  valleyLayout  valleyTerrain  landStrips  structures  wayTrees  arena  villageFolk
+│  │     │                    pond·forest·slag·ridge·outer·courtyard마다 …Places  …Packs  …Terrain. 스테이지가 가져다 쓴다
+│  │     │                    street…  delvePieces: 계단 아래의 거리와 굴
+│  │     └─ stages/           index(STAGE_MAPS, enterStage, stageHere, perStage)  here  stageMap(타입)  morePois
+│  │                          스테이지마다 <이름>  …Places  …Pois  …Packs  …Terrain  …Village
 │  ├─ sim/
 │  │  ├─ sim.ts  replay.ts  state.ts  pools.ts  entities.ts  context.ts  view.ts  invariants.ts  ending.ts
 │  │  ├─ systems/             6.4절의 순서표에 대응하는 파일들
@@ -140,18 +145,22 @@ render·ui·audio가 sim에서 가져올 수 있는 타입은 이름이 `…View
 │  │  ├─ echo/                tier  roster(무리)  commands  view  mastery(벼린 단)
 │  │  ├─ ai/                  spawn  wake  threat  steer  flowField  attacks  hazards  projectiles  enemyState  moths
 │  │  │                       foreman  foremanState  bossMoves  charMother  cauldronKeeper  greatBellows  bellowsYard  bellTongue  bellPlates
+│  │  ├─ stage/               stage(깨기, 건너기, 옮길 저장)
+│  │  ├─ street/  delve/  endless/  events/  quests/  goals/   거리, 굴, 바닥 없는 거푸집, 들판의 사건, 의뢰, 공적
 │  │  ├─ arena/               world  waves  revive(전투 방)
 │  │  ├─ world/               world  generate  land  ground  noise  geometry  shapes  shore  collide  spatialHash  walkable  walkGrid
 │  │  │                       doors  packs  pits  place  progress  reach
-│  │  └─ save/                schema  codec  growthCodec  tradeCodec  echoCodec  migrate  catalog  trail  ending  randomSave  examples
+│  │  └─ save/                schema  codec  growthCodec  tradeCodec  echoCodec  stageCodec  streetCodec  delveCodec
+│  │                          questCodec  goalsCodec  migrate  catalog  trail  ending  randomSave  examples
 │  ├─ render/                 내부 구조는 05
 │  │  └─ build/               엔진을 import하지 않는 메시·구이 생성 함수(Worker와 공유)
 │  ├─ ui/
 │  │  ├─ 브리지: bridge(전투)  pondBridge(회차)  growthBridge(성장)
-│  │  ├─ HUD: hud  hudDetail  pondHud  growthHud  bossHud  hints  notices  goals  goalRoute  guideLights  blocked  whereTo
+│  │  ├─ HUD: hud  hudDetail  pondHud  growthHud  bossHud  hints  notices  goals  goalRoute  guideLights  blocked
 │  │  ├─ 화면: gameUi  menu  pondUi  loadout  rattleChoice  plateScreen  pondResult  pondResultScreens  openTabs  crash
 │  │  ├─ tidy/                정비 화면의 틀과 탭, 재벼림, 물건 카드
-│  │  ├─ map/                 도면, 안개, 기호, 작은 지도
+│  │  ├─ map/                 도면, 안개, 기호, 작은 지도, stagePath(스테이지 길), 거리와 굴의 지도
+│  │  ├─ stageText/  folk/     스테이지마다의 지점·할 일·비문의 글, 마을 사람의 말
 │  │  ├─ settings/            설정, 밝기 보정, 빛 안내, 라이선스
 │  │  ├─ ending/              엔딩과 의식의 도면
 │  │  └─ *.css  *Strings.ko.ts
@@ -161,13 +170,17 @@ render·ui·audio가 sim에서 가져올 수 있는 타입은 이름이 `…View
 │  ├─ workers/                chunk.worker.ts  synth.worker.ts
 │  └─ app/                    main.tsx  game.tsx  loop  session  pondGame  pondStage  worldStage  soundStage  tidy  options  settings
 │                             autosave  storage  runNotes  endingFlow  loadout  m1Records  battle  scenarios  urlParams  debugApi
-│                             drawGuard  perf  pickGround  cursor  forestDress  slagRidgeDress  courtyardDress
+│                             drawGuard  perf  pickGround  cursor  passing(건널 때)  forestDress  slagRidgeDress  courtyardDress
+│                             deepYardDress  sunkenDress
 └─ tools/
    ├─ checks/                 architecture  dataCounts  worldRules  worldLeaks  worldMeasure  worldFixture  motionMeasure  soundMeasure
-   │                          licenses  titleGlyphs  release. 지역과 규칙마다의 시험(pond, forest, slagRidge, outerPlaces, courtyard …)
+   │                          licenses  titleGlyphs  release
+   │                          stageRules  stageWorld  stageSaves  스테이지의 시험(stages, stageGround, stageRun)과 규칙마다의 시험
    ├─ bots/                   교전: bot  chain  run  job  worker  pool  report
-   │                          완주: pond  pondRun  journey  roads  roadRun  stance  learned  ending  echo  courtyardSave
+   │                          완주: pond  pondRun  storyRun  ending  stageSave  roads  roadRun  reach  stance  learned  courtyardSave
+   │                          굴과 의뢰: delve  delveRun  deepRun  bountyRun  ringerRun
    │                          보스: yard*  keeper*  bellows*  tongue*
+   ├─ bakeSunkenStreet.ts     가라앉은 거리의 배치를 구워 sunkenStreetBaked.ts로 적는다
    └─ browser/                run  launch  look  perf  flash  flashPond  flashPondRecord
 ```
 
@@ -295,7 +308,7 @@ interface SimState {
   fields: Pool<Field>; drops: Pool<Drop>
   hazards: Pool<Hazard>        // 진행 중인 예고. 적의 공격과 되울림이 함께 쓴다
   packs: PackState[]           // 생성점마다: 살아 있는 구성원, 비활성이 된 틱
-  poi: PoiState[]              // 40칸: 발견, 완료, 종류별 진행
+  poi: PoiState[]              // 지금 스테이지의 POI마다: 발견, 완료, 종류별 진행
   progress: ProgressState      // 꺾은 도편수, 박은 쐐기, 울린 곁종
   tutorial: TutorialState; ending: EndingState
   tokens: { melee: number; shoot: number }
@@ -407,7 +420,7 @@ render가 그리는 장판은 32칸이다. sim이 더 많이 가진 경우의 �
 | `spendMastery` · `resetMastery` | 벼린 단의 갈래와 점수, 모두 되돌리기 | ui | 정지 중, 감지한 적이 12 m 안에 없을 때 `[확정·2026-12-27 사용자 요청]` |
 | `engrave` | 문양 ID. 비어 있는 짝은 어디서나 고르고, 다시 고르기는 울린 곁종 곁에서만 | ui | 정지 중 |
 | `wearRattle` | 고리 번호, 방울 ID 또는 빈 고리 | ui | 정지 중, 울린 곁종이나 대장장이 곁 |
-| `reforge` · `raiseTier` · `craftGood` | 접사 다시 굴리기, 등급 올리기, 물건 만들기 | ui | 정지 중, 울린 곁종이나 대장장이 곁에서. 앞의 둘은 쐐기문 종을 울린 뒤 |
+| `reforge` · `raiseTier` · `craftGood` | 접사 다시 굴리기, 등급 올리기, 물건 만들기 | ui | 정지 중, 울린 곁종이나 대장장이 곁에서. 앞의 둘은 못골을 깬 뒤(`isPastPond`) |
 | `buyGear` · `buyBundle` | 진열의 번호, 꾸러미의 부위 | ui | 정지 중, 감지한 적이 12 m 안에 없을 때. 대장장이 곁, 보따리장수 곁 `[확정·2026-12-27 사용자 요청]` |
 | `buyGood` | 물건이나 재료의 ID와 수 | ui | 위와 같고 잡화상 곁 |
 | `sellItems` · `buyBack` | 가방 칸 번호들, 되살 것의 번호(방금 판 것이 0) | ui | 위와 같고 상점 셋 가운데 하나의 곁. 잠근 것과 빈칸은 건너뛴다 |
@@ -415,7 +428,8 @@ render가 그리는 장판은 32칸이다. sim이 더 많이 가진 경우의 �
 | `placeMark` · `removeMark` | 지도에 표식을 놓고 지우기 | ui | 정지 중 |
 | `takeRattle` | 시렁 ID, 방울 ID | ui | 정지 중, 선택 화면. 시렁에 F가 닿는 자리이고 감지한 적이 없을 때 |
 | `chooseHead` | 메머리 계열 | ui | 연습장에서만 |
-| `travel` | 곁종 POI ID | ui | 정지 중, 쐐기문 종을 울린 뒤, 안전 상태. 물건 "돌아가는 끈"은 마지막 곁종으로 데려간다 |
+| `travel` | 울린 곁종의 POI ID | ui | 정지 중, 안전 상태(`travelLock`: `foe` `calm` `altar` `boss`). 다른 스테이지의 종이면 `goStage`로 넘어간다. 물건 "돌아가는 끈"은 마지막 곁종으로 데려간다 |
+| `goStage` | `to`: 스테이지 ID, `bell?`: 도착할 울린 종. 거절은 `invalid` `unavailable`(아직 열리지 않음) `foe` | ui | `travel`과 같다. 종이 없으면 그 마을의 울린 종, 그것도 없으면 어귀 |
 | `revive` | — | ui | 정지 중, 사망 뒤 |
 | `endingInput` | `step: 'quench' \| 'strike'` | input | 엔딩 단계 |
 | `setAssist` | 보조 옵션 켬/끔 | app | 정지 중. 시작할 때와 설정을 바꿀 때 |
@@ -457,13 +471,15 @@ render가 그리는 장판은 32칸이다. sim이 더 많이 가진 경우의 �
 | `skillGained` · `rattleGained` | ID, 바로 장착됐는지 | 14 | ui, audio |
 | `bellRung` | 곁종 POI, 구역 | 14 | render(점등 파동), audio, ui |
 | `wedgeTaken` · `wedgeSeated` · `wedgeStruck` · `wedgeDriven` | 도편수, 받침의 순번, 번진 열과 강공격 여부, 새 그을음 단 | 6, 8, 13 | render, audio, ui |
-| `gateOpened` | 식은 쇠문, 쐐기문, 터의 문 | 8, 14 | render, audio |
+| `gateOpened` | 식은 쇠문, 쐐기문, 터의 문, 나가는 문 | 8, 14 | render, audio |
 | `gateStruck` | 쇠문을 쳤다. 문, 번진 열, 강공격 여부 | 8 | render, audio |
 | `rackOpened` · `bellServiceOpened` | 시렁, 이미 울린 곁종에서 F를 눌렀다 | 14 | app(화면) |
-| `pondFinished` | 쐐기문 종을 처음 울렸다 | 14 | app(짧은 글) |
+| `stageCleared` | 스테이지를 깼다. 그 스테이지와 다음(마지막이면 null). 못골은 `pondFinished`도 함께 난다 | 8, 13 | app(깬 화면), audio, ui |
+| `stageLeft` | 다른 스테이지로 떠난다. 떠나는 곳과 가는 곳 | 1 | app(저장하고 새 지도를 연다) |
+| `pondFinished` | 못골을 깼다 | 13 | app, audio |
 | `forestFinished` | 숯어미의 쐐기를 박았다. 몇 번째든 난다 | 8 | app |
 | `regionFinished` | 쐐기를 박았다. 도편수와 몇 번째 쐐기인지 | 8 | app, ui |
-| `allWedgesDriven` | 셋째 쐐기를 박았다 | 8 | app(마무리 화면) |
+| `allWedgesDriven` | 셋째 쐐기를 박았다 | 8 | app, audio |
 | `poiFound` · `poiDone` | POI ID | 14 | ui, audio |
 | `waveStarted` · `waveCleared` | 파도 번호 | 14 | ui, audio |
 | `vatUsed` | 담금통, 매질 | 14 | render, audio, ui |
@@ -474,7 +490,7 @@ render가 그리는 장판은 32칸이다. sim이 더 많이 가진 경우의 �
 | `mothKilled` | 나방 번호, 수단 | 7, 8 | render, audio, ui |
 | `hintShown` · `hintHidden` | 힌트 ID | 14 | ui |
 | `commandRejected` | 명령, 까닭(`invalid` 값이 틀림, `unknown` 모르는 명령) | 1 | ui |
-| `saveRequested` | 까닭(`SaveReason`): `gate` `bell` `level` `skill` `rattle` `gear` `salvage` `chest` `foreman` `wedge` `plate` `bossFight` `periodic` `echo` | 9~15 | app |
+| `saveRequested` | 까닭(`SaveReason`): `gate` `bell` `level` `skill` `rattle` `gear` `salvage` `chest` `foreman` `wedge` `plate` `bossFight` `periodic` `echo` `stage` | 9~15 | app |
 | `endingStep` | 단계: `quench`(입력 기다림) → `quenching` 180틱 → `strike`(입력 기다림) → `striking` 90틱 → `cracking` 240틱 → `done`. 울린 곁종 | 12, 엔딩 틱 | app, render, audio, ui |
 | `echoStarted` · `echoCleared` | 되울림의 단계를 시작함, 종의 혀를 꺾음. 새로 열린 단계(없으면 null), 걸린 틱, 처치, 얻은 이름쇠. 같은 틱에 `bossSlain`이 먼저 난다 `[확정·2026-12-27 사용자 요청]` | 1, 12 | app, render, audio, ui |
 | `echoSitePaid` · `masteryGained` | 이미 얻은 스킬이나 방울을 갈음함, 벼린 단이 오름(점수인지 쇳조각인지) | 13, 14 | ui, audio |
@@ -503,19 +519,19 @@ render가 그리는 장판은 32칸이다. sim이 더 많이 가진 경우의 �
 |---|---|
 | 형식 | `종류.id`, 각각 camelCase. 예: `enemy.shambler`, `rattle.emberIron` |
 | 이름 | 뜻풀이 영어로 짓는다. 한국어 이름과의 대응표는 [02](02-world-and-content.md)의 용어집이 정본이다 |
-| 접두어 | `region` `enemy` `boss` `elite` `head` `slot` `skill` `engraving` `rattle` `affix` `status` `poi` `district` `bank` `cue` `hint` `attack` `wave` `pack` `screen` `prop` `ui` |
+| 접두어 | `region` `enemy` `boss` `elite` `head` `slot` `skill` `engraving` `rattle` `affix` `status` `poi` `district` `bank` `cue` `hint` `attack` `wave` `pack` `screen` `prop` `ui` `stage` `gate` `npc` `goal` |
 | 값 목록 | 접두어 없이 쓰는 것: 열색 `black` `red` `yellow` `white`, 매질 `water` `oil` `ash`, 뜨임 `hard` `tough` `keen`, 등급 `blackIron` `redCopper` `brass` `silver`, 장판 `fireFurrow` `firePool` `ashCloud` `wetPatch` `oilPatch` |
 | 바꾸기 | 저장에 들어가는 ID를 바꾸면 저장 스키마 버전을 올리고 마이그레이션을 쓴다 |
 | 화면 표시 | ID를 화면에 쓰지 않는다. 문자열은 `strings.ko.ts`에서 `이름.<ID>`로 찾는다 |
-| 생성점 번호 | `청크 번호 × 64 + 청크 안 순번`. 저장에 들어가므로 월드 데이터를 바꿔 번호가 달라지면 저장 스키마 버전을 올린다 |
+| 생성점 번호 | `청크 번호 × 64 + 청크 안 순번`. **스테이지 안에서만** 뜻이 있다. 저장의 `deadElites`에 들어가므로 배치를 바꿔 번호가 달라지면 어떻게 이을지 정해야 한다. 스테이지로 나눌 때는 버전을 올리지 않고, `stage` 칸이 없는 저장의 것을 버렸다 |
 
 ### 8.2 ID 타입과 콘텐츠 타입 (초안)
 
-ID 타입은 `src/shared/ids.ts`, 넓힌 성장의 ID는 `src/shared/growthIds.ts`에 있다. 아래 조각은 처음의 설계이고 정본은 코드다. 그 뒤에 더해진 것: 스킬 6종(메몰이, 못박기, 쇳물 던지기, 담금물 끼얹기, 불씨 두르기, 덧뜨임), 등급 둘(`quenchSteel` 담금강, `named` 이름쇠), 부위 다섯(`EXTRA_SLOT_IDS`), 능력치 5, 지속 효과 6, 이름쇠 13, 쓰는 물건 8과 재료 5, 플레이어의 상태 이상 5.
+ID 타입은 `src/shared/ids.ts`, 넓힌 성장의 ID는 `src/shared/growthIds.ts`에 있다. 아래 조각은 처음의 설계이고 정본은 코드다. 그 뒤에 더해진 것: 스킬 6종(메몰이, 못박기, 쇳물 던지기, 담금물 끼얹기, 불씨 두르기, 덧뜨임), 등급 둘(`quenchSteel` 담금강, `named` 이름쇠), 부위 다섯(`EXTRA_SLOT_IDS`), 능력치 5, 지속 효과 6, 이름쇠 37, 보스 셋(`boss.millWheel` `boss.oldRinger` `boss.anvilBack`), 새 적 서른하나, 쓰는 물건 8과 재료 5, 플레이어의 상태 이상 5.
 
 ```ts
 // src/shared/ids.ts
-type RegionId = 'region.pondVillage' | 'region.charWood' | 'region.slagFlat' | 'region.coldRidge' | 'region.greatFoundry'
+type RegionId = 'region.pondVillage' | 'region.charWood' | 'region.slagFlat' | 'region.coldRidge' | 'region.sunkenStreet' | 'region.greatFoundry'
 type EnemyId  = 'enemy.shambler' | 'enemy.lidbearer' | 'enemy.lunger' | 'enemy.needler' | 'enemy.sootMoths' | 'enemy.lump'
 type BossId   = 'boss.charMother' | 'boss.cauldronKeeper' | 'boss.greatBellows' | 'boss.bellTongue'
 type ForemanId = Exclude<BossId, 'boss.bellTongue'>
@@ -622,21 +638,24 @@ interface RattleDef { id: RattleId; group: 'heat' | 'quench' | 'temper' | 'forem
 
 ### 8.3 월드 타입 (초안)
 
-`PoiId`, `DistrictId`, `BankId`는 `src/shared/ids.ts`, `SimWorld`와 `Collider`는 `src/sim/world/world.ts`에 있다. 아래는 필드의 뜻이고 정확한 타입의 정본은 코드다. 게임에 넣는 배치는 `src/data/world/valleyLayout.ts`이고 다섯 지역과 바깥 둘레길, POI 40곳을 모두 채웠다. 검증기의 시험용 배치는 `tools/checks/worldFixture.ts`에 있다.
+`PoiId`, `DistrictId`, `BankId`는 `src/shared/ids.ts`, `SimWorld`와 `Collider`는 `src/sim/world/world.ts`에 있다. 아래는 필드의 뜻이고 정확한 타입의 정본은 코드다. 게임에 넣는 배치는 스테이지마다 하나이고 `src/data/world/stages/index.ts`의 `STAGE_MAPS`에 모인다. 여섯을 통틀어 POI는 104곳이다. 검증기의 시험용 배치는 `tools/checks/worldFixture.ts`에 있다.
 
 | 타입 | 자리 | 내용 |
 |---|---|---|
+| `StageMap` | `src/data/world/stages/stageMap.ts` | 스테이지 하나: `layout`(`WorldLayout`), `terrains`, `village`(종, 자리, 사람, 의뢰판, 길), `exit`(다음 땅으로 나가는 자리. 마지막은 null), `ways`(화살표만 읽는 오솔길) |
 | `WorldDef` | `src/data/world/worldDef.ts` | 틀: `size`(1,024 m), `edgeBand`(30 m), `start`. 전투 방은 이것만 쓴다 |
-| `WorldLayout` | 같은 파일, `WorldDef`를 넓힌다 | 손으로 정한 배치. `cornerCut`(산비탈인 모서리), `regions` 5, `roads`, `pois` 40, `templates`, `gates`, `banks` 4, `barriers`(절벽·깊은 물·담장의 띠와 틈), `districts` 9, `courtyard`, `heatables`(3 · 3 · 6. 식은 쇠문은 `gates`에 있다), `windZones`, `quietZones`(무리를 두지 않는 자리), `packs` |
+| `WorldLayout` | 같은 파일, `WorldDef`를 넓힌다 | 손으로 정한 배치. `cornerCut`(산비탈인 모서리), `regions` 1, `roads`, `pois`, `templates`, `gates`, `banks`, `barriers`(절벽·깊은 물·담장의 띠와 틈), `districts`, `courtyard`(대주조당 말고는 null), `heatables`(식은 쇠문은 `gates`에 있다), `windZones`, `quietZones`(무리를 두지 않는 자리), `packs`, `handPacks`(손으로 놓은 무리), `trees`, `usables`(F로 쓰는 것), `deepYards`(되울림 2단계부터의 보스 터) |
 | `RegionDef` | 같은 파일 | 다각형이나 원(원을 먼저 판정한다), 고정 레벨, 매질의 비중 `mediums`, 지형 함수 이름, 소품 `scatter`, 무리의 간격과 표, 길 위의 정예 `roadElites`, 출구의 수 `exits` |
 | `PoiDef` | 같은 파일 | 종류, 지역, 구역, 자리와 방향, 템플릿, 주 진행 여부, 둑 `behind`, 담금통의 매질, 주는 스킬, `elite`, `boss`, `wave` |
 | `TemplateDef` | 같은 파일 | 반경, 구조물, 무리의 자리, 서서 쓰는 자리 `stand`(중심이 먼동종처럼 막혀 있을 때만). 정예는 템플릿의 자리와 POI의 `elite`가 둘 다 있어야 선다 |
-| `GateDef` | 같은 파일 | `coldGate` · `wedgeGate` · `yardGate`, 자리, 방향, 폭, 여는 조건 `GateRule`(`heatable` · `sootStage` 0 · `noWedgeInHand`), 도편수 터의 문이면 그 터 `yard`. id는 `gate.`으로 시작한다 |
+| `GateDef` | 같은 파일 | `coldGate` · `wedgeGate` · `yardGate`, 자리, 방향, 폭, 여는 조건 `GateRule`(`heatable` · `sootStage` 0 · `noWedgeInHand` · `cleared`), 도편수 터의 문이면 그 터 `yard`. id는 `gate.`으로 시작한다 |
 | `PackRow` | 같은 파일 | 무리와 비중. `from`: 시작 지점에서 걸어 그 POI보다 먼 자리에만 나온다. `minWedges`: 박은 쐐기가 모자라면 `pack.mixed`로 깨운다 `[가설·M3a]` |
 | `Collider` | `src/sim/world/world.ts` | 원이나 상자. 반폭, 방향, 아래와 위의 높이, 문의 충돌체면 그 문의 id |
 | `GeneratedWorld` | `src/sim/world/generate.ts`, `SimWorld`를 넓힌다 | 생성의 결과. `heights`, `blocked`(막힌 까닭의 비트. 문과 둑은 열린 것으로 본다), `clearance`, `region`, `structures`, `colliders`, `queryColliders`, `gateCells`(문이 닫히면 더 막히는 칸), `spawns`, `spawnsByChunk`, `heightAt`, `bankDepth`, `districtAt`. 만든 뒤 바뀌지 않는다 |
 
-무리의 간격은 길 위 60~70 m, 길 밖 120~150 m, 안뜰 40~45 m다 `[가설·M2 실측]`(안뜰은 `[가설·M4]`).
+무리의 간격은 길 위 60~70 m, 길 밖 120~150 m, 안뜰 40~45 m, 가라앉은 거리는 30~40 m와 60~80 m다 `[가설·M2 실측]`(안뜰은 `[가설·M4]`). 지금 여섯 스테이지의 무리는 모두 `handPacks`이고 이 간격은 놓을 때의 기준이다.
+
+**지금 선 스테이지.** sim은 `ctx.world.land.layout`에서 배치를 읽는다. render, ui, audio, app은 `stageHere()`와 `src/data/world/stages/here.ts`의 함수로 묻고, 스테이지마다 한 번 셈할 것은 `perStage(fn)`에 담는다. `enterStage(id)`는 app만 부른다. 좌표는 스테이지 안에서만 뜻이 있으므로 스테이지를 확인하지 않고 자리로 묻지 않는다.
 
 `queryColliders`는 문의 충돌체도 돌려준다. 부르는 쪽이 문의 현재 상태를 보고 열린 문을 건너뛴다.
 
@@ -775,7 +794,7 @@ interface RuleSet {
 - 용량은 높이 1,025² × 4바이트 + 칸당 1바이트 격자 3장(막힘, 여유 거리, 지역)으로 약 7.3 MB다 `[계산: 4.20 + 3.15 MB]`.
 - 잡음 함수는 `src/sim/world/noise.ts`에 직접 쓴다. 이 용도로 패키지를 추가하지 않는다.
 - 무리의 구성과 매질은 생성 때 정해지고 레벨은 깨어날 때 정해진다. `minWedges`가 붙은 무리만 처음 깨어날 때와 재생성할 때 쐐기 수를 보고, 모자라면 `pack.mixed`로 바꾼다([02의 9.6절](02-world-and-content.md#96-무리-구성표)). 대신 깨울 섞인 무리의 매질도 생성 때 함께 정해 둔다.
-- 손으로 놓은 무리의 번호는 묶음(못골과 숲 0, 벌 1, 능선 2, 버팀벽의 돌턱 3, 안뜰 100) → 지역 → 청크의 차례로 매긴다. 새 지역을 더해도 앞의 번호가 밀리지 않아 옛 저장의 `deadElites`가 그대로 맞는다. 배치를 바꿀 때 새 묶음은 뒤 번호를 받는다.
+- 손으로 놓은 무리의 번호는 스테이지 안에서 묶음(`HandPackDef.batch`, 없으면 0) → 청크의 차례로 매긴다. 무리를 더할 때 뒤 묶음을 주면 앞의 번호가 밀리지 않아 저장의 `deadElites`가 그대로 맞는다.
 
 ### 9.3 문, 둑, 막힘의 변화
 
@@ -783,7 +802,8 @@ interface RuleSet {
 
 - **문**: 닫힌 문은 방향 박스 충돌체 하나와 막힌 칸 목록이다. 열리면 둘 다 빠지고 흐름장을 다시 만든다.
 - **그을음 둑**: 둑마다 경계까지의 부호 거리를 구하는 함수 `bankDepth(id, x, z)`가 있다(안쪽이 양수). 닫힌 둑에서 플레이어의 속도 가운데 안쪽으로 향하는 성분에 `1 − clamp(depth / 6, 0, 1)`을 곱한다. 나오는 방향은 그대로다. 구르기와 강제 이동도 깊이 6 m에서 멈춘다. 깊이가 0보다 크면 식힘 효과 −20/초와 빛 반경 절반을 준다. 적의 길찾기는 깊이 0부터 막힌 것으로 본다. render의 둑 텍스처는 이 함수를 표본화해 만든다.
-- **쐐기문**: 박은 쐐기가 셋이면 열린다. `GateDef`의 `sealed`는 타입에만 남아 있고 쓰지 않는다. 쐐기를 든 동안에는 아직 꺾지 않은 도편수 터의 문이 닫히고, 그 도편수의 몸도 서지 않는다.
+- **나가는 문**(1~5 스테이지): `cleared` 규칙이다. `clearStage`가 스테이지를 깬 것으로 적으며 연다. 쐐기를 박는 받침은 이 문에서 12 m 안에 있다.
+- **쐐기문**(대주조당): 박은 쐐기가 셋이면 열린다. `GateDef`의 `sealed`는 타입에만 남아 있고 쓰지 않는다. 쐐기를 든 동안에는 아직 꺾지 않은 도편수 터의 문이 닫히고, 그 도편수의 몸도 서지 않는다.
 - **걷힘**: `WorldDef.banks[].clearsAt`이 현재 그을음 단 이상이면 열린 둑이다. 그을음 단은 `3 − 박은 쐐기 수`다.
 
 ### 9.4 활성 청크와 재생성
@@ -1033,8 +1053,8 @@ stateDiagram-v2
 | 5 | 방울(보유, 장착) | 방울 고리 수는 박은 쐐기 수에서 계산한다: `min(1 + 박은 수, 3)` |
 | 6 | 울린 곁종 집합, 마지막으로 닿은 곁종 | 구역 수복 상태는 울린 곁종에서 계산한다 |
 | 7 | 꺾은 도편수 집합, 박은 쐐기 수 | 쐐기를 들었는지는 꺾은 수 − 박은 수(0 또는 1), 그을음 단은 3 − 박은 수로 계산한다 |
-| 8 | POI 발견·완료 플래그 40개, 상자 개봉, 식은 쇠문, 처치한 정예 생성점 집합, 이미 보상을 준 파도·굴의 생성 자리 집합 | 자리의 표기는 `<파도 ID>:<단계>:<순번>` |
-| 9 | 지도 자취(8 m 격자 방문 비트) | 128×128비트 = 2,048바이트, base64로 2,732자 `[계산]` |
+| 8 | POI 발견·완료(여섯 스테이지를 통틀어 104곳), 상자 개봉, 식은 쇠문, 지금 스테이지에서 처치한 정예 생성점 집합, 이미 보상을 준 파도·굴의 생성 자리 집합 | 자리의 표기는 `<파도 ID>:<단계>:<순번>` |
+| 9 | 지금 스테이지의 지도 자취(8 m 격자 방문 비트). 다른 스테이지의 것은 `stage.away`에 있다 | 128×128비트 = 2,048바이트, base64로 2,732자 `[계산]` |
 | 10 | 가르침 진행(본 힌트, 끓음 잠금 해제) | |
 | 11 | 엔딩을 봤는지, 최고 등급 | |
 | 12 | 전리품 난수 스트림의 상태 | |
@@ -1047,6 +1067,7 @@ stateDiagram-v2
 | `falls` | 회차에서 쓰러진 수(1~9,999). 화면에만 쓴다 |
 | `yardFalls` · `otherFalls` | 한 터에서 이어 쓰러진 수. 앞은 숯어미, 뒤는 솥지기, 큰풀무, 종의 혀 1막. 지난 싸움의 상처를 정한다 |
 | `wedgeFrom` | 손에 든 쐐기를 준 도편수 |
+| `stage` | `{ now, cleared, away }`. 지금 선 스테이지, 깬 스테이지, 떠나온 스테이지마다의 `trail`과 `deadElites`. 읽는 것은 `src/sim/save/stageCodec.ts` |
 | `job` | 직업. 담금장이면 적지 않는다. 모르는 값은 담금장이로 읽고 고친 항목으로 적는다 `[확정·2026-12-27 사용자 요청]` |
 | `growth` | 능력치, 스킬의 단계와 갈래, 지속 효과, 끼운 다섯 부위, 보관함 48칸, 재료와 물건, 빠른 칸 4, 넷째 스킬 칸, 지도의 표식 24개, 줍자마자 분해하는 등급(`autoSalvage`. 끄면 적지 않는다) |
 | `trade` | 마을 상점: 들임 번호, 들인 때의 레벨, 들인 뒤의 틱, 팔린 진열의 번호, 재료의 남은 수 |
@@ -1060,6 +1081,16 @@ stateDiagram-v2
 첫 고유 스킬은 읽을 때가 아니라 앱이 저장을 연 뒤 `withJobSkill`(`schema.ts`)로 준다. 새 회차는 `createNewSave(시드, 직업)`이 준다. 직업 없이 만든 저장(연습장, 시험)에는 주지 않아 옛 해시가 그대로다.
 
 `trade`는 `src/sim/save/tradeCodec.ts`가 읽는다. 진열의 장비는 적지 않는다. 회차 시드와 들임 번호로 만든 따로 난수에서 늘 같게 나오므로 전투와 전리품의 스트림을 건드리지 않는다. 꾸러미만 전리품 스트림을 쓴다. 틀린 값은 범위 안으로 고치고, 칸이 통째로 깨졌으면 첫 들임으로 돌아간다. 되살 것은 저장하지 않는다.
+
+**`stage`가 없는 저장**은 스테이지를 나누기 전의 것이다. 버전은 1 그대로이고 읽을 때 짐작한다.
+
+| 정하는 것 | 규칙 |
+|---|---|
+| 깬 스테이지 | 꺾은 도편수의 땅(박지 않은 쐐기의 주인은 뺀다), 옛 종지기를 꺾었으면 거리, 쐐기 셋을 박고 엔딩을 봤으면 거리와 대주조당. 이 가운데 하나라도 있거나 쐐기문 종을 울렸으면 못골도 깼다 |
+| 지금 스테이지 | 거리나 굴 안에서 멈췄으면 그 입구의 땅 → 든 쐐기의 받침이 있는 땅 → 마지막으로 닿은 옛 곁종의 땅(열려 있을 때) → 아직 깨지 않은 첫 땅 |
+| 버리는 것 | 지도 자취와 처치한 정예. 옛 지도의 자리라 맞지 않는다 |
+
+`stage`가 있는 저장은 `inspectStage`가 본다. 아직 열리지 않은 스테이지에 서 있으면 깨지 않은 첫 땅으로 고친다. 옛 지도에서 차례를 건너 꺾어 **든 쐐기의 받침이 있는 땅에 선 회차와 되울림의 회차는 고치지 않는다**. 건널 때는 `moveSave`(`src/sim/stage/stage.ts`)가 떠나는 땅의 자취와 정예를 `away`에 접고 가는 땅의 것을 편다. 엔딩을 적는 `withEnding`은 `cleared`를 여섯으로 채운다.
 
 형식의 정본은 `src/sim/save/schema.ts`의 `SaveData`(버전 1)이다. 이름만으로 알 수 없는 뜻은 다음이다.
 
@@ -1084,7 +1115,7 @@ stateDiagram-v2
 
 | 저장하지 않는 것 | 불러오면 |
 |---|---|
-| 플레이어 위치 | 항상 마지막으로 닿은 곁종. 없으면 시작 지점. (죽었을 때의 부활 위치는 [01](01-game-design.md)의 규칙을 따른다) |
+| 플레이어 위치 | 항상 지금 스테이지에서 마지막으로 닿은 곁종. 없으면 그 스테이지의 어귀. (죽었을 때의 부활 위치는 [01](01-game-design.md)의 규칙을 따른다) |
 | 못물병 회분, 열기, 뜨임 | 못물병 가득, 열기 0, 뜨임 없음 |
 | 적의 위치, 무리별 비활성 시작 틱, 재생성 타이머 | 일반 적은 모두 다시 생긴다 |
 | 담금통 타이머 | 모두 차 있다 |
@@ -1093,9 +1124,9 @@ stateDiagram-v2
 | 시렁의 제시안 | 다시 계산한다(5.1절) |
 | 1회성 전투(굴, 제단, 도편수)의 중간 상태 | 처음부터. 종의 혀는 사망하면 막 단위다. 이어 하거나, 걸어서 터를 벗어나거나, 쓰러진 뒤 터 가운데에서 80 m 넘게 떠나면 1막부터. 굴과 제단에서 이미 보상을 준 자리는 8번에 남는다 |
 
-**굴의 월드** `[확정·2026-12-27 사용자 요청]`: 굴은 다른 sim이 아니다. `run.delve`가 있으면 `ctx.world`(`src/sim/delve/world.ts`의 `liveWorld`)가 `run.delve`의 시드로 지은 굴을 돌려준다. 굴의 `land`는 null이고 좌표는 골짜기와 겹치므로, 골짜기의 자리를 보는 규칙은 `run.delve`를 먼저 본다. 습격받는 수레의 충돌체도 `liveWorld`가 덮는다. 상태에서 월드가 정해지므로 재생의 해시가 같다. 무리의 구성과 사건의 차례는 `hash`로 뽑고 전투의 난수를 쓰지 않는다.
+**굴의 월드** `[확정·2026-12-27 사용자 요청]`: 굴은 다른 sim이 아니다. `run.delve`가 있으면 `ctx.world`(`src/sim/delve/world.ts`의 `liveWorld`)가 `run.delve`의 시드로 지은 굴을 돌려준다. 굴의 `land`는 null이고 좌표는 스테이지와 겹치므로, 땅의 자리를 보는 규칙은 `run.delve`를 먼저 본다. 습격받는 수레의 충돌체도 `liveWorld`가 덮는다. 상태에서 월드가 정해지므로 재생의 해시가 같다. 무리의 구성과 사건의 차례는 `hash`로 뽑고 전투의 난수를 쓰지 않는다.
 
-**거리의 월드** `[확정·2026-12-27 사용자 요청]`: `run.street.inside`면 `liveWorld`가 `streetWorld()`(`src/sim/street/world.ts`)를 돌려준다. 지도가 하나라 한 번만 짓는다. 굴과 달리 `land`가 있어 무리, 지점, 보스의 터의 규칙이 골짜기와 같이 돈다. 무리의 상태는 `run.street.land`에 따로 있고 `state.land`는 늘 골짜기의 것이다. 지금 선 땅의 무리와 울린 종은 `landHere(state)`(`src/sim/world/land.ts`)로 읽는다. 진행(꺾은 도편수, 그을음, 문)은 `state.land`에서 읽는다. 좌표가 골짜기와 겹치므로 자리로 묻는 규칙은 `run.street?.inside`를 먼저 본다.
+**거리의 월드** `[확정·2026-12-27 사용자 요청]`: `run.street.inside`면 `liveWorld`가 `streetWorld()`(`src/sim/street/world.ts`)를 돌려준다. 지도가 하나라 한 번만 짓는다. 굴과 달리 `land`가 있어 무리, 지점, 보스의 터의 규칙이 골짜기와 같이 돈다. 무리의 상태는 `run.street.land`에 따로 있고 `state.land`는 늘 지금 스테이지의 것이다. 거리는 다섯째 스테이지의 계단으로만 드나든다. 지금 선 땅의 무리와 울린 종은 `landHere(state)`(`src/sim/world/land.ts`)로 읽는다. 진행(꺾은 도편수, 그을음, 문)은 `state.land`에서 읽는다. 좌표가 골짜기와 겹치므로 자리로 묻는 규칙은 `run.street?.inside`를 먼저 본다.
 
 ### 12.3 자동 저장
 
@@ -1103,7 +1134,7 @@ stateDiagram-v2
 - 상자를 연 때(`chest`)와 쐐기를 끼우거나 박은 때(`wedge`)에도 저장한다. 바닥의 장비는 가방에 넣어 적으므로 줍기 전에 창을 닫아도 잃지 않는다. 상자를 열어도 저장하지 않던 앞의 규칙은 2026-12-26에 바꿨다.
 - 비문을 읽은 때(`plate`), 종의 혀와의 싸움이 열리기 직전(`bossFight`), 능력치·스킬·재벼림·물건·이동의 명령 뒤에도 저장한다. 가방의 정리, 잠그기, 빠른 칸, 지도의 표식은 저장을 부르지 않고 다음 저장에 실린다.
 - 주기 저장은 안전 상태에서만 한다. 되살아난 직후에도 한다.
-- 쐐기문 종을 울린 뒤에도 같은 칸을 이어 쓴다. 쐐기를 끼우거나 박은 뒤에 이어 하면 쐐기문 종에서 시작한다.
+- 스테이지를 깬 때와 건너기 직전에도 저장한다(`stage`). 건널 때는 app이 그 저장을 `moveSave`로 고쳐 쓰고 새 지도를 그 저장으로 연다. 여섯 스테이지가 같은 칸을 이어 쓴다.
 - sim은 `saveRequested`만 낸다. app이 프레임 끝에 `exportSave()`를 한 번 불러 저장소에 쓴다. 한 프레임에 요청이 여럿이어도 쓰기는 한 번이다.
 - **엔딩은 월드 플래그를 바꾸지 않는다.** 종의 혀와 싸우는 동안과 꺾은 뒤에는 저장 요청을 무시한다. 죽거나 터를 벗어나 싸움이 풀리면 다시 저장한다. 엔딩이 끝나면(`done`) `src/app/endingFlow.ts`가 저장된 문자열을 다시 읽어 11번만 한 번 고쳐 쓴다(`src/sim/save/ending.ts`의 `withEnding`). 저장된 회차가 다르면 건드리지 않고, 다른 탭 때문에 쓰지 못하면 화면에 알린다. 그래서 칸은 종의 혀 직전 상태로 남는다.
 
@@ -1115,7 +1146,7 @@ stateDiagram-v2
 | `soedureum.save.prev` | 직전 저장. 새로 쓰기 전에 현재 값을 옮긴다. 60초 주기 저장에서는 옮기지 않는다. 다만 올리거나 고쳐서 읽은 원본은 주기 저장에서도 옮기고, 옮기지 못하면 덮어쓰지 않는다 |
 | `soedureum.save.broken` | 깨진 저장의 원문. 불러올 때와 덮어쓰기 전에 남긴다 |
 | `soedureum.settings` | 설정(12.6절) |
-| `soedureum.run` | 화면이 쓰는 회차의 메모: 쐐기를 박은 차례, 마무리 화면과 안내를 보았는지, 만난 적과 보스의 ID(`foes`). 도감의 차례와 묶음은 `src/ui/tidy/foes.tsx`, 이름과 글은 `src/ui/foeStrings.ko.ts`에 있다. 잃어도 지장이 없다(`src/app/runNotes.ts`) |
+| `soedureum.run` | 화면이 쓰는 회차의 메모: 본 새 안내(`hints`), 만난 적과 보스의 ID(`foes`). 도감의 차례와 묶음은 `src/ui/tidy/foes.tsx`, 이름과 글은 `src/ui/foeStrings.ko.ts`에 있다. 잃어도 지장이 없다(`src/app/runNotes.ts`) |
 | `soedureum.loadout` | 연습장에서 고른 메머리와 방울. `{ version: 1, head, rattle }` |
 
 | 상황 | 처리 |
@@ -1213,18 +1244,19 @@ UI가 아는 sim은 브리지 셋(`src/ui/bridge.ts` 전투, `pondBridge.ts` 회
 | `Screen` | 화면 |
 |---|---|
 | `title` `loading` `none` `waiting` `lost` | 제목, 불러오기, 놀이 중, 땅을 기다림, 그래픽 장치를 잃음 |
-| `pause` | 일시 정지. 다음에 갈 곳을 고를 수 있다 |
-| `inventory` | 정비 화면. 탭 여섯: 장비 `gear`, 능력치 `attributes`, 스킬 `skills`, 문양 `engravings`, 지도 `map`, 기록 `records`. 곁종에서 F로 열어도, I·U·K·J·M·L로 열어도 같은 화면이다. 곁종에서만 되는 일은 단추가 까닭을 적고 막힌다 |
+| `pause` | 일시 정지. 소리 조절과 조작표가 함께 있다 |
+| `inventory` | 정비 화면. 탭: 장비 `gear`, 능력치 `attributes`, 스킬 `skills`, 문양 `engravings`, 지도 `map`, 기록 `records`, 공적, 엔딩 뒤 되울림. 곁종에서 F로 열어도, I·U·K·J·M·L로 열어도 같은 화면이다. 곁종에서만 되는 일은 단추가 까닭을 적고 막힌다 |
 | `choice` | 시렁 3택 |
 | `plate` | 비문 |
-| `dead` · `clear` · `ending` | 쓰러짐 · 세 쐐기를 박은 뒤의 마무리 · 엔딩과 결과 |
+| `dead` · `clear` · `ending` | 쓰러짐 · 1~5 스테이지를 깬 뒤(`stageSummary`) · 엔딩과 결과 |
 | `ritual` | 쐐기 의식의 도면 |
 | 겹치는 층 | 설정, 밝기 보정, 처음 한 번의 빛 안내, 라이선스(`src/ui/settings/optionsLayer.tsx`) |
 
 **제목에서 다시 여는 길.** "새로 시작", "연습장", 엔딩 결과의 "이어 하기"는 주소의 해시 `#new`, `#practice`, `#again`을 붙이고 페이지를 다시 연다. 읽은 즉시 지우므로 새로 고치면 제목으로 돌아간다. `#new`는 묻지 않고 바로 시작하고, 첫 저장 때 옛 저장을 `prev`에 남긴다. `#again`은 저장된 회차를 바로 열어 종의 혀와 싸우기 전으로 돌아간다.
 
 - 안전 상태가 아니어도 화면은 열리고 읽을 수 있다. 바꾸는 버튼만 막고 까닭을 적는다.
-- 얻지 못한 시스템의 탭은 숨긴다. 숨김 여부는 진행 상태에서 계산한다.
+- 정비 화면의 탭은 처음부터 모두 보인다. 아직 못 쓰는 것은 여는 때를 적는다. 여는 때는 진행 상태에서 계산한다(`src/ui/openTabs.ts`).
+- 지도 탭의 왼쪽에 스테이지 길(`src/ui/map/stagePath.tsx`)이 있다. 고른 곳으로 0.6초 눌러 떠난다.
 - 쐐기 의식과 엔딩의 도면은 지도 탭이 아니라 `src/ui/ending`의 도면이 그린다. 도는 동안 sim은 멈춰 있다. 엔딩의 두 입력은 도면을 열기 전에 `endingInput`으로 `step`에 들어간다. 그동안 틱은 흐르지만 적과 규칙의 타이머는 멈춘다.
 
 ### 13.3 포커스와 문자열
@@ -1332,7 +1364,7 @@ flowchart LR
 | 음악만의 낮춤 | 예고 −9 dB, 끓음 시작 −8, 끓는 동안 −4, 화면 밖 사격 −8, 완벽 회피와 피격 −6, 방패에 막힘 −4. 그 소리가 우는 동안이고 80 ms에 내려 400 ms에 올린다 `[가설·M5]` |
 | 음악의 낮은 힘 비움 | 때림이 울리는 100~600 ms 동안 150 Hz 아래만 −5(약공격)~−12 dB(담금) `[가설·M5]` |
 | 전체 동시 발음 | 24 `[가설·M1]`. 이어 도는 소리는 세지 않는다. 넘으면 우선순위가 낮고 오래된 것부터 30 ms에 걸쳐 끈다 |
-| 같은 큐 | 큐 표의 `most`. 기본 3 `[가설·M1]`, 곁종 9, 가로등 6. 같은 틱의 같은 큐는 하나로 합치고 세기만 조금 올린다 |
+| 같은 큐 | 큐 표의 `most`. 기본 3 `[가설·M1]`, 곁종 9(종은 28구이고 음은 아홉이다), 가로등 6. 같은 틱의 같은 큐는 하나로 합치고 세기만 조금 올린다 |
 | 우선순위 | 플레이어의 위험(예고, 피격, 끓음의 시작과 끝) > 내 타격과 담금 > 적 > 환경 |
 | 일시 정지 | `AudioContext`를 멈춘다. 멈춘 화면에서 음량을 바꾸면 들어 볼 수 있게 짧은 소리는 약 0.7초, 환경음은 약 1.6초, 음악은 약 2.6초 켠다. 정비 화면처럼 메뉴 소리가 필요한 화면에서는 컨텍스트를 두고 싸움의 소리만 얼리며, 효과음 0.8배, 환경음 0.6배, 음악 0.8배로 낮춘다. 제목 화면의 음악은 낮추지 않는다 |
 | 자동 일시 정지 | 컨텍스트를 멈춘다 |
@@ -1433,6 +1465,7 @@ interface DebugApi {
 | `layout` | `ring` `behindWall` | 적과 구조물의 배치. `look`에서만 |
 | `readable` | `1` | 가독성 강화 모드 |
 | `bank` | `1` | 그을음 둑을 넣는다. `look`에서만 |
+| `stage` | 1~6 | `pond`에서 열 스테이지. 기본 1. 앞 스테이지를 모두 깨고 막 들어선 저장으로 연다. `at`이 있으면 그 자리의 스테이지가 먼저다 |
 | `head` | `broad` `pick` `twin` | `arena`의 메머리 계열. 기본 `pick` |
 | `rattle` | `none` `downbeat` `twiceQuench` `spreadingTemper` | `arena`에서 단 방울. 기본 `none` |
 
@@ -1447,20 +1480,20 @@ interface DebugApi {
 | `arena` | 회색 방의 표준 교전 세트. 아래 규칙대로 되풀이한다 | M1 |
 | `flash` | 연속 타격 둘, 완전 담금 5번, 뒤엉킨 싸움. 아래의 네 구간. 다섯째 `pond`는 이 장면이 아니라 못골의 기록을 쓴다 | M1 |
 | `horde` | 실제 sim의 적 40체와 싸운다. 성능 검사가 쓴다 | M1 |
-| `pond` | 못골 시작 지점의 새 회차. `at`으로 자리를, `soot=0~3`과 `wedges=0~3`으로 진행을 고른다. `restored=1`(울린 곁종), `gate=cold\|warm\|hot\|bright\|open`, `used=1`(쓴 상자·통·시렁)로 시설의 모습을 고른다. `at`의 값은 표 아래에 있다 | M2 |
+| `pond` | 본 게임의 무대. `stage=1~6`으로 스테이지를(기본은 못골의 새 회차), `at`으로 자리를, `soot=0~3`과 `wedges=0~3`으로 진행을 고른다. `restored=1`(울린 곁종), `gate=cold\|warm\|hot\|bright\|open`, `used=1`(쓴 상자·통·시렁)로 시설의 모습을 고른다. `at`의 값은 표 아래에 있다 | M2 |
 | `world` | 시험용 월드. 스트리밍과 지형을 본다. `wide=1` | M2 |
-| `ritual` | 따로 만들지 않았다. `pond`의 `at=wedge`가 대신한다 | — |
+| `ritual` | 따로 만들지 않았다. `pond`의 `at`과 `soot`, `wedges`로 본다 | — |
 | `boss` | 따로 만들지 않았다. `pond`의 `at=mouth`와 `at=yard`가 대신한다 | — |
-| `ending` | 아홉 곁종을 울리고 쐐기 셋을 박은 레벨 11의 회차. 첫 틱에 엔딩이 열린다. 공통 매개변수(`seed` `paused` `quality` `ui`)만 받고 저장하지 않는다 | M4 |
+| `ending` | 앞 다섯을 깨고 쐐기 셋을 박고 대주조당의 곁종 다섯을 울린 레벨 11의 회차. 첫 틱에 엔딩이 열린다. 공통 매개변수(`seed` `paused` `quality` `ui`)만 받고 저장하지 않는다 | M4 |
 
 시나리오는 저장소를 읽지도 쓰지도 않는다.
 
-| 지역 | `pond`의 `at` |
+| 스테이지 | `pond`의 `at` |
 |---|---|
-| 못골, 숲 | `way` `stoke` `kiln` `vat` `altar` `logs` `ash` `mouth` `yard` `bank` `wedge` |
+| 숯막 숲 | `way` `stoke` `kiln` `vat` `altar` `logs` `ash` `mouth` `yard` `bank` |
 | 찌끼벌 | `slag` `stack` `ladle` `cinder` `pipe` `mire` `mireBell` `keeper` |
 | 식은 능선 | `ridge` `step` `stairs` `buttress` `lee` `wind` `rib` `bellows` |
-| 대주조당 | `yardGate` `frames` `arcade` `bellBack` `vault` `bellVat` `bell` |
+| 대주조당 | `wedge` `yardGate` `frames` `arcade` `bellBack` `vault` `bellVat` `bell` |
 
 - **공통**: `look`·`load`·`arena`·`flash`는 곁종 하나를 울린 상태(열기 상한 1,000)로 시작하고 가르침 힌트를 모두 끝난 것으로 둔다. 교전 봇도 같은 상태로 시작한다. 그러지 않으면 끓음이 열리지 않는다.
 - **제목 화면에서 시작한 전투 방**은 같은 방을 사람에게 맞춘 것이다 `[가설·M1]`: 판의 크기를 3~5 · 6~9 · 12~18체에서 고르고, 판 사이는 360틱, 나오는 거리는 11~18 m, 첫 끓음의 창은 480틱을 기다린다. 봇과 관문이 재는 `arena`는 아래 값 그대로다. 사람은 달릴 길이 없어 650틱이 빈 시간이었고, 같은 수가 되풀이되면 지루하기 때문이다.
@@ -1476,9 +1509,9 @@ interface DebugApi {
 | `pnpm verify` | `biome ci .` → `tsc -b` → `vitest run` → `vite build` → 라이선스 허용 목록 검사 → 제목 서체 문자 검사 → 배포 빌드에 디버그 코드가 없는지 검사 | 모든 작업 단위의 끝. 통과해야 끝난 것이다 | 3분 이하 `[가설·M2]` |
 | `pnpm verify:browser` | 검증용 빌드 → 룩 검사 → 성능 스모크 → 섬광 검사 | 화면이나 성능을 건드린 작업, 마일스톤 끝 | 10분 이하 `[가설·M1]` |
 | `pnpm verify:bot` | 전체 봇 | 마일스톤 끝에만 | 30분 이하 `[가설·M4]` |
-| `pnpm verify:pond` | 못골 완주 봇. 손 셋 × 시드 30개. `node tools/bots/pond.ts [시드 수] [손\|all] [detour] [json]` | 못골의 규칙이나 배치를 바꾼 작업, 마일스톤 끝 | 1분 안팎 `[실측·2026-12-26]` |
-| `node tools/bots/ending.ts [시드] [손] [순서]` | 처음부터 엔딩까지의 완주 봇. 순서는 `c`(숯어미) `s`(솥지기) `r`(큰풀무)를 늘어놓은 것이다. package.json의 스크립트로는 두지 않았다 | 진행이나 저장을 크게 바꾼 작업, 마일스톤 끝 | 한 판 33초 안팎 `[실측·2026-12-26]` |
-| `pnpm verify:forest` | 숲까지의 완주 봇. 손 셋 × 시드 30개. 뒤에 `forest`를 붙인 같은 도구다. 숯어미전만은 `node tools/bots/yard.ts`가 잰다 | 숲이나 숯어미의 규칙과 배치를 바꾼 작업, 마일스톤 끝 | 3분 안팎 `[실측·2026-12-26]` |
+| `pnpm verify:pond` | 못골 완주 봇. 손 셋 × 시드 30개. 같은 도구로 스테이지 하나를 고른다: `node tools/bots/pond.ts [시드 수] [손,손\|all] [스테이지] [json\|-] [직업\|-] [detour]`. 스테이지는 `pond` `charWood` `slagFlat` `coldRidge` `sunkenStreet` `greatFoundry`이고, 못골 밖은 막 들어선 저장에서 잇는다 | 그 스테이지의 규칙이나 배치를 바꾼 작업, 마일스톤 끝 | 넓힌 지도에서는 재지 않았다 |
+| `node tools/bots/ending.ts [시드] [손] [직업\|-] [저장을 남길 json\|-] [이을 저장 json\|-] [되울림의 단계]` | 못골에서 엔딩까지 스테이지 여섯을 차례로 가는 완주 봇. 단계를 주면 되울림 한 단계를 돈다. package.json의 스크립트로는 두지 않았다 | 진행이나 저장을 크게 바꾼 작업, 마일스톤 끝 | 넓힌 지도에서는 재지 않았다 |
+| `pnpm verify:forest` | 숯막 숲의 봇. 손 셋 × 시드 30개. `verify:pond`에 `charWood`를 붙인 같은 도구다. 숯어미전만은 `node tools/bots/yard.ts`가 잰다 | 숲이나 숯어미의 규칙과 배치를 바꾼 작업, 마일스톤 끝 | 넓힌 지도에서는 재지 않았다 |
 
 `verify:browser`는 `melee`를 다섯 시드로 재면서 섬광에만 약 24분이 걸려 목표 시간을 넘는다. 다른 일이 함께 돌면 더 걸린다 `[실측·2026-12-26]`. 모두 비대화형이고 스스로 끝난다. 실패하면 0이 아닌 종료 코드와 함께 어떤 검사의 어떤 값이 기준을 얼마나 벗어났는지 한 줄씩 적는다.
 
@@ -1508,11 +1541,11 @@ interface DebugApi {
 | 8 | 성능 스모크 | `verify:browser` | `scenario=load`를 60초 돌린다. M2부터 고정 카메라 경로를 더한다. M5에는 2시간 구동 | T-03의 두 기준. M5: 강제 GC 뒤 힙이 10분 시점보다 10% 넘게 늘지 않는다 `[가설·M5]` |
 | 9 | 섬광 검사 | `verify:browser` | 18.6절 | 어느 60틱 구간에서도 섬광 3회 이하 |
 
-데이터 수량 검사와 소리 큐의 길이·피크·대역 검사는 1번 묶음의 테스트로 둔다. 완성 수량은 POI 40, 적 6, 보스 4, 스킬 6, 문양 10, 방울 12, 접사 10, 정예 수식 4, 둑 4, 구역 9, 소리 큐 38이다.
+데이터 수량 검사와 소리 큐의 길이·피크·대역 검사는 1번 묶음의 테스트로 둔다. `tools/checks/dataCounts.ts`가 적은 완성 수량은 적 37, 보스 7, 스킬 6, 문양 10, 방울 12, 접사 10, 정예 수식 4, 둑 4, 소리 큐 39다. 이 파일의 POI 40과 구역 9는 스테이지를 나누기 전의 수다. 지금은 104와 28이다.
 
 콘텐츠는 마일스톤마다 나눠 들어오므로 수량은 범위로 본다. 위로는 완성 수량을 넘지 않고, 아래로는 마지막으로 끝낸 마일스톤까지의 [07의 2.2절](07-roadmap.md#22-콘텐츠를-만드는-순서) 누적 수량보다 적지 않아야 한다. 그 마일스톤은 `tools/checks/dataCounts.test.ts`의 상수 `MILESTONE`이고, 마일스톤의 마지막 작업에서 올린다. M4를 끝내면 두 경계가 같아져 완성 수량과의 일치를 보게 된다(소리 큐는 M5). 07의 표에 줄이 없는 접사·둑·구역의 아래쪽 경계도 M4부터 본다.
 
-**지금의 상태** `[2026-12-26]`. `MILESTONE`은 아직 `M1`이다. 끝낸 마일스톤이 없어 올리지 않았다. 그래서 콘텐츠는 모두 있지만 이 검사는 완성 수량과의 일치를 보지 않는다. POI, 문양, 접사, 정예 수식, 둑, 구역은 실제 수를 0으로 두고 있어 세지 않는다. 스킬은 처음의 표에 든 것만 센다. 나중에 더한 스킬 6종, 능력치, 지속 효과, 이름쇠, 물건도 세지 않는다. POI 40곳은 18.5절의 월드 검증기가 따로 본다.
+**지금의 상태** `[2026-12-26]`. `MILESTONE`은 아직 `M1`이다. 끝낸 마일스톤이 없어 올리지 않았다. 그래서 콘텐츠는 모두 있지만 이 검사는 완성 수량과의 일치를 보지 않는다. POI, 문양, 접사, 정예 수식, 둑, 구역은 실제 수를 0으로 두고 있어 세지 않는다. 스킬은 처음의 표에 든 것만 센다. 나중에 더한 스킬 6종, 능력치, 지속 효과, 이름쇠, 물건도 세지 않는다. POI와 구역은 18.5절의 스테이지 검증기가 따로 본다.
 
 ### 18.3 불변식
 
@@ -1544,11 +1577,11 @@ interface DebugApi {
 | 봇 | 하는 일 | 생기는 때 |
 |---|---|---|
 | 교전 봇 | 표준 교전 세트를 정책 6종(끓음에서만 / 마무리 / **혼합** / 곧바로 담금 / 백열까지 / 담그지 않음)으로 치른다. 관문은 혼합 정책으로만 판정하고 나머지는 기록만 한다. 교전 12판을 650틱 간격으로 잇고 생명·못물병·충전 잠금·열기를 넘긴다([03](03-balance.md)) | M1 |
-| 진행 봇 | 탕도와 샛길의 경유점을 따라가며 길 위의 POI를 처리하고 단계별 소요 틱을 적는다. 못골과 숲은 `tools/bots/pondRun.ts`이고, 숯어미와는 `yardBot.ts`가 싸운다. 경유점과 A* 대신 목적지에서 번져 온 보행 격자의 걸음 수를 따라 걷고, 사람이 낼 수 있는 명령만 쓴다 | M2 못골, M3a 숲(도편수전 포함), M3b 지역별 |
+| 진행 봇 | 탕도와 샛길의 경유점을 따라가며 길 위의 POI를 처리하고 단계별 소요 틱을 적는다. 스테이지마다의 진행은 `tools/bots/pondRun.ts`와 `storyRun.ts`이고, 숯어미와는 `yardBot.ts`가 싸운다. 경유점과 A* 대신 목적지에서 번져 온 보행 격자의 걸음 수를 따라 걷고, 사람이 낼 수 있는 명령만 쓴다 | M2 못골, M3a 숲(도편수전 포함), M3b 지역별 |
 | 보스 봇 | 보스마다 한 싸움을 되풀이한다: `yard.ts` 숯어미, `keeper.ts` 솥지기, `bellows.ts` 큰풀무, `tongue.ts` 종의 혀 | M3a~M4 |
-| 완주 봇 | `journey.ts`와 `ending.ts`가 못골에서 엔딩까지 간다. 레벨과 스킬 점수, 장비도 사람이 낼 수 있는 명령으로 쓴다. 보통의 손 하나, 순서 하나, 시드 하나만 돌려 보았다([07의 2.8절](07-roadmap.md#28-m4-대주조당과-빌드)) | M4 |
-| 되울림 봇 | `echo.ts [단계] [시드] [손] [차례] [이을 저장]`이 한 단계를 시작해 종의 혀를 꺾을 때까지 가고 걸린 때, 죽음, 막힘을 적는다. 지역마다 상자와 제단, 도편수만 들른다 `[확정·2026-12-27 사용자 요청]` | M5 |
-| 완성판 | 빌드 3종 편차, 도편수 3 × 도전 시점 3, 지역 순서 6가지의 완주. **아직 돌리지 않았다** | M4 |
+| 완주 봇 | `storyRun.ts`의 `runStage`가 스테이지 하나를, `runStory`가 여섯을 차례로 간다. 실행은 `ending.ts`다. 레벨과 스킬 점수, 장비도 사람이 낼 수 있는 명령으로 쓴다. 작은 시험은 `storyRun.test.ts`다 | M4 |
+| 되울림 봇 | `ending.ts`에 이을 저장과 단계를 주면 한 단계를 시작해 종의 혀를 꺾을 때까지 가고 스테이지마다 걸린 때, 죽음, 막힘을 적는다 `[확정·2026-12-27 사용자 요청]` | M5 |
+| 완성판 | 빌드 3종 편차, 도편수 3 × 도전 시점 3, 스테이지 여섯의 완주. **아직 돌리지 않았다** | M4 |
 
 - 손은 셋이다: 표준(`standard`), 처음 하는 사람(`novice`), 뚜껑 앞에서 약공격만 치는 사람(`stubborn`). 뒤의 둘은 첫 두 판만 치르고 기록만 한다.
 - 시드는 이름으로 고른다. 조정에는 `tune`을 쓰고 판정에는 `final2`를 한 번 쓴다. 판정 뒤에 규칙을 바꾸면 이름을 새로 정한다(`final`은 방패 규칙이 바뀌어 버렸다).
@@ -1561,7 +1594,38 @@ interface DebugApi {
 
 ### 18.5 월드 검증기
 
-규칙은 `tools/checks/worldRules.ts`에 있고, 규칙마다 일부러 망가뜨린 월드로 잡히는지 시험한다. 시험용 배치에는 `world.test.ts`가, 못골의 실제 배치에는 `pond.test.ts`가, 숲까지의 진행 상태 셋(꺾기 전, 쐐기를 든 상태, 박은 뒤)에는 `forest.test.ts`가 돌린다. 벌과 능선은 `slagRidge.test.ts`, 둘레길과 고개의 자리는 `outerPlaces.test.ts`, 안뜰은 `courtyard.test.ts`가 본다. 닿는 POI의 수는 아래 표와 모두 맞는다.
+검증기는 둘이다.
+
+| 검증기 | 대상 | 시험 |
+|---|---|---|
+| `tools/checks/stageRules.ts`의 `checkStage` | 게임에 넣는 여섯 지도. `createStageWorld(id)`(`stageWorld.ts`)로 게임과 같은 땅을 지어 본다 | `stages.test.ts`. 하나만 볼 때는 `pnpm exec vitest run tools/checks/stages.test.ts -t stage.pond` |
+| `tools/checks/worldRules.ts`의 `checkWorld` | 시험용 배치(`worldFixture.ts`). 규칙마다 일부러 망가뜨린 월드로 잡히는지 시험한다 | `world.test.ts` |
+
+**`checkStage`가 보는 것** `[확정]`
+
+| 항목 | 내용 |
+|---|---|
+| 지역과 구역 | 지역은 하나. 걷는 청크마다 구역 하나 |
+| 지점 | 저장 목록에 있는 ID, 깨기 전에 닿음, 서로 40 m 이상. 주 진행의 마지막은 끝 보스의 터(가라앉은 거리는 계단) |
+| 끝 보스 | 어귀에서 300 m 넘게 떨어져 있다 |
+| 나가는 문 | 깨기 전에는 닿지 않고 깬 뒤에는 닿는다. 마지막 스테이지에만 없다 |
+| 쐐기의 받침 | 쐐기가 있는 스테이지에만 하나, 닿음 |
+| F로 쓰는 것 | 상자, 통, 시렁, 비문, 의뢰판, 사람에게 모두 닿는다 |
+| 마을 | 종, 네 역할과 보따리장수, 의뢰판이 마을 안에 있다 |
+| 무리 | 마을의 둘레에서 25 m, 어귀에서 15 m 밖. 31마리 이하, 정예 하나 이하, 설 수 있는 자리 |
+| 길과 의뢰의 자리 | 길이 막히지 않고, 현상범의 자리와 굴의 입구에 닿는다 |
+
+스테이지마다의 다른 시험은 다음과 같다.
+
+| 시험 | 보는 것 |
+|---|---|
+| `stageGround.test.ts` | 생성의 결정성, 무리의 번호, 막힌 자리, 싸울 자리, 나무, 어귀에서 끝 보스까지 걷기 |
+| `stageRun.test.ts` | 여섯을 차례로 깨고 건너간다. 떠난 땅의 자취와 정예가 이어지는지 |
+| `journeyRules.test.ts` · `goalWay.test.ts` | 할 일의 차례와 화살표의 길 |
+| `outerPlaces.test.ts` · `courtyard.test.ts` · `streetRules.test.ts` | 샛길의 제단과 굴, 안뜰, 계단 아래의 거리 |
+| `sunkenStreetBaked.test.ts` | `tools/bakeSunkenStreet.ts`가 적어 둔 자리가 지금의 지형과 맞는지 |
+
+**`checkWorld`가 보는 것.** 시험용 배치에 대한 규칙이다.
 
 | 항목 | 방법 |
 |---|---|
@@ -1576,26 +1640,14 @@ interface DebugApi {
 | 적 레벨 | 상태와 플레이어 레벨의 모든 조합에서 일반 3~10, 정예 4~10, 도편수 5~11. 못골과 안뜰은 고정 범위 |
 | 열기 관문 | 쐐기문 12 m 안에 달굼 사물이 있고, 종판을 뺀 달굼 사물이 둑 가장자리에서 6 m 밖에 있다. 쐐기 받침은 쐐기를 든 상태 7가지 모두에서, 나머지는 모두 연 상태에서 가장 짧은 휘두름의 거리 안에 설 수 있다 |
 | 못골의 출구 | 못골 경계를 가로지르는 보행 연결이 하나다 |
-| 배치 규칙 | [01](01-game-design.md)의 POI 배치 규칙 5개. POI 사이는 60 m 이상 |
+| 배치 규칙 | 시험용 배치에서 POI 사이 60 m 이상, 길에서의 거리. 게임에 넣는 지도의 규칙은 위의 `checkStage`다 |
 | 땅과 길 | 높이가 수인지, 지역의 빈틈과 겹침, 가장자리, 길의 보행과 경사, 길 폭과 양옆 2 m의 충돌체(겉까지의 거리로 잰다. 문설주는 뺀다), 둑, 바람 구간, 구역 |
 | 생성점 | 지역마다 떠도는 무리가 하나 이상, 길 위에서 무리를 놓을 수 있는데 빈 길이가 간격의 상한 이하, POI마다 무리와 정예의 수가 템플릿과 같다 |
 | 길잡이 | 닫힌 둑 뒤의 POI와 잠긴 도편수 터가 길잡이 목록에 없다. 길잡이 빛의 단위 시험(`src/ui/guideLights.test.ts`)이 규칙을 보고, 월드 검증기는 **아직 검사하지 않는다** |
 
 이 검증은 보행 격자의 것이다. 몸은 충돌체와 월드 가장자리에 더해, 물·절벽·급경사로 막힌 칸의 경계(`src/sim/world/shore.ts`)에서도 멈춘다.
 
-진행 상태는 15가지다. 꺾은 도편수의 부분집합 8 × 쐐기를 들었는지 2에서, 아무도 꺾지 않고 든 상태 1을 뺀다. 닿아야 하는 POI의 수는 다음과 같다 `[계산]`.
-
-| 꺾은 수 | 쐐기를 듦 | 상태 수 | 그을음 단 | 둑 뒤에 닫힌 POI | 잠긴 도편수 터 | 닿는 POI |
-|---|---|---|---|---|---|---|
-| 0 | 아니오 | 1 | 3 | 6 | 0 | 34 |
-| 1 | 예 | 3 | 3 | 6 | 2 | 32 |
-| 1 | 아니오 | 3 | 2 | 4 | 0 | 36 |
-| 2 | 예 | 3 | 2 | 4 | 1 | 35 |
-| 2 | 아니오 | 3 | 1 | 3 | 0 | 37 |
-| 3 | 예 | 1 | 1 | 3 | 0 | 37 |
-| 3 | 아니오 | 1 | 0 | 0 | 0 | 40 |
-
-둑 뒤의 POI 6곳은 숲·벌·능선의 굴 3곳과 안뜰의 야영지·담금통·먼동종 3곳이다. 식은 쇠문은 이 표에서 열린 것으로 본다. 닫힌 상태는 따로 한 번 검사해 못골 앞부분만 닿는지 본다.
+`checkWorld`의 진행 상태는 15가지다. 꺾은 도편수의 부분집합 8 × 쐐기를 들었는지 2에서, 아무도 꺾지 않고 든 상태 1을 뺀다. 이야기의 차례는 하나지만, 차례가 정해지기 전의 저장이 있어 규칙은 모든 상태에서 돌아야 한다. 상태마다 닿는 POI의 수를 손으로 센 표와 견주는 검사는 시험용 배치에만 있다.
 
 ### 18.6 섬광 검사
 
@@ -1690,7 +1742,7 @@ M0에서 아래 버전으로 설치했다. 설정의 정본은 저장소의 파�
     "verify:browser": "vite build --mode verify --outDir dist-verify && node tools/browser/run.ts",
     "verify:bot": "node tools/bots/run.ts --seeds final2",
     "verify:pond": "node tools/bots/pond.ts 30 all",
-    "verify:forest": "node tools/bots/pond.ts 30 all forest"
+    "verify:forest": "node tools/bots/pond.ts 30 all charWood"
   }
 }
 ```

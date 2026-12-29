@@ -21,7 +21,22 @@ import {
   siegeCart,
 } from './delveMesh.ts'
 import { charKiln, charStubs, deadTree, logPile } from './forestProps.ts'
+import {
+  blastFurnace,
+  campTent,
+  gantryCrane,
+  guardStatue,
+  moldHall,
+  outerGate,
+  palisade,
+  rampart,
+  rampartTower,
+  trebuchet,
+} from './foundryCityMesh.ts'
 import { bellCradle, bellPlate, flyingButtress, greatBell, moldFrame } from './foundryProps.ts'
+import { ladleHouse, pipeFlare, scrapLine, scrapWall } from './heapTownMesh.ts'
+import { charHeap, fallenGiant, giantRoots, logHut } from './kilnTown.ts'
+import { bellowsTower, iceFall, leeHouse, leeTent, ribScreen, snowWall } from './leeTown.ts'
 import type { MeshData } from './meshBuilder.ts'
 import {
   anvil,
@@ -156,6 +171,7 @@ export const POND_MODELS = {
   railing: entry(railing, [3, 1, 0.3], 'box', 700),
   // 못골 소품
   waterWheel: entry(waterWheel, [6, 6, 1], 'box', 1600),
+  greatWheel: entry(waterWheel, [11, 11, 1.8], 'box', 1600),
   jetty: entry(jetty, [2, 0.6, 4], 'none', 800),
   waterReed: entry(reeds, [0.8, 1.2, 0.8], 'none', 100, ['wet', 'char']),
   // 숯막 숲 소품
@@ -227,6 +243,34 @@ export const POND_MODELS = {
   plugShard: entry(plugShard, [1.4, 1.2, 0.5], 'none', 120),
   streetStair: entry(streetStair, [5, 4.6, 2.4], 'box', 2000),
   questBoard: entry(questBoard, [3, 2.8, 0.7], 'box', 2600),
+  // 더미 마을
+  ladleHouse: entry(ladleHouse, [6, 4.6, 4.4], 'box', 7000, ['home', 'smith', 'shop', 'store']),
+  scrapWall: entry(scrapWall, [4, 2.2, 0.5], 'box', 1000),
+  pipeFlare: entry(pipeFlare, [1.4, 2.6, 1.4], 'circle', 1000),
+  scrapLine: entry(scrapLine, [6, 3.2, 0.4], 'posts', 2400),
+  // 숯막 마을과 거목의 골짜기
+  logHut: entry(logHut, [5, 3.6, 4], 'box', 2600),
+  charHeap: entry(charHeap, [2.8, 1.2, 2.2], 'box', 1100),
+  fallenGiant: entry(fallenGiant, [12, 2.8, 3], 'box', 1100),
+  giantRoots: entry(giantRoots, [6, 4.4, 2.2], 'box', 1600),
+  // 바람막이 마을과 넓힌 능선
+  leeHouse: entry(leeHouse, [4.6, 3, 3.2], 'box', 3600),
+  leeTent: entry(leeTent, [3.6, 2.7, 3], 'box', 2400),
+  ribScreen: entry(ribScreen, [5, 3.6, 1.1], 'box', 2000),
+  snowWall: entry(snowWall, [4, 1.15, 0.9], 'box', 1100),
+  iceFall: entry(iceFall, [2.6, 3, 1], 'none', 700),
+  bellowsTower: entry(bellowsTower, [7, 9, 7], 'circle', 7500),
+  // 문앞 마을과 폐허가 된 주조 도시
+  rampart: entry(rampart, [6, 6.4, 3], 'box', 6500, ['whole', 'scarred']),
+  rampartTower: entry(rampartTower, [6, 9.6, 6], 'box', 12000),
+  outerGate: entry(outerGate, [13, 9, 3.4], 'posts', 12000),
+  blastFurnace: entry(blastFurnace, [7, 10, 7], 'circle', 3000, ['cold', 'lit']),
+  moldHall: entry(moldHall, [9, 7.2, 2.4], 'box', 6000, ['whole', 'fallen']),
+  guardStatue: entry(guardStatue, [2, 5.6, 2], 'box', 1500, ['whole', 'broken']),
+  gantryCrane: entry(gantryCrane, [14, 8.4, 2], 'posts', 2200),
+  trebuchet: entry(trebuchet, [4.6, 5.6, 2.6], 'box', 3600, ['whole', 'broken']),
+  campTent: entry(campTent, [4.2, 2.7, 3.2], 'box', 1200),
+  palisade: entry(palisade, [4, 1.7, 0.9], 'box', 1800),
   // 되찾을 물건
   questItem: entry(questItem, [0.9, 0.5, 0.9], 'none', 200, QUEST_ITEM_STATES),
   // 새 보스가 서는 들판의 터

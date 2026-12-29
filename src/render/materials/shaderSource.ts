@@ -21,6 +21,7 @@ import shapes from '../shaders/shapes.glsl?raw'
 import slabs from '../shaders/slabs.glsl?raw'
 import smoke from '../shaders/smoke.glsl?raw'
 import streetGround from '../shaders/streetGround.glsl?raw'
+import sunkenGround from '../shaders/sunkenGround.glsl?raw'
 
 const CHUNKS = {
   ash,
@@ -33,6 +34,7 @@ const CHUNKS = {
   deepYard,
   delveGround,
   streetGround,
+  sunkenGround,
   farGround,
   fog,
   foundryGround,

@@ -2,7 +2,9 @@
 import { signal } from '@preact/signals'
 import { beforeAll, expect, test } from 'vitest'
 import { tongueSave } from '../../tools/bots/tongueRun.ts'
-import { createPondWorld } from '../../tools/checks/pondWorld.ts'
+import { createStageWorld } from '../../tools/checks/stageWorld.ts'
+import { enterStage } from '../data/world/stages/index.ts'
+import { STAGE_IDS } from '../shared/stages.ts'
 import type { Command, SimEvent } from '../shared/types.ts'
 import { decodeSave } from '../sim/save/codec.ts'
 import type { SaveData } from '../sim/save/schema.ts'
@@ -18,7 +20,8 @@ import { createMemoryStore, SAVE_KEY } from './storage.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  enterStage('stage.greatFoundry')
+  world = createStageWorld('stage.greatFoundry')
 })
 
 const locks = {
@@ -69,7 +72,7 @@ async function open(store: ReturnType<typeof createMemoryStore>) {
 const save = () => tongueSave(1)
 const storeOf = (data: SaveData) => {
   const store = createMemoryStore({ [SAVE_KEY]: JSON.stringify(data) })
-  saveRunNotes(store, data.runSeed, { order: [], cleared: true, hints: [], foes: [] })
+  saveRunNotes(store, data.runSeed, { hints: [], foes: [] })
   return store
 }
 
@@ -105,7 +108,10 @@ test('담금과 치기만 듣고, 끝나면 저장 칸에 엔딩만 더 적고 �
   expect(drawing.value).toMatchObject({ kind: 'ending', rung: ['poi.stepBell'] })
   expect(drawing.value?.banksBefore['bank.courtyard']).toBe(false)
   const after = stored(store)
-  expect(after).toEqual({ ...before, ending: { seen: true, bestBells: 1 } })
+  expect(after).toEqual({
+    ...{ ...before, ending: { seen: true, bestBells: 1 } },
+    stage: { ...before.stage, cleared: STAGE_IDS },
+  })
 
   const again = await open(store)
   expect(again.game.ui.save?.ending).toBe(1)

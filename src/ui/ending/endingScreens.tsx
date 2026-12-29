@@ -134,7 +134,7 @@ function ResultPanel({
     <main class="screen ending-result">
       <section class="sheet">
         <h2>{say('ending.title')}</h2>
-        <div class="nine" aria-hidden="true">
+        <div class="bells" aria-hidden="true">
           {COUNT.map((i) => (
             <i key={i} class={i < bells ? 'rung' : ''}>
               <BellGlyph />

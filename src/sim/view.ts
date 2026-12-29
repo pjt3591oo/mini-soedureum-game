@@ -34,6 +34,7 @@ import type {
 import type { JobFieldData, JobId } from '../shared/jobs.ts'
 import type { BountyId, QuestView } from '../shared/quests.ts'
 import type { OrbData, SpreeView } from '../shared/spree.ts'
+import type { StageData } from '../shared/stages.ts'
 import type { TradeView } from '../shared/trade.ts'
 import type { DeepReadonly, EndingStep, EntityRef, Item, Shape, Vec2 } from '../shared/types.ts'
 import type { GearStats } from './growth/gear.ts'
@@ -306,7 +307,7 @@ export interface FacilitiesData {
   /** 시렁에 걸려 있는 방울의 수 */
   rattlesLeft: Record<PoiId, 0 | 1 | 2 | 3>
   vatsEmpty: Record<PoiId, boolean>
-  /** 쐐기문의 자리 셋 */
+  /** 배치에 있는 쐐기의 자리. 하나뿐이면 이 스테이지의 출구다 */
   wedges: ('socket' | 'cold' | 'warm' | 'hot' | 'bright' | 'driven')[]
   /** 큰풀무의 모루 셋에 번진 열. 배치의 순서이고 뜻은 `gateHeat`와 같다. 큰풀무가 터에 없으면 모두 0이다 */
   anvils?: (0 | 1 | 2 | 3)[]
@@ -322,6 +323,8 @@ export interface UseData {
     | ('delve' | 'delveChest' | 'delveExit')
     /** 대주조당 바깥의 가라앉은 거리로 드는 입구와, 거리 안의 나가는 계단 */
     | ('street' | 'streetExit')
+    /** 다음 스테이지로 나가는 자리. 깬 뒤에만 있다 */
+    | 'stageExit'
     /** 물목 마을의 의뢰판. 곁종을 하나라도 울린 뒤에만 있다 */
     | 'board'
   poi: PoiId
@@ -368,7 +371,9 @@ export interface RunData {
   skills: SkillId[]
   rattles: RattleId[]
   rings: (RattleId | null)[]
-  /** 울린 곁종 */
+  /** 회차가 있으면 있다. 고정 장면에는 없을 수 있다 */
+  stage?: StageData
+  /** 울린 곁종. 다른 스테이지의 것도 있다 */
   bells: PoiId[]
   /** 되살아날 곁종. 없으면 시작 지점이다 */
   lastTouched: PoiId | null
@@ -588,7 +593,7 @@ export interface EndingData {
   step: EndingStep
   /** 이 단계에서 흐른 비율 0~1. 입력을 기다리거나 끝났으면 0이다 */
   step01: number
-  /** 울린 곁종 0~9. 결과 등급이다 */
+  /** 울린 곁종 0~28. 결과 등급이다 */
   bells: number
   /** 이번을 넣은 최고 등급. 저장에는 app이 `withEnding`으로 적는다 */
   best: number

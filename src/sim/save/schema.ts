@@ -16,6 +16,7 @@ import type {
 import { DEFAULT_JOB, JOB_SKILLS, type JobId } from '../../shared/jobs.ts'
 import type { QuestSave } from '../../shared/quests.ts'
 import { createLootRng, type RngState } from '../../shared/rng.ts'
+import type { StageSave } from '../../shared/stages.ts'
 import type { StreetSave } from '../../shared/street.ts'
 import type { TradeSave } from '../../shared/trade.ts'
 import type { Affix, Item } from '../../shared/types.ts'
@@ -88,6 +89,8 @@ export interface SaveData {
   delve?: DelveSave
   /** 가라앉은 거리. 들어간 적이 없으면 없다 */
   street?: StreetSave
+  /** 스테이지. 없으면 처음이거나 스테이지가 생기기 전의 저장이다(stageCodec.ts의 `stageSaveOf`) */
+  stage?: StageSave
   /** 이야기에서 옛 종지기를 꺾었다. 아니면 칸도 없다 */
   ringerDown?: true
   /** 지킨 수레가 약속한 상점의 덤. 없으면 칸도 없다 */

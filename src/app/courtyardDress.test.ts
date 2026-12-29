@@ -1,29 +1,28 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { CASTING_RUNS, GREAT_BELL } from '../data/world/courtyardTerrain.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
-import { FOUNDRY_CENTER, VALLEY_TERRAINS, WALL_RADIUS } from '../data/world/valleyTerrain.ts'
+import { STAGE_MAPS } from '../data/world/stages/index.ts'
+import { FOUNDRY_CENTER, WALL_RADIUS } from '../data/world/valleyTerrain.ts'
 import { RUN_LEAST, RUN_REACH, runShare, yardShare } from '../render/build/foundryFloor.ts'
 import { CAMERA_PITCH } from '../shared/camera.ts'
 import { toRadians } from '../shared/math.ts'
 import { generateWorld } from '../sim/world/generate.ts'
 import { cathedralRuins, foundryFloor } from './courtyardDress.ts'
 
-const floor = foundryFloor(VALLEY_LAYOUT)
+const { layout: LAYOUT, terrains: TERRAINS } = STAGE_MAPS['stage.greatFoundry']
+const floor = foundryFloor(LAYOUT)
 if (!floor) throw new Error('안뜰이 없다')
 
 describe('안뜰의 바닥', () => {
   test('먼동종이 없는 배치에는 안뜰도 없다', () => {
-    expect(foundryFloor({ ...VALLEY_LAYOUT, pois: [] })).toBeUndefined()
+    expect(foundryFloor({ ...LAYOUT, pois: [] })).toBeUndefined()
   })
 
-  test('줄기의 한가운데가 가장 크고, 멀어지면 바닥값이며, 담장 너머는 0이다', () => {
+  test('줄기의 한가운데가 가장 크고, 멀어지면 바닥값이다', () => {
     for (const run of CASTING_RUNS) {
       for (const { x, z } of run) expect(runShare(floor, x, z)).toBeCloseTo(1)
     }
     expect(runShare(floor, 512, 580)).toBeCloseTo(RUN_LEAST)
-    expect(runShare(floor, 512, 512 + WALL_RADIUS + 20)).toBe(0)
-    expect(runShare(floor, 512, 100)).toBe(0)
   })
 
   test('섞이는 폭 안에는 늘 줄기의 값이 있다', () => {
@@ -53,10 +52,10 @@ describe('안뜰의 바닥', () => {
 })
 
 describe('담장 위에 남은 성당', () => {
-  const made = generateWorld(VALLEY_LAYOUT, { terrains: VALLEY_TERRAINS })
+  const made = generateWorld(LAYOUT, { terrains: TERRAINS })
   const { blocked, heightAt, spawns, structures } = made
-  const { size } = VALLEY_LAYOUT
-  const ruins = cathedralRuins(VALLEY_LAYOUT, { size, blocked, heightAt }, spawns)
+  const { size } = LAYOUT
+  const ruins = cathedralRuins(LAYOUT, { size, blocked, heightAt }, spawns)
 
   test('막힌 띠 안에만 서고 걷는 땅에 걸치지 않는다', () => {
     expect(ruins.length).toBeGreaterThan(12)

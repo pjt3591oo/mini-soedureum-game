@@ -1,5 +1,7 @@
 // 엔딩(01의 15.2절). 종이 백열에 닿으면 시간이 멈추고 담금과 치기를 한 번씩 받는다. 시간 제한도 실패도 없다.
 // 이 상태가 있는 동안 sim은 틱 번호와 아래의 시계만 돌린다. 저장은 app이 `withEnding`으로 한다.
+
+import { SIDE_BELLS } from '../data/bellNotes.ts'
 import { ENDING_TICKS } from '../data/bellTongue.ts'
 import type { Command, EndingStep, MenuCommand, Vec2 } from '../shared/types.ts'
 import type { ForemanState } from './ai/foremanState.ts'
@@ -8,9 +10,10 @@ import { setHeat } from './combat/heat.ts'
 import type { SimContext } from './context.ts'
 import { clearInput } from './player/intent.ts'
 import { bestOf } from './save/ending.ts'
+import { clearStage } from './stage/stage.ts'
 
-/** 9구가 전부다 */
-export const MOST_BELLS = 9
+/** 여섯 땅의 곁종 모두다 */
+export const MOST_BELLS = SIDE_BELLS.length
 
 export interface EndingState {
   step: EndingStep
@@ -61,7 +64,10 @@ function enter(ctx: SimContext, ending: EndingState, step: EndingStep): void {
     ending.heat = player.heat
     endBoil(ctx, 'quench')
   }
-  if (step === 'done' && run) run.ending = { seen: true, bestBells: ending.best }
+  if (step === 'done' && run) {
+    run.ending = { seen: true, bestBells: ending.best }
+    clearStage(ctx, run, 'stage.greatFoundry', ending.bell)
+  }
   tell(ctx, ending)
 }
 

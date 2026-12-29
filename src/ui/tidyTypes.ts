@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact'
 import type { StatLineData } from '../shared/growth.ts'
 import type { AttributeId, GearSlotId } from '../shared/growthIds.ts'
 import type { PoiId } from '../shared/ids.ts'
+import type { StageId } from '../shared/stages.ts'
 import type { DeepReadonly, Item, MenuCommand, Vec2 } from '../shared/types.ts'
 import type { PlayerView, RunView } from '../sim/view.ts'
 import type { KeyLabels } from './text.tsx'
@@ -37,7 +38,7 @@ export interface AttributesTabProps extends TabProps {
 }
 
 export interface RecordsTabProps extends TabProps {
-  /** 갈 곳을 고르는 자리(whereTo.tsx) */
+  /** 할 일 한 줄 */
   places: ComponentChildren
   /** 만난 적과 도편수 */
   met: readonly string[]
@@ -48,6 +49,8 @@ export interface MapTabProps extends TabProps {
   goal: { at: Vec2; text: string } | null
   /** 화면을 덮은 뒤에 그 종으로 옮긴다. 받아들여지면 화면도 닫는다 */
   onTravel(bell: PoiId): void
+  /** 다른 스테이지로 건너간다. 화면을 덮은 뒤에 저장하고 다시 연다 */
+  onStage(stage: StageId): void
 }
 
 export interface TidyProps extends GearTabProps, AttributesTabProps, RecordsTabProps, MapTabProps {

@@ -17,7 +17,7 @@
     "verify:browser": "vite build --mode verify --outDir dist-verify && node tools/browser/run.ts",
     "verify:bot": "node tools/bots/run.ts --seeds final2",
     "verify:pond": "node tools/bots/pond.ts 30 all",
-    "verify:forest": "node tools/bots/pond.ts 30 all forest"
+    "verify:forest": "node tools/bots/pond.ts 30 all charWood"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",

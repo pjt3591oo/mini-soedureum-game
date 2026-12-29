@@ -129,6 +129,12 @@
   filter: drop-shadow(0 10px 12px rgb(0 0 0 / 80%));
 }
 
+.emblem .stage-glyph {
+  width: 130px;
+  height: 130px;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 80%));
+}
+
 .emblem.cold .glyph {
   color: var(--ink-dim);
 }
@@ -146,34 +152,18 @@
   color: var(--cold);
 }
 
-/* 식힌 차례. 번호는 차례를 알 때만 붙는다 */
-.summary .order {
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  margin: 0 0 14px;
-  padding: 0 0 14px;
-  border-bottom: 2px groove var(--bronze-low);
-  font-family: "Song Myung", serif;
-  font-size: 22px;
-  counter-reset: order;
-  list-style: none;
-}
-
-.summary .order:not(.unordered) li::before {
-  margin-right: 8px;
-  font-family: "Gowun Batang", serif;
-  font-size: 16px;
-  content: counter(order);
-  counter-increment: order;
-}
-
 .summary .totals {
   display: grid;
   grid-template-columns: 1.4fr repeat(3, 1fr);
   margin: 0 0 16px;
   padding-bottom: 14px;
   border-bottom: 2px groove var(--bronze-low);
+}
+
+/* 마무리의 셈. 판 없이 글만 두 줄로 놓는다 */
+.cleared .summary .totals {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
 }
 
 .summary .totals dt,
@@ -206,7 +196,8 @@
 
 /* 낮은 창에서는 그림을 줄여 단추가 화면 끝에 붙지 않게 한다 */
 @media (max-height: 820px) {
-  .cleared .emblem .glyph {
+  .cleared .emblem .glyph,
+  .cleared .emblem .stage-glyph {
     width: 84px;
     height: 84px;
   }

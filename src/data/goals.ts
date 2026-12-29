@@ -142,7 +142,7 @@ export const GOALS: Readonly<Record<GoalId, GoalDef>> = {
   },
 
   'goal.level': { group: 'land', stat: 'level', steps: [6, 12] },
-  'goal.bells': { group: 'land', stat: 'bells', steps: [3, 9], title: 'title.valleyWarden' },
+  'goal.bells': { group: 'land', stat: 'bells', steps: [9, 28], title: 'title.valleyWarden' },
   'goal.foremen': { group: 'land', stat: 'foremen', steps: [1, 3] },
   'goal.ending': { group: 'land', stat: 'ending', steps: [1], title: 'title.dawnBreaker' },
   'goal.places': { group: 'land', stat: 'places', steps: [15, 35] },

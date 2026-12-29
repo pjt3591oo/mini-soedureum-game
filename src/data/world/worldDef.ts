@@ -77,6 +77,8 @@ export interface UsableDef extends Vec2 {
     | 'board'
     | 'street'
     | 'streetExit'
+    /** 다음 스테이지로 나가는 자리. 깬 뒤에만 쓴다 */
+    | 'stageExit'
   /** `npc`면 그가 사는 마을의 곁종이다 */
   poi: PoiId
   /** `npc`에만 있다 */
@@ -201,7 +203,11 @@ export interface GateDef {
   yard?: PoiId
 }
 export type GateRule =
-  { need: 'heatable' } | { need: 'sootStage'; at: 0 } | { need: 'noWedgeInHand' }
+  | { need: 'heatable' }
+  | { need: 'sootStage'; at: 0 }
+  | { need: 'noWedgeInHand' }
+  /** 이 스테이지를 깼다 */
+  | { need: 'cleared' }
 
 export interface BankDef {
   id: BankId

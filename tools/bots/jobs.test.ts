@@ -3,10 +3,10 @@ import { expect, test } from 'vitest'
 import { JOB_IDS } from '../../src/shared/jobs.ts'
 import { playReplay } from '../../src/sim/replay.ts'
 import { encodeSave } from '../../src/sim/save/codec.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
 import { runPond } from './pondRun.ts'
+import { openStage } from './storyRun.ts'
 
-const world = createPondWorld()
+const world = openStage('stage.pond')
 /** 2분 */
 const TICKS = 7_200
 

@@ -1,6 +1,8 @@
 // 저장에 들어갈 수 있는 ID와 값의 범위. 여기 없는 것은 불러올 때 버리거나 고친다(06의 12.4절).
 // 콘텐츠 표가 아니다. 장비·접사·POI의 표가 src/data에 생기면(M2-1, M2-7) 그 표에서 읽도록 바꾼다.
+
 import { EXTRA_AFFIX_IDS, EXTRA_AFFIXES } from '../../data/gearExtra.ts'
+import { MORE_POIS } from '../../data/world/stages/morePois.ts'
 import type { ExtraAffixId, GearAffixId } from '../../shared/growthIds.ts'
 import type {
   AffixId,
@@ -108,13 +110,15 @@ const poi = (names: string) =>
     .map((name): PoiId => `poi.${name}`)
     .sort()
 
-/** 02의 3.1절 표. 곁종 9, 상자가 있는 곳 12(야영지 8, 굴 4), 나머지 19 */
+/** 02의 3절. 곁종 28, 상자가 있는 곳 35, 나머지 42 */
 export const BELL_IDS = poi(
-  'sluiceBell jettyBell stokeBell ashBell stackBell mireBell stepBell leewardBell gateBell',
+  `sluiceBell jettyBell stokeBell ashBell stackBell mireBell stepBell leewardBell gateBell
+   kilnTownBell heapTownBell leeTownBell lampTownBell gateTownBell
+   ${MORE_POIS.bells.join(' ')}`,
 )
 export const CHEST_IDS = poi(
   `millCamp kilnCamp logCamp ladleCamp pipeCamp buttressCamp ribCamp frameCamp
-   charPit slagPit ridgePit nearPit`,
+   charPit slagPit ridgePit nearPit ${MORE_POIS.camps.join(' ')}`,
 )
 export const POI_IDS: readonly PoiId[] = [
   ...BELL_IDS,
@@ -122,7 +126,8 @@ export const POI_IDS: readonly PoiId[] = [
   ...poi(`oilVat eavesVat rainVat cinderVat bellVat
     pondAltar charAltar slagAltar ridgeAltar westPassAltar eastPassAltar
     washPlate ledgerPlate inspectPlate watchPlate
-    charMotherYard keeperYard bellowsYard greatBell`),
+    charMotherYard keeperYard bellowsYard greatBell wheelYard ringerYard
+    ${MORE_POIS.others.join(' ')}`),
 ].sort()
 
 /** 보상을 주는 파도와 굴(02의 8.3절). 종의 혀의 파도는 보상이 없어 들지 않는다 */

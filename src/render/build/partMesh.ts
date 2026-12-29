@@ -26,6 +26,7 @@ import { REGION_BEAST_SHAPES } from './regionBeastsMesh.ts'
 import { type FoePaints, REGION_FOE_SHAPES } from './regionFoesMesh.ts'
 import { REGION_FOLK_SHAPES } from './regionFolkMesh.ts'
 import { STREET_FOE_SHAPES } from './streetFoesMesh.ts'
+import { TOWN_FOLK_SHAPES } from './townFolkMesh.ts'
 import { WILD_FOE_SHAPES } from './wildFoesMesh.ts'
 
 type Rgb = readonly [r: number, g: number, b: number]
@@ -418,8 +419,9 @@ const SHAPES = {
   // ── 네 직업의 팔다리와 옷 ─────────────────────
   ...BODY_SHAPES,
   ...OUTFIT_SHAPES,
-  // ── 물목 마을 사람들 ──────────────────────────
+  // ── 마을 사람들 ─────────────────────────────
   ...FOLK_SHAPES,
+  ...TOWN_FOLK_SHAPES,
 } as const satisfies Record<string, (workshop: Workshop) => void>
 
 /** 자루를 두른 쇠테나 가죽 */
@@ -475,7 +477,8 @@ function band(
 export type ShapeId = keyof typeof SHAPES
 export const SHAPE_IDS = Object.keys(SHAPES) as ShapeId[]
 /** 마을 사람만 쓰는 형상. 적의 윤곽빛을 받지 않아 밑그림에 그리지 않는다 */
-export const isFolkShape = (shape: ShapeId): boolean => Object.hasOwn(FOLK_SHAPES, shape)
+export const isFolkShape = (shape: ShapeId): boolean =>
+  Object.hasOwn(FOLK_SHAPES, shape) || Object.hasOwn(TOWN_FOLK_SHAPES, shape)
 
 /** 열색으로 다는 무기의 끝 */
 export const isHotShape = (shape: ShapeId): boolean =>

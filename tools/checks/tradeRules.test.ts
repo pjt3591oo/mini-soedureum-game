@@ -12,7 +12,8 @@ import {
   TRADE,
 } from '../../src/data/trade.ts'
 import { UNIQUE_IDS, UNIQUES } from '../../src/data/uniques.ts'
-import { NPCS } from '../../src/data/village.ts'
+import { serviceOf } from '../../src/data/village.ts'
+import { POND_FOLK } from '../../src/data/world/villageFolk.ts'
 import type { UniqueId } from '../../src/shared/growthIds.ts'
 import type { NpcId } from '../../src/shared/ids.ts'
 import type { TradeSave } from '../../src/shared/trade.ts'
@@ -24,11 +25,11 @@ import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const plain: Item = { slot: 'slot.belt', tier: 'blackIron', itemLevel: 5, affixes: [] }
@@ -60,6 +61,7 @@ function ready(change: (save: SaveData) => void = () => {}): SaveData {
   save.world.found = ['poi.sluiceBell']
   save.world.done = ['poi.sluiceBell']
   save.world.coldGateOpen = true
+  save.stage = { now: 'stage.pond', cleared: [], away: {} }
   save.tutorial.boilUnlocked = true
   change(save)
   expect(encodeSave(save).repairs).toEqual([])
@@ -102,7 +104,7 @@ function stage(save: SaveData = ready()) {
     },
     /** 그 사람의 카메라 쪽 앞에 선다 */
     meet(id: NpcId) {
-      const at = NPCS.find((each) => each.id === id) ?? { x: 0, z: 0 }
+      const at = POND_FOLK.find((each) => each.id === id) ?? { x: 0, z: 0 }
       step({ type: 'debug', op: 'teleport', x: at.x - 0.9, z: at.z + 0.9 })
       for (let i = 0; i < 5; i++) step()
     },
@@ -354,7 +356,8 @@ describe('사고팔기', () => {
 describe('자리', () => {
   test('F로 말을 걸면 그 사람을 알린다. 상점의 뷰는 상점 셋 곁에만 있다', () => {
     const it = stage()
-    for (const { id, service } of NPCS) {
+    for (const { id } of POND_FOLK) {
+      const service = serviceOf(id)
       it.meet(id)
       expect(it.run.use).toEqual({ kind: 'npc', npc: id, poi: 'poi.sluiceBell', locked: null })
       expect(it.step({ type: 'use' })).toMatchObject([{ type: 'npcMet', npc: id }])

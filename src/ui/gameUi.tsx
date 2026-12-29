@@ -27,7 +27,6 @@ import { SoundControl, type SoundControlProps } from './soundControl.tsx'
 import { format, type KeyLabels } from './text.tsx'
 import './frame.css'
 import './ui.css'
-import { WhereTo } from './whereTo.tsx'
 import './pause.css'
 
 /**
@@ -244,7 +243,6 @@ function PauseScreen({
           onBack={onResume}
           backCodes={backCodes}
         >
-          {pond && pond.hud.delve.value === null && <WhereTo pond={pond} />}
           <SoundControl brief sound={sound} onChange={onSound} />
         </Menu>
         {pond && <SaveNoteLine note={pond.saveNote.value} />}

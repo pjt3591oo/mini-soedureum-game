@@ -1,4 +1,4 @@
-// 대주조당 안뜰의 배치(02의 2.3·2.5·4.5·9.6절, 01의 14절). 열리고 닫히는 순서는 `slagRidge.test.ts`가, 전체 규칙은
+// 대주조당 안뜰의 배치(02의 2.5·2.7·9.6절, 01의 14절). 열리고 닫히는 순서는 `stageRun.test.ts`가, 전체 규칙은
 // `pond.test.ts`의 월드 검증기가 함께 본다.
 import { beforeAll, describe, expect, test } from 'vitest'
 import { BELL_TONGUE } from '../../src/data/bellTongue.ts'
@@ -10,8 +10,8 @@ import {
   GREAT_BELL,
 } from '../../src/data/world/courtyardTerrain.ts'
 import { MORE_PACKS } from '../../src/data/world/morePacks.ts'
-import { OUTER_PACKS } from '../../src/data/world/outerPacks.ts'
-import { VALLEY_LAYOUT } from '../../src/data/world/valleyLayout.ts'
+import { CITY_PACKS } from '../../src/data/world/stages/greatFoundryPacks.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { hash } from '../../src/shared/hash.ts'
 import { distance } from '../../src/shared/math.ts'
 import type { Vec2 } from '../../src/shared/types.ts'
@@ -20,11 +20,11 @@ import { sampleLine } from '../../src/sim/world/geometry.ts'
 import type { PackSpawn } from '../../src/sim/world/packs.ts'
 import { levelsAt, siteLevels } from '../../src/sim/world/progress.ts'
 import { UNREACHED } from '../../src/sim/world/reach.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { createStageWorld } from './stageWorld.ts'
 import { withoutMinors } from './worldFixture.ts'
 import { reachWith } from './worldRules.ts'
 
-const layout = VALLEY_LAYOUT
+const { layout } = STAGE_MAPS['stage.greatFoundry']
 const { size } = layout
 const CENTER = { x: 512, z: 512 }
 const cellOf = ({ x, z }: Readonly<Vec2>) => Math.floor(z) * size + Math.floor(x)
@@ -35,18 +35,18 @@ let world: GeneratedWorld
 let steps: Int32Array
 let packs: readonly PackSpawn[]
 beforeAll(() => {
-  world = createPondWorld()
+  world = createStageWorld('stage.greatFoundry')
   steps = reachWith(world, {
     ...{ slain: ['boss.charMother', 'boss.cauldronKeeper', 'boss.greatBellows'], holding: false },
     coldGateOpen: true,
   })
   // 뒤에 더한 채움 무리는 세지 않는다
-  const more = new Set<string>(MORE_PACKS.map(({ id }) => id))
+  const more = new Set<string>([...MORE_PACKS, ...CITY_PACKS].map(({ id }) => id))
   packs = world.spawns.filter((each) => distance(each, CENTER) < 100 && !more.has(each.pack))
 }, 120_000)
 
 /** 안뜰을 끝낸 저장이 아는 배치의 해시. 일부러 고쳤을 때만 바꾼다 */
-const COURTYARD_AS_MADE = { structures: 2575848136, spawns: 1542001195 }
+const COURTYARD_AS_MADE = { structures: 2575848136, spawns: 1146959501 }
 
 test('배치가 그대로다', () => {
   const structures = world.structures.filter((each) => distance(each, CENTER) < 96)
@@ -57,11 +57,8 @@ test('배치가 그대로다', () => {
 })
 
 describe('무리', () => {
-  test('열다섯이고, 먼저 만든 무리의 뒤에 놓인다', () => {
+  test('열다섯이고, 저장에 남는 번호가 겹치지 않는다', () => {
     expect(packs).toHaveLength(15)
-    // 선택 자리의 무리와 채움 무리가 그 뒤에 온다
-    const end = world.spawns.length - OUTER_PACKS.length - MORE_PACKS.length
-    expect(world.spawns.slice(end - 15, end)).toEqual(packs)
     expect(new Set(world.spawns.map(({ id }) => id)).size).toBe(world.spawns.length)
   })
 

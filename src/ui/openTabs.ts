@@ -3,20 +3,19 @@
 import type { RunView } from '../sim/view.ts'
 import type { TidyTab } from './tidyTypes.ts'
 
-const GATE_BELL = 'poi.gateBell'
 /** 물건이 없어도 이 레벨이면 HUD에 빠른 칸을 둔다 */
 const QUICK_LEVEL = 3
 
 /** 지금까지 열린 것 */
-export function opened({ level, bells, growth }: RunView) {
+export function opened({ level, bells, growth, stage }: RunView) {
   return {
     /** HUD의 빠른 칸 */
     quick:
       Object.values(growth?.goods ?? {}).some((count) => (count ?? 0) > 0) || level >= QUICK_LEVEL,
     /** 보관함, 만들기, 다시 나누기 */
     bell: bells.length > 0,
-    /** 벼림과 빠른 이동 */
-    forge: bells.includes(GATE_BELL),
+    /** 벼림. 첫 스테이지를 깨면 열린다 */
+    forge: stage?.cleared.includes('stage.pond') ?? false,
   }
 }
 

@@ -1,6 +1,8 @@
 // 기록(spec/growth.md의 7.3절). 회차의 수, 할 일, 도편수, 모음집.
-import { JOURNEY } from '../../data/journey.ts'
+import { STORY_BOSSES } from '../../data/journey.ts'
+import { STAGE_MAPS } from '../../data/world/stages/index.ts'
 import { TICKS_PER_SEC } from '../../shared/constants.ts'
+import { STAGE_IDS } from '../../shared/stages.ts'
 import { jobOf } from '../jobs.tsx'
 import { say } from '../pondStrings.ko.ts'
 import type { RecordsTabProps } from '../tidyTypes.ts'
@@ -9,8 +11,10 @@ import { Codex, foundUniques } from './codex.tsx'
 import { FoeList } from './foes.tsx'
 import { ForemanGives } from './foremenGive.tsx'
 
-const BELLS = 9
-const WEDGES = 3
+/** 여섯 스테이지의 곁종 모두 */
+const BELLS = Object.values(STAGE_MAPS).flatMap(({ layout }) =>
+  layout.pois.filter(({ kind }) => kind === 'sideBell'),
+).length
 
 export function RecordsTab({ run, places, met }: RecordsTabProps) {
   const { playTicks } = run
@@ -39,7 +43,7 @@ export function RecordsTab({ run, places, met }: RecordsTabProps) {
     ['records.items', String(run.itemsTaken)],
     ['records.scrap', run.scrap.toLocaleString('ko-KR')],
     ['records.bells', `${run.bells.length}/${BELLS}`],
-    ['records.wedges', `${run.wedgesDriven}/${WEDGES}`],
+    ['records.stages', `${run.stage?.cleared.length ?? 0}/${STAGE_IDS.length}`],
   ] as const
   return (
     <>
@@ -60,10 +64,8 @@ export function RecordsTab({ run, places, met }: RecordsTabProps) {
         {places ?? <p class="dim">{say('records.goalNone')}</p>}
         <h3>{say('records.foremen')}</h3>
         <ul class="foremen-gives">
-          {JOURNEY.map(({ boss, region, steps }) => {
-            const beaten = echoing
-              ? echoing.beaten.includes(boss)
-              : run.done.includes(steps[steps.length - 1].poi)
+          {STORY_BOSSES.map(({ boss, region, yard }) => {
+            const beaten = echoing ? echoing.beaten.includes(boss) : run.done.includes(yard)
             return (
               <li key={boss}>
                 <p>

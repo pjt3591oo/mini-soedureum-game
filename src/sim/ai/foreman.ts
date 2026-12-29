@@ -1,4 +1,5 @@
 // 도편수 터의 드나듦과 처치(02의 10절, 01의 14절). 한 번에 하나만 나와 있다.
+
 import { enemyHealth } from '../../data/balance.ts'
 import {
   type BOSSES,
@@ -15,7 +16,7 @@ import { enemyOf } from '../../data/enemies.ts'
 import { salvageOf } from '../../data/items.ts'
 import { scrapOf, xpOf } from '../../data/levels.ts'
 import { OLD_RINGER } from '../../data/oldRinger.ts'
-import { STREET_GATE, STREET_OPENS_AT } from '../../data/street.ts'
+import { STAGES } from '../../data/stages.ts'
 import type { PoiDef, WorldLayout } from '../../data/world/worldDef.ts'
 import { ECHO_TIERS, type EchoSave } from '../../shared/echo.ts'
 import type { DeepBossId, PoiId } from '../../shared/ids.ts'
@@ -43,6 +44,7 @@ import type { RunState } from '../pond/run.ts'
 import { isHolding } from '../pond/wedge.ts'
 import { gainTickets } from '../quests/commands.ts'
 import { FOREMAN_IDS } from '../save/catalog.ts'
+import { clearStage, isPastPond } from '../stage/stage.ts'
 import type { SimState } from '../state.ts'
 import { setProgressGates } from '../world/doors.ts'
 import { enemyLevels } from '../world/progress.ts'
@@ -123,10 +125,14 @@ const FIGHTS: Readonly<Record<ReadyBossId, Fight>> = {
   'boss.oldRinger': { start: startRinger, think: thinkRinger, tick: tickRinger },
 }
 
+/** 첫 스테이지의 끝은 고정 레벨이다. 굴림바퀴는 굴과 되울림에서도 서서 제 상수에 두지 않는다 */
+const STORY_LEVELS: Partial<Record<ReadyBossId, number>> = { 'boss.millWheel': 3 }
 const levelOf = ({ state }: SimContext, boss: ReadyBossId): number =>
   tierOf(state) > 0
     ? tierLevels(tierOf(state)).foreman
-    : (YARDS[boss].level ?? enemyLevels(state.land?.beaten.length ?? 0, state.player.level).foreman)
+    : (STORY_LEVELS[boss] ??
+      YARDS[boss].level ??
+      enemyLevels(state.land?.beaten.length ?? 0, state.player.level).foreman)
 
 /** 지점이 보는 쪽으로 `ahead` m 나간 자리 */
 const aheadOf = ({ at, facing }: PoiDef, ahead: number): Vec2 => ({
@@ -154,18 +160,23 @@ const isLocked = ({ state: { run, land } }: SimContext, boss: ReadyBossId, away:
       isHolding(land.beaten, run.wedgesDriven) &&
       away <= YARDS[boss].yardRadius))
 
+const isStageBoss = (run: SimState['run'], boss: ReadyBossId): boolean =>
+  !!run && STAGES[run.stage.now].boss === boss
+
 /** 굴의 보스가 들판의 터에도 서는 되울림의 단계 */
 const DEEP_FROM_TIER = 2
 
-/** 되울림에서는 이번 단계에 꺾은 이만 비운다. 모루등과 굴림바퀴는 되울림의 터에만 선다 */
+/** 되울림에서는 이번 단계에 꺾은 이만 비운다. 모루등과 굴림바퀴는 2단계부터 서지만, 스테이지의 끝 보스는 늘 선다 */
 const isGone = ({ run, land }: SimState, boss: ReadyBossId): boolean =>
-  isDeepBoss(boss) && tierOf({ run }) < DEEP_FROM_TIER
-    ? true
-    : run?.echo
-      ? hasSlain(run.echo, boss)
-      : boss === 'boss.oldRinger'
-        ? !!run?.ringerDown
-        : !!land?.beaten.some((each) => each === boss)
+  boss === 'boss.millWheel' && tierOf({ run }) === 0
+    ? !!run && isPastPond(run)
+    : isDeepBoss(boss) && tierOf({ run }) < DEEP_FROM_TIER && !isStageBoss(run, boss)
+      ? true
+      : run?.echo
+        ? hasSlain(run.echo, boss)
+        : boss === 'boss.oldRinger'
+          ? !!run?.ringerDown
+          : !!land?.beaten.some((each) => each === boss)
 
 /** 3단계. 도편수를 터에 세우고, 들어서면 싸움을 열고, 벗어나면 처음으로 돌린다 */
 export function watchYards(ctx: SimContext): void {
@@ -274,10 +285,13 @@ const fallsTo = (run: RunState, boss: ReadyBossId): number =>
 
 const MOST_FALLS = 999
 
+/** 굴과 되울림의 곁 보스는 상처를 남기지 않는다. 이야기에서 그 땅의 끝에 서면 남긴다 */
+const keepsScar = (run: RunState, boss: ReadyBossId): boolean =>
+  !isSideBoss(boss) || (!run.delve && !run.echo && isStageBoss(run, boss))
+
 /** 도편수와 싸우다 쓰러졌다 */
 export function countFall(run: RunState, boss: ReadyBossId): void {
-  // 굴과 되울림의 터, 거리의 끝에서는 상처를 남기지 않는다. 저장에도 칸이 없다
-  if (isSideBoss(boss)) return
+  if (!keepsScar(run, boss)) return
   const falls = Math.min(fallsTo(run, boss) + 1, MOST_FALLS)
   if (boss === 'boss.charMother') run.yardFalls = falls
   else run.otherFalls = { ...run.otherFalls, [boss]: falls }
@@ -298,7 +312,8 @@ function forgetFalls(run: RunState, boss: ReadyBossId): void {
 /** 거듭 쓰러진 뒤 깎인 채로 시작하는 생명의 비율 */
 function scarOf({ state }: SimContext, boss: ReadyBossId): number {
   const { after, step, most } = FOREMAN.scar
-  const falls = state.run ? fallsTo(state.run, boss) : 0
+  const { run } = state
+  const falls = run && keepsScar(run, boss) ? fallsTo(run, boss) : 0
   return Math.min(Math.max(falls - after + 1, 0) * step, most)
 }
 
@@ -438,12 +453,14 @@ export function fallForeman(ctx: SimContext, run: RunState, enemy: EnemyState): 
     payRinger(ctx, run, foreman, at)
     return
   }
+  if (boss === 'boss.millWheel') {
+    payWheel(ctx, run, foreman, at)
+    return
+  }
   if (isDeepBoss(boss) || !state.land) return
   run.kills += 1
   forgetFalls(run, boss)
   addSorted(state.land.beaten, boss)
-  if (state.land.beaten.length === STREET_OPENS_AT)
-    ctx.emit({ type: 'streetOpened', ...STREET_GATE })
   if (state.land.beaten.length > 1) run.wedgeFrom = boss
   // 쐐기를 든 동안에는 다른 도편수의 터가 닫힌다
   setProgressGates(ctx, true)
@@ -475,6 +492,7 @@ function payRinger(
 ): void {
   const { loot } = ctx.state.rng
   run.kills += 1
+  forgetFalls(run, boss)
   run.ringerDown = true
   ctx.emit({ type: 'bossSlain', boss, poi, ...at })
   earnXp(ctx, run, xpOf(level, FOREMAN.xpGrade))
@@ -486,6 +504,31 @@ function payRinger(
   gainTickets(ctx, run, OLD_RINGER.first.tickets)
   stowOrMelt(ctx, run, items, at)
   refresh(ctx)
+  clearStage(ctx, run, 'stage.sunkenStreet', at)
+  requestSave(ctx, run, 'foreman')
+}
+
+/** 첫 스테이지의 끝을 처음 꺾었다. 쐐기와 방울은 없다 */
+function payWheel(
+  ctx: SimContext,
+  run: RunState,
+  { boss, poi, level }: ForemanState,
+  at: Readonly<Vec2>,
+): void {
+  run.kills += 1
+  forgetFalls(run, boss)
+  ctx.emit({ type: 'bossSlain', boss, poi, ...at })
+  finishPoi(ctx, run, poi, at)
+  earnXp(ctx, run, xpOf(level, FOREMAN.xpGrade))
+  earnScrap(ctx, run, scrapOf(level, FOREMAN.xpGrade))
+  const items = temperItems(
+    ctx.state.rng.loot,
+    'foreman',
+    rollForemanDrops(ctx.state.rng.loot, level),
+  )
+  stowOrMelt(ctx, run, items, at)
+  refresh(ctx)
+  clearStage(ctx, run, 'stage.pond', at)
   requestSave(ctx, run, 'foreman')
 }
 

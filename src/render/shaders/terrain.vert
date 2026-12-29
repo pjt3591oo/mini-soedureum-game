@@ -6,7 +6,7 @@ out vec4 vNormal;
 // 길의 가장자리까지의 거리, 물가에 가까운 정도, 쌓인 재, 불에 덴 정도(build/chunkBuilder.ts)
 in vec4 aGround;
 out vec4 vGround;
-// 찌끼벌, 식은 능선, 보스의 터까지의 거리(build/farLands.ts)
+// 찌끼벌, 식은 능선, 보스의 터까지의 거리(build/farLands.ts). 가라앉은 거리에서는 build/sunkenFloor.ts의 값이다
 in vec4 aLand;
 out vec4 vLand;
 #endif

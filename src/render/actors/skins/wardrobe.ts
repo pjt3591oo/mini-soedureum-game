@@ -3,11 +3,12 @@
 import type { NpcId, RegionId } from '../../../shared/ids.ts'
 import type { JobId } from '../../../shared/jobs.ts'
 import type { ShapeId } from '../../build/partMesh.ts'
-import { ALBEDO } from '../../materials/palette.ts'
+import { TOWN_WORN } from '../../build/townFolkMesh.ts'
+import { ALBEDO, FOLK_PAINTS } from '../../materials/palette.ts'
 import type { Rgb } from '../../post/toneMap.ts'
 import { SHAMBLER_REGIONS } from '../regionLooks.ts'
 import type { RigPart, Visual } from '../rigs/visual.ts'
-import { type Coat, type FitOptions, fitSkin } from './fit.ts'
+import { type Coat, type FitOptions, fitSkin, type SkinBone } from './fit.ts'
 import type { SkinHeader, SkinId } from './skinList.ts'
 
 export const JOB_SKINS: Readonly<Record<JobId, SkinId>> = {
@@ -23,6 +24,18 @@ export const FOLK_SKINS: Readonly<Record<NpcId, SkinId>> = {
   'npc.keeper': 'keeper',
   'npc.elder': 'elder',
   'npc.guide': 'guide',
+  // 다른 마을은 여섯의 모형을 돌려 입고, 옷의 색과 쓴 것과 지닌 것이 사람을 가른다. 한 마을에서는 겹치지 않고,
+  // 마을마다 들르는 보따리장수의 모형은 쓰지 않는다
+  ...{ 'npc.kilnElder': 'elder', 'npc.kilnSmith': 'smith' },
+  ...{ 'npc.kilnGrocer': 'grocer', 'npc.kilnKeeper': 'keeper' },
+  ...{ 'npc.heapElder': 'elder', 'npc.heapSmith': 'keeper' },
+  ...{ 'npc.heapGrocer': 'grocer', 'npc.heapKeeper': 'smith' },
+  ...{ 'npc.leeElder': 'guide', 'npc.leeSmith': 'smith' },
+  ...{ 'npc.leeGrocer': 'grocer', 'npc.leeKeeper': 'keeper' },
+  ...{ 'npc.lampElder': 'guide', 'npc.lampSmith': 'keeper' },
+  ...{ 'npc.lampGrocer': 'grocer', 'npc.lampKeeper': 'elder' },
+  ...{ 'npc.gateElder': 'smith', 'npc.gateSmith': 'keeper' },
+  ...{ 'npc.gateGrocer': 'elder', 'npc.gateKeeper': 'guide' },
 }
 /** 모습이 여럿이면 `lookOf`의 번호로 고른다 */
 export const FOE_SKINS: Readonly<Record<string, readonly SkinId[]>> = {
@@ -59,8 +72,10 @@ const KEPT: ReadonlySet<ShapeId> = new Set([
     'folkBasket',
     'folkKeys',
   ] as const),
+  ...TOWN_WORN,
   ...(['ringerMallet', 'ringerBell', 'ringerClapper', 'ringerChain', 'ringerYoke'] as const),
 ])
+const IS_TOWN: ReadonlySet<ShapeId> = new Set(TOWN_WORN)
 const isKept = ({ shape, bone }: RigPart) => HELD.has(bone) || KEPT.has(shape)
 
 const HUNCHED: FitOptions = { stoop: 0.15, head: 1.32 }
@@ -86,6 +101,13 @@ function airOf(region: RegionId | null): Rgb {
   const level = Math.min(Math.max(0.72 + 1.6 * gray, 0.7), 1)
   return shell.map((c) => level * (0.45 + (0.55 * c) / most)) as unknown as Rgb
 }
+
+/** 머리가 유난히 큰 모형은 모자를 키워 씌운다 */
+const HATS: Partial<Record<SkinId, Pick<RigPart, 'at' | 'scale'>>> = {
+  smith: { at: [-0.015, -0.03, 0], scale: [1.24, 1.22, 1.22] },
+}
+const hatFor = (id: SkinId) => (part: RigPart) =>
+  part.bone === 'head' && IS_TOWN.has(part.shape) ? { ...part, ...HATS[id] } : part
 
 const coatOf = (color: Rgb, share: number): Coat => [...color, share]
 /** 끼운 장비는 부위의 색으로 알린다. 몸의 모양이 직업마다 달라 덧댄 조각은 맞지 않는다 */
@@ -116,6 +138,24 @@ function gearCoats(parts: readonly RigPart[]): FitOptions['coats'] {
   return coats
 }
 
+/** 다른 마을 사람의 옷. 빌려 입은 모형에 그 사람의 소매와 바지 색을 입힌다. 물목의 여섯은 모형의 칠 그대로다 */
+function townCoats(parts: readonly RigPart[]): FitOptions['coats'] {
+  if (!parts.some(({ shape }) => IS_TOWN.has(shape))) return {}
+  const coats: NonNullable<FitOptions['coats']> = {}
+  for (const { bone, color } of parts) {
+    if (!color || color === FOLK_PAINTS.skin) continue
+    if (/^(upperArm|lowerArm|thigh|shin)/.test(bone)) {
+      coats[bone as SkinBone] = coatOf(color, bone.startsWith('lowerArm') ? 0.4 : 0.55)
+    }
+    if (bone === 'upperArmR') {
+      coats.chest = coatOf(color, 0.45)
+      coats.spine = coats.chest
+      coats.hips = coats.chest
+    }
+  }
+  return coats
+}
+
 export interface Wardrobe {
   /** 받은 모형의 머리글을 알린다. 이때부터 그 몸이 모형을 입는다 */
   open(headers: Iterable<readonly [SkinId, SkinHeader]>): void
@@ -132,7 +172,10 @@ export function createWardrobe(): Wardrobe {
     if (!header) return visual
     const found =
       made.get(visual) ??
-      fitSkin(visual, visual.parts.filter(isKept), id, header, { ...FITS[id], ...more() })
+      fitSkin(visual, visual.parts.filter(isKept).map(hatFor(id)), id, header, {
+        ...FITS[id],
+        ...more(),
+      })
     made.set(visual, found)
     return found
   }
@@ -142,7 +185,8 @@ export function createWardrobe(): Wardrobe {
     },
     player: (visual, job) =>
       wear(visual, JOB_SKINS[job], () => ({ coats: gearCoats(visual.parts) })),
-    folk: (visual, npc) => wear(visual, FOLK_SKINS[npc], () => ({})),
+    folk: (visual, npc) =>
+      wear(visual, FOLK_SKINS[npc], () => ({ coats: townCoats(visual.parts) })),
     foe(visual, id, look, region) {
       const skins = FOE_SKINS[id]
       return wear(visual, skins?.[look % skins.length], () => ({ tint: airOf(region) }))

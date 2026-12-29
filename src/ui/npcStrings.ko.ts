@@ -1,7 +1,16 @@
-// 물목 마을 사람들의 말과 대화·상점 화면의 글. 한 번에 두 문장까지이고 느낌표를 쓰지 않는다(02의 1.3절).
+// 물목 마을 사람들의 말과 대화·상점 화면의 글. 다른 다섯 마을의 이름과 말은 folk/<마을>.ko.ts에 있다. 한 번에 두 문장까지이고 느낌표를 쓰지 않는다(02의 1.3절).
 // `pondStrings.ko.ts`가 `NPC_STRINGS`를 펼쳐 담는다. 모두 본문 서체다.
 import type { StringEntry } from '../data/strings.ko.ts'
 import type { NpcId } from '../shared/ids.ts'
+import { type FavorNpc, isFavorNpc } from '../shared/quests.ts'
+import type { StageData } from '../shared/stages.ts'
+import { GATE_NAMES, GATE_TALKS } from './folk/gate.ko.ts'
+import { HEAP_NAMES, HEAP_TALKS } from './folk/heap.ko.ts'
+import { KILN_NAMES, KILN_TALKS } from './folk/kiln.ko.ts'
+import { LAMP_NAMES, LAMP_TALKS } from './folk/lamp.ko.ts'
+import { LEE_NAMES, LEE_TALKS } from './folk/lee.ko.ts'
+import { PEDDLER_TALKS } from './folk/peddler.ko.ts'
+import type { TownTalk } from './folk/townTalk.ts'
 
 export const NPC_STRINGS = {
   'npc.guide': { text: '여울' },
@@ -16,6 +25,11 @@ export const NPC_STRINGS = {
   'npc.grocer.trade': { text: '잡화상' },
   'npc.peddler.trade': { text: '보따리장수' },
   'npc.keeper.trade': { text: '보관지기' },
+  ...KILN_NAMES,
+  ...HEAP_NAMES,
+  ...LEE_NAMES,
+  ...LAMP_NAMES,
+  ...GATE_NAMES,
   'npc.full': { text: '{0} {1}' },
   'use.npc': { text: '말하기' },
 
@@ -25,13 +39,13 @@ export const NPC_STRINGS = {
   'talk.sell': { text: '팔기' },
   'talk.bundle': { text: '꾸러미 사기' },
   'talk.forge': { text: '벼림' },
-  'talk.forgeClosed': { text: '쐐기문 종을 울린 뒤에 연다' },
+  'talk.forgeClosed': { text: '굴림바퀴를 멈춘 뒤에 연다' },
   'talk.stash': { text: '보관함 열기' },
   'talk.leave': { text: '나가기' },
   'talk.keys': { text: '방향키로 고르고 Enter로 정한다' },
   'talk.shopKeys': { text: '방향키 · Enter · Q와 E로 사기와 팔기를 넘긴다' },
 
-  'shop.smith': { text: '무쇠의 진열대' },
+  'shop.smith': { text: '{0}의 진열대' },
   'shop.usable': { text: '쓰는 물건' },
   'shop.materials': { text: '재료' },
   'shop.peddler': { text: '부위를 고른다' },
@@ -75,7 +89,7 @@ export const NPC_STRINGS = {
   'sell.buyBack': { text: '되산다' },
 } as const satisfies Record<string, StringEntry>
 
-/** 이야기가 바뀌는 고비. 뒤의 것이 이긴다 */
+/** 물목 사람들의 이야기가 바뀌는 고비. 뒤의 것이 이긴다 */
 export const TALK_STAGES = ['start', 'bell', 'pond', 'wedge1', 'wedge2', 'wedge3', 'end'] as const
 export type TalkStage = (typeof TALK_STAGES)[number]
 
@@ -92,8 +106,8 @@ export function talkStage({ wedges, pondDone, ended, bellRung }: TalkProgress): 
   return bellRung ? 'bell' : 'start'
 }
 
-/** 줄 하나가 한 번에 하는 말이다. 첫 줄은 만나자마자 한다 */
-export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly string[]>>>> = {
+/** 물목 마을에서 하는 말. 줄 하나가 한 번에 하는 말이고 첫 줄은 만나자마자 한다 */
+export const TALKS: Readonly<Record<FavorNpc, Readonly<Record<TalkStage, readonly string[]>>>> = {
   'npc.guide': {
     start: [
       '일어났군. 앞의 쇠문이 식어서 붙었다.',
@@ -106,7 +120,7 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
     ],
     pond: [
       '못골의 물이 잠잠하다. 이제 바가지가 쇠에 걸리지 않는다.',
-      '쐐기문 앞에서 길이 셋으로 갈린다. 숲, 찌끼벌, 능선이다.',
+      '다음 길은 숯막 숲이다. 재가 날리니 병부터 채워라.',
     ],
     wedge1: [
       '둑 하나가 걷혔다. 못에 등이 하나 더 비친다.',
@@ -117,8 +131,8 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
       '하나 남았다. 서두르다 병을 빠뜨리지 마라.',
     ],
     wedge3: [
-      '쐐기문이 열렸다고 들었다. 나는 못을 비울 수 없다.',
-      '안뜰에는 물이 없다. 담글 것은 거기서 찾아라.',
+      '쐐기 셋이 다 박혔다고 들었다. 나는 못을 비울 수 없다.',
+      '남은 길에는 물이 없다. 담글 것은 거기서 찾아라.',
     ],
     end: [
       '물 위가 밝다. 등을 끄고 장대를 말리는 중이다.',
@@ -129,17 +143,17 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
     start: [
       '사람이 걸어오는 것은 오랜만이다. 저 종이 식어서 등도 꺼졌다.',
       '물목 종을 울려라. 종이 울린 자리에는 쇠허물이 들지 않는다.',
-      '골짜기에 곁종이 아홉이다. 하나씩 울리면 그만큼 밝아진다.',
+      '곁종은 마을과 길목마다 있다. 하나씩 울리면 그만큼 밝아진다.',
     ],
     bell: [
       '등이 켜졌다. 이제 장부를 읽을 수 있다.',
-      '등잔집 담금통, 수차 야영지, 못가 제단을 차례로 돌아라. 끝에 쐐기문 종이 있다.',
+      '등잔집 담금통, 수차 야영지, 못가 제단을 차례로 돌아라. 끝에 굴림바퀴가 있다.',
       '쏟아진 밤에 마을 아래쪽이 잠겼다. 남은 집이 여섯이다.',
     ],
     pond: [
       '못골은 정리되었다. 이제 쐐기 셋을 찾아야 한다.',
       '도편수 셋이 하나씩 빼 갔다. 숯막 숲, 찌끼벌, 식은 능선에 있다.',
-      '순서는 없다. 가까운 데부터 가라.',
+      '길은 하나로 이어진다. 숲의 마을부터 들러라.',
     ],
     wedge1: [
       '첫 쐐기가 박혔다. 종이 한 치 섰다.',
@@ -147,7 +161,7 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
     ],
     wedge2: ['둘째가 박혔다. 하늘의 그을음이 얇다.', '하나 남았다. 가는 길의 곁종도 울려 두어라.'],
     wedge3: [
-      '셋이 다 박혔다. 안뜰 길이 열렸으니 먼동종으로 가라.',
+      '셋이 다 박혔다. 묻힌 거리를 지나면 대주조당이고 거기 먼동종이 있다.',
       '종 안에 옛 주종 장인이 있다. 종이 깨진다고 믿어 손을 막을 것이다.',
     ],
     end: [
@@ -195,7 +209,7 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
       '재료는 들어올 때마다 다섯씩만 놓는다. 먼저 온 사람이 가져간다.',
     ],
     pond: [
-      '세 갈래로 간다고 들었다. 숲은 재, 벌은 기름, 능선은 바람이다.',
+      '멀리 간다고 들었다. 숲은 재, 벌은 기름, 능선은 바람이다.',
       '돌아가는 끈을 하나 챙겨라. 걸어온 길이 길다.',
     ],
     wedge1: [
@@ -225,7 +239,7 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
       '지난번 것이 별로였다면 이번 것을 사라. 그렇게 먹고산다.',
     ],
     wedge3: [
-      '안뜰까지는 짐을 안 진다. 돌아오면 여기 있다.',
+      '대주조당 앞까지는 짐을 진다. 그 안은 네가 다녀와라.',
       '큰 종 밑에서 주운 것은 없다. 거기 가 본 사람이 없다.',
     ],
     end: [
@@ -254,4 +268,30 @@ export const TALKS: Readonly<Record<NpcId, Readonly<Record<TalkStage, readonly s
     wedge3: ['돌아올 때까지 칸은 비우지 않는다. 다녀와라.', '열쇠를 하나 더 깎았다. 네 것이다.'],
     end: ['주인들이 줄을 섰다. 셋 다 왔다.', '빛이 들어서 창고 바닥이 처음 보인다. 쓸 것이 많다.'],
   },
+}
+
+const TOWN_TALKS: Readonly<Record<Exclude<NpcId, FavorNpc>, TownTalk>> = {
+  ...KILN_TALKS,
+  ...HEAP_TALKS,
+  ...LEE_TALKS,
+  ...LAMP_TALKS,
+  ...GATE_TALKS,
+}
+
+/** 지금 그 사람이 할 말. `stage`는 뷰의 `run.stage`이고 없으면 첫 스테이지로 본다 */
+export function talkOf(
+  npc: NpcId,
+  progress: TalkProgress,
+  stage?: Readonly<{ now: StageData['now']; cleared: readonly StageData['now'][] }>,
+): readonly string[] {
+  const now = stage?.now ?? 'stage.pond'
+  const said = (talk: Pick<TownTalk, 'first' | 'cleared'>) =>
+    (stage?.cleared.includes(now) && talk.cleared) || talk.first
+  if (!isFavorNpc(npc)) {
+    const talk = TOWN_TALKS[npc]
+    return progress.ended ? talk.end : said(talk)
+  }
+  if (npc === 'npc.peddler' && now !== 'stage.pond' && !progress.ended)
+    return said(PEDDLER_TALKS[now])
+  return TALKS[npc][talkStage(progress)]
 }

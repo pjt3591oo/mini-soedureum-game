@@ -2,7 +2,7 @@
 import type { HeadId, HeatBand, Medium, Tier } from '../shared/ids.ts'
 import type { JobId } from '../shared/jobs.ts'
 import type { Shape } from '../shared/types.ts'
-import { SIDE_BELLS } from './bellNotes.ts'
+import { BELL_NOTES } from './bellNotes.ts'
 import { BOSS_ATTACKS, CHAR_MOTHER } from './bosses.ts'
 import { ATTACKS } from './enemies.ts'
 import { ECHO } from './places.ts'
@@ -110,7 +110,7 @@ export const SOUND_CUES = {
   'cue.lootDrop': cue('world', [200, 1900], [-14, -8], [45, 5000], { ...TUNED, wet: 0.24 }),
   'cue.pickup': cue('world', [60, 260], [-20, -14], [100, 4000], { wet: 0.06, takes: 4 }),
   'cue.sideBellHum': cue('world', [3000, 6000], [-24, -16], [45, 1500], { loop: true, wet: 0.2 }),
-  // 엔딩에서 아홉 종이 함께 운다
+  // 엔딩에서 아홉 음이 함께 운다
   'cue.sideBellRing': cue('mine', [2000, 5000], [-8, -4], [38, 4000], {
     tuned: true,
     most: 9,
@@ -179,9 +179,9 @@ export type CueVariant =
   | { cue: 'cue.lootDrop'; tier: Tier }
   /** `orb`는 생명 방울이다 */
   | { cue: 'cue.pickup'; kind: 'gear' | 'scrap' | 'orb' }
-  /** `SIDE_BELLS`의 순번 */
+  /** `BELL_NOTES`의 순번 */
   | { cue: 'cue.sideBellHum'; bell: number }
-  /** `SIDE_BELLS`의 순번, 또는 지역을 마친 가락과 쐐기 셋을 다 박은 가락 */
+  /** `BELL_NOTES`의 순번, 또는 지역을 마친 가락과 쐐기 셋을 다 박은 가락 */
   | { cue: 'cue.sideBellRing'; bell: number | 'region' | 'wedges' }
   | { cue: 'cue.lampLight'; step: number }
   /** 박은 쐐기의 수. `ending`은 금이 메워진 맑은 울음이다 */
@@ -501,7 +501,7 @@ export const lightHit = (
 
 /** 싸움 밖의 것과 세 지역의 것. 이어 도는 것이 커서 급한 것 뒤에 만든다 */
 function placeVariants(): CueVariant[] {
-  const bells = SIDE_BELLS.map((_, bell) => bell)
+  const bells = BELL_NOTES.map((_, bell) => bell)
   const flags = [false, true]
   return [
     ...TAP_KINDS.map((kind) => ({ cue: 'cue.uiTap', kind }) as const),

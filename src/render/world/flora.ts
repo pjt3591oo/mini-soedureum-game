@@ -7,8 +7,8 @@ import {
   Mesh,
   type Scene,
 } from 'three'
+import { stageHere } from '../../data/world/stages/index.ts'
 import type { Structure } from '../../data/world/structures.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
 import { regionAt } from '../actors/regionLooks.ts'
 import { chunkAt } from '../build/chunkBuilder.ts'
 import { buildFloraMesh, FLORA_KINDS, type FloraKind, TALL_FLORA } from '../build/floraMesh.ts'
@@ -209,7 +209,8 @@ export function createFlora(scene: Scene, shared: SharedUniforms, first: Quality
 /** 시설과 터의 둘레에서 남기는 풀의 몫. 싸우고 쓰는 자리는 성기다 */
 const KEPT = { poi: 0.32, yard: 0.2, village: 0.4, wall: 0.3 }
 const YARD_RADIUS = 24
-const VILLAGE = { x: 374, z: 877, radius: 17 }
+/** 마을의 빈터(`near`)보다 이만큼 더 성기다(m) */
+const VILLAGE_OVER = 2
 /** 소품의 발치에서 이만큼 안에는 놓지 않는다(m) */
 const FOOT = 0.12
 
@@ -220,8 +221,9 @@ interface Disc {
   kept: number
 }
 
-function discsOfValley(): Disc[] {
-  const { pois, templates, deepYards = [] } = VALLEY_LAYOUT
+function discsOfStage(): Disc[] {
+  const { layout, village } = stageHere()
+  const { pois, templates, deepYards = [] } = layout
   return [
     ...pois.map(({ at, kind, template }) => ({
       ...{ x: at.x, z: at.z },
@@ -230,7 +232,7 @@ function discsOfValley(): Disc[] {
         : { radius: templates[template].radius, kept: KEPT.poi }),
     })),
     ...deepYards.map(({ at }) => ({ x: at.x, z: at.z, radius: YARD_RADIUS, kept: KEPT.yard })),
-    { ...VILLAGE, kept: KEPT.village },
+    { ...village.at, radius: village.near + VILLAGE_OVER, kept: KEPT.village },
   ]
 }
 
@@ -249,7 +251,7 @@ export function valleyFlora(
   structures: readonly Structure[],
   ground: StreamedGround,
 ): FloraStage {
-  const discs = discsOfValley()
+  const discs = discsOfStage()
   const byTile = new Map<string, Structure[]>()
   for (const each of structures) {
     const reach = Math.hypot(each.width, each.depth) / 2 + FOOT

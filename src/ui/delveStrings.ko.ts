@@ -21,7 +21,7 @@ export const DELVE_STRINGS = {
   'delve.enter': { text: '이 길로 들어간다' },
   'delve.close': { text: '들어가지 않는다' },
   'delve.free': { text: '쓰러져도 잃는 것은 없다. 주운 것은 그대로 가져온다' },
-  'delve.why.shut': { text: '쐐기문 종을 울려 숯막 숲이 열린 뒤에 들어간다' },
+  'delve.why.shut': { text: '못골을 지난 뒤에 들어간다' },
   'delve.why.boss': { text: '도편수와 싸우는 동안에는 들어가지 못한다' },
   'delve.why.foe': { text: '적이 가까이 있다' },
   'delve.refused': { text: '지금은 들어가지 못한다' },

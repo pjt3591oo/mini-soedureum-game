@@ -1,16 +1,16 @@
 // 정비 화면의 지도 탭(spec/growth.md의 6.1·7.3절). 끌고, 확대하고, 표식을 찍고, 울린 곁종으로 간다.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { isDeepBoss } from '../../data/bosses.ts'
-import { DELVE_GATES, DELVE_OPENS_AT } from '../../data/delve.ts'
-import { JOURNEY } from '../../data/journey.ts'
-import { QUEST_BOARD } from '../../data/quests.ts'
-import { NPCS, VILLAGE_BELL } from '../../data/village.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { STORY_BOSSES } from '../../data/journey.ts'
+import { STAGES } from '../../data/stages.ts'
+import { delveGatesHere, isDeepHere, villageShare } from '../../data/world/stages/here.ts'
+import { findPoi, perStage, stageHere } from '../../data/world/stages/index.ts'
 import type { PoiDef, PoiKind } from '../../data/world/worldDef.ts'
 import type { DelveGateId } from '../../shared/delve.ts'
 import type { MapMarkKind } from '../../shared/growthIds.ts'
 import { MARKS_MAX } from '../../shared/growthLimits.ts'
 import type { PoiId } from '../../shared/ids.ts'
+import { STAGE_IDS, type StageId } from '../../shared/stages.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { HoldButton } from '../holdButton.tsx'
 import { say } from '../pondStrings.ko.ts'
@@ -19,16 +19,7 @@ import { useKept } from '../tidy/kept.ts'
 import type { MapTabProps } from '../tidyTypes.ts'
 import './map.css'
 import { DelveMapTab } from './delveMap.tsx'
-import {
-  createLandPainter,
-  drawBearings,
-  type LandNow,
-  REGION_SPOTS,
-  regionAt,
-  visitedRegions,
-  WORLD_SIZE,
-  wayBetween,
-} from './mapDraw.ts'
+import { createLandPainter, drawBearings, type LandNow, WORLD_SIZE, wayBetween } from './mapDraw.ts'
 import {
   FIRST_SCALE,
   facingOnMap,
@@ -45,6 +36,7 @@ import {
 } from './mapSpace.ts'
 import { type MapKey, placeName, sayMap } from './mapStrings.ko.ts'
 import {
+  DEEP_FROM_TIER,
   drawArrow,
   drawFolk,
   drawGate,
@@ -54,12 +46,15 @@ import {
   drawQuest,
   drawSight,
   GROUND_INK,
+  isDelveOpen,
   isOnMap,
-  MAP_POIS,
+  mapPois,
   type SymbolId,
   symbolPaths,
 } from './mapSymbols.ts'
 import { questMarks } from './questMarks.ts'
+import { StagePane, StagePath, villageName } from './stagePath.tsx'
+import { streetGateOf } from './streetGate.ts'
 import { StreetMapTab } from './streetMap.tsx'
 
 /** 화살표 한 번에 옮기는 거리(px) */
@@ -76,7 +71,7 @@ const POI_KINDS: readonly PoiKind[] = [
   ...(['moldPit', 'inscription', 'foremanYard', 'greatBell'] as const),
 ]
 /** 되울림에서 단계마다 돌아오는 도편수의 터 */
-const ECHO_YARDS = JOURNEY.map(({ boss, steps }) => ({ boss, poi: steps[steps.length - 1].poi }))
+const ECHO_YARDS = STORY_BOSSES.map(({ boss, yard }) => ({ boss, poi: yard }))
 const WITH_CHEST: readonly PoiKind[] = ['camp', 'moldPit']
 
 type Spots = (half: number) => { x: number; y: number }[]
@@ -88,6 +83,7 @@ type Picked =
   | { is: 'street' }
   | { is: 'board' }
   | { is: 'quest'; key: string }
+  | { is: 'stage'; id: StageId }
   | null
 
 const PANS: Readonly<Record<string, readonly [number, number]>> = {
@@ -97,19 +93,21 @@ const PANS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowRight: [KEY_PAN, 0],
 }
 
-/** 굴 안에서는 방의 도면이 골짜기를 갈음한다 */
+/** 굴 안에서는 방의 도면이 땅을 갈음한다 */
 export function MapTab(props: MapTabProps) {
   const { delve, street } = props.run
   if (delve) return <DelveMapTab {...props} delve={delve} />
-  return street ? <StreetMapTab {...props} street={street} /> : <ValleyMap {...props} />
+  return street ? <StreetMapTab {...props} street={street} /> : <StageMapTab {...props} />
 }
 
-function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps) {
+function StageMapTab({ run, player, goal, revision, send, onTravel, onStage }: MapTabProps) {
+  const { id: stageId, layout, village } = stageHere()
+  const villagers = villagersHere()
   const { growth } = run
   const { width, height } = useSheetSize()
   const canvas = useRef<HTMLCanvasElement>(null)
   const face = useRef<HTMLButtonElement>(null)
-  const painter = useMemo(createLandPainter, [])
+  const painter = useMemo(() => createLandPainter(), [])
   // 다른 탭에 다녀와도 보던 자리가 남는다. 화면을 닫으면 다시 나를 가운데에 둔다
   const [first, keep] = useKept<MapView>('map.view', {
     ...{ center: { x: player.x, z: player.z }, scale: FIRST_SCALE },
@@ -125,14 +123,14 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
   const [aiming, aim] = useState(false)
 
   const marks = growth?.marks ?? []
-  const pois = MAP_POIS.filter((poi) => isOnMap(poi, run))
+  const pois = mapPois().filter((poi) => isOnMap(poi, run))
   // 가 본 데의 입구만 찍는다. 땅의 드러남은 그리는 쪽이 안다
-  const gates = DELVE_GATES.filter((gate) => painter.isShown(gate))
-  const gatesOpen = run.bells.includes(DELVE_OPENS_AT)
+  const gates = delveGatesHere().filter((gate) => painter.isShown(gate))
+  const gatesOpen = isDelveOpen(run)
   const quests = questMarks(run)
   /** 가라앉은 거리의 입구. 열린 뒤에만 찍는다 */
-  const street = run.streetLog?.open ? run.streetLog.gate : null
-  const board = run.quests ? QUEST_BOARD : null
+  const street = streetGateOf(run)
+  const board = run.quests ? village.board : null
   const bells = pois.filter(({ id }) => run.bells.includes(id))
   const move = (next: MapView) => {
     view.current = next
@@ -236,7 +234,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       const land = landNow()
       painter.paint(ink, view.current, land, ratio)
       ink.setTransform(ratio, 0, 0, ratio, 0, 0)
-      paintOver(ink, land)
+      paintOver(ink)
     }
     paint()
     // 본문 서체가 늦게 오면 이름을 한 번 더 적는다
@@ -253,12 +251,12 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     ...{ bells: run.bells, sootStage: 3 - run.wedgesDriven },
     // 둑은 박은 쐐기만큼 걷힌다. 규칙은 sim의 `clearsAt`과 같다
     banksOpen: Object.fromEntries(
-      VALLEY_LAYOUT.banks.map(({ id, clearsAt }) => [id, 3 - run.wedgesDriven <= clearsAt]),
+      layout.banks.map(({ id, clearsAt }) => [id, 3 - run.wedgesDriven <= clearsAt]),
     ),
-    visited: visitedRegions(run.found, regionAt(player)),
+    visited: [STAGES[stageId].region],
   })
 
-  const paintOver = (ink: CanvasRenderingContext2D, land: LandNow) => {
+  const paintOver = (ink: CanvasRenderingContext2D) => {
     const now = view.current
     const named = now.scale <= NAMES_FROM
     const inside = ({ x, y }: { x: number; y: number }) =>
@@ -275,15 +273,16 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
     const chosen = spot && toScreen(now, spot)
     const me = toScreen(now, player)
     taken.push({ ...me, width: 22, height: 22 })
-    // 왼쪽 위의 제목과 아래의 단추, 오른쪽의 북쪽과 축척에 이름이 깔리지 않게 한다
+    // 왼쪽의 제목과 스테이지의 길과 단추, 오른쪽의 북쪽과 축척에 이름이 깔리지 않게 한다
     taken.push(
       { x: 140, y: 58, width: 280, height: 116 },
+      { x: 105, y: height / 2, width: 210, height: height - 150 },
       { x: 130, y: height - 40, width: 260, height: 60 },
       { x: width - 60, y: 50, width: 90, height: 90 },
       { x: width - 85, y: height - 34, width: 150, height: 44 },
     )
-    for (const { id, x, z } of NPCS) {
-      if (VILLAGERS.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
+    for (const { id, x, z } of village.folk) {
+      if (villagers.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
       taken.push({ ...toScreen(now, { x, z }), width: 16, height: 18 })
     }
     // 굴과 할 일과 표식의 자리도 이름보다 먼저 비운다
@@ -304,12 +303,12 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       write(ink, text, x, y, font, color)
     }
     // 마을 사람은 종에서 10 m 안에 모여 있다. 겹치지 않게 종 위에 한 줄로 세운다
-    const bell = named && seen.find(({ poi }) => poi.id === VILLAGE_BELL)
+    const bell = named && seen.find(({ poi }) => poi.id === village.bell)
     if (bell) {
       const { x, y } = bell.at
-      const wide = VILLAGERS.length * FOLK_GAP
+      const wide = villagers.length * FOLK_GAP
       const row = { x, y: y - (chosen && Math.hypot(chosen.x - x, chosen.y - y) < 4 ? 31 : 25) }
-      VILLAGERS.forEach(({ id }, i) => {
+      villagers.forEach(({ id }, i) => {
         drawFolk(ink, id, row.x + (i + 0.5) * FOLK_GAP - wide / 2, row.y, 13)
       })
       taken.push({ ...row, width: wide, height: 16 })
@@ -353,8 +352,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
         ]
       })
     }
-    for (const gate of DELVE_GATES) {
-      if (!painter.isShown(gate)) continue
+    for (const gate of gates) {
       const { x, y } = gateSpot(gate)
       if (!inside({ x, y })) continue
       drawGate(ink, gatesOpen, x, y, named ? 21 : 17)
@@ -394,17 +392,20 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
       const { x, y } = toScreen(now, mark)
       if (inside({ x, y })) drawQuest(ink, mark.kind, x, y, 22, mark.radius / now.scale)
     }
-    for (const id of land.visited) {
-      const { x, y } = toScreen(now, REGION_SPOTS[id])
+    // 스테이지의 이름은 왼쪽 위에 있다. 땅에는 마을의 이름을 크게 적는다
+    if (painter.isShown(village.at)) {
+      const { x, y } = toScreen(now, village.at)
       const color = 'rgb(205 183 138 / 78%)'
-      label(placeName(id), '27px "Song Myung", serif', 30, color, () =>
-        [0, -110, 110].flatMap((side) =>
-          [0, -32, 32, -64, 64, -96].map((up) => ({ x: x + side, y: y + up })),
-        ),
-      )
+      if (inside({ x, y })) {
+        label(villageName(stageId), '27px "Song Myung", serif', 30, color, () =>
+          [0, -110, 110].flatMap((side) =>
+            [-58, 58, -90, 90, 0].map((up) => ({ x: x + side, y: y + up })),
+          ),
+        )
+      }
     }
-    for (const { id, x, z } of NPCS) {
-      if (VILLAGERS.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
+    for (const { id, x, z } of village.folk) {
+      if (villagers.some((each) => each.id === id) || !painter.isShown({ x, z })) continue
       const at = toScreen(now, { x, z })
       drawFolk(ink, id, at.x, at.y, 16)
     }
@@ -441,16 +442,19 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
   const pickedSpot = (): Readonly<Vec2> | undefined => {
     if (picked?.is === 'poi') return pois.find(({ id }) => id === picked.id)?.at
     if (picked?.is === 'mark') return marks[picked.index]
-    if (picked?.is === 'gate') return DELVE_GATES.find(({ id }) => id === picked.id)
+    if (picked?.is === 'gate') return delveGatesHere().find(({ id }) => id === picked.id)
     if (picked?.is === 'street') return street ?? undefined
     if (picked?.is === 'board') return board ?? undefined
     if (picked?.is === 'quest') return quests.find(({ key }) => key === picked.key)
-    return picked ? goal?.at : undefined
+    return picked?.is === 'goal' ? goal?.at : undefined
   }
   // 되울림에서는 도편수의 터와 보상이 돌아왔는지로 적는다. 이야기에서 끝낸 것은 `run.done`에 남아 있다
   const echoing = run.echo && run.echo.tier > 0 ? run.echo : null
-  /** 되울림 2단계부터 새 보스가 서는 터 */
-  const isDeep = ({ boss }: Pick<PoiDef, 'boss'>) => boss !== undefined && isDeepBoss(boss)
+  /** 되울림 2단계부터 새 보스가 서는 터. 이야기의 끝 보스도 그때부터 다시 선다 */
+  const isDeep = ({ boss }: Pick<PoiDef, 'boss'>) =>
+    boss !== undefined &&
+    isDeepBoss(boss) &&
+    (isDeepHere(boss) || (echoing?.tier ?? 0) >= DEEP_FROM_TIER)
   const isLeft = ({ id, kind }: Pick<PoiDef, 'id' | 'kind'>) =>
     echoing !== null &&
     (kind === 'anvilAltar' || kind === 'moldPit'
@@ -495,11 +499,14 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
   if (!growth) return <div class="map-tab" />
   const level = SCALES.indexOf(view.current.scale as (typeof SCALES)[number])
   const place = picked?.is === 'poi' ? pois.find(({ id }) => id === picked.id) : undefined
-  const gate = picked?.is === 'gate' ? DELVE_GATES.find(({ id }) => id === picked.id) : undefined
+  const gate =
+    picked?.is === 'gate' ? delveGatesHere().find(({ id }) => id === picked.id) : undefined
   const mark = picked?.is === 'mark' ? marks[picked.index] : undefined
   const quest = picked?.is === 'quest' ? quests.find(({ key }) => key === picked.key) : undefined
-  const total = VALLEY_LAYOUT.districts.length
-  const isVillage = place?.id === VILLAGE_BELL
+  const { stage: stages } = run
+  const chosenStage = picked?.is === 'stage' && stages ? picked.id : null
+  const total = layout.pois.filter(({ kind }) => kind === 'sideBell').length
+  const isVillage = place?.id === village.bell
 
   return (
     <div class="map-tab" data-revision={revision}>
@@ -524,11 +531,26 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
         </button>
         <div class="map-head">
           <small>{sayMap('map.here')}</small>
-          <h3>{placeName(regionAt(player) ?? 'region.pondVillage')}</h3>
+          <h3>{placeName(stageId)}</h3>
           <p class="map-summary">
-            {sayMap('map.summary', run.bells.length, total, run.wedgesDriven)}
+            {villageShare(player.x, player.z) > 0 && `${villageName(stageId)} · `}
+            {sayMap(
+              'map.summary',
+              bells.length,
+              total,
+              stages?.cleared.length ?? 0,
+              STAGE_IDS.length,
+            )}
           </p>
         </div>
+        {stages && (
+          <StagePath
+            stages={stages}
+            picked={chosenStage}
+            // 지금 있는 땅을 고르면 이 땅의 곁종 목록으로 돌아온다
+            onPick={(id) => pick(id === stages.now ? null : { is: 'stage', id })}
+          />
+        )}
         <div class="map-tools">
           <button
             type="button"
@@ -554,7 +576,17 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
 
       <aside class="map-side">
         <section class="map-now">
-          {place ? (
+          {chosenStage && stages ? (
+            <StagePane
+              key={chosenStage}
+              id={chosenStage}
+              stages={stages}
+              bells={run.bells}
+              onBell={onTravel}
+              onEntry={() => onStage(chosenStage)}
+              onBack={() => pick(null)}
+            />
+          ) : place ? (
             <>
               <h3>{placeName(place.id)}</h3>
               <p class="dim">
@@ -568,7 +600,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
               </p>
               {isVillage && (
                 <ul class="map-folk" aria-label={sayMap('map.folk')}>
-                  {VILLAGERS.map(({ id }) => (
+                  {villagers.map(({ id }) => (
                     <li key={id}>
                       <MapGlyph id={id} filled />
                       {say(`${id}.trade`)}
@@ -579,7 +611,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
               <Way from={player} to={place.at} />
               {run.bells.includes(place.id) && (
                 <Travel
-                  blocked={travelBlock(run.done, growth.travelLock, player, place.at)}
+                  blocked={travelBlock(growth.travelLock, player, place.at)}
                   onGo={() => onTravel(place.id)}
                 />
               )}
@@ -644,7 +676,7 @@ function ValleyMap({ run, player, goal, revision, send, onTravel }: MapTabProps)
                 <>
                   <p>{say('map.streetTravel')}</p>
                   <Travel
-                    blocked={travelBlock(run.done, growth.travelLock, player, FAR_AWAY)}
+                    blocked={travelBlock(growth.travelLock, player, FAR_AWAY)}
                     onGo={() => onTravel('poi.streetBell' as PoiId)}
                   />
                 </>
@@ -743,11 +775,15 @@ const QUEST_NAMES = {
   quest: 'map.quest',
   favor: 'map.questFavor',
 } as const
-/** 거리의 종은 골짜기 어디에서도 곁이 아니다 */
+/** 거리의 종은 이 땅 어디에서도 곁이 아니다 */
 const FAR_AWAY = { x: Number.POSITIVE_INFINITY, z: 0 }
 
-/** 물목 종 둘레의 사람들. 못지기는 시작 못에 따로 있다 */
-const VILLAGERS = NPCS.filter(({ id }) => id !== 'npc.guide')
+/** 이 안의 사람은 마을 종 위에 한 줄로 세운다(m). 멀리 떨어져 사는 사람은 제자리에 따로 찍는다 */
+const BY_BELL = 40
+const villagersHere = perStage(({ village }) => {
+  const bell = findPoi(village.bell)?.poi.at ?? village.at
+  return village.folk.filter(({ x, z }) => Math.hypot(x - bell.x, z - bell.z) < BY_BELL)
+})
 const FOLK_GAP = 17
 /** 고른 표시의 한 변(px) */
 const CHOSEN = 38
@@ -830,12 +866,10 @@ function stateOf(
 
 /** 지금 갈 수 없는 까닭. 갈 수 있으면 null이다 */
 export function travelBlock(
-  done: readonly PoiId[],
   lock: 'foe' | 'calm' | 'altar' | 'boss' | null,
   from: Readonly<Vec2>,
   bell: Readonly<Vec2>,
 ): MapKey | null {
-  if (!done.includes('poi.gateBell')) return 'map.lock.closed'
   if (Math.hypot(from.x - bell.x, from.z - bell.z) < BESIDE) return 'map.already'
   return lock && `map.lock.${lock}`
 }
@@ -908,7 +942,7 @@ function Legend() {
             {say(QUEST_NAMES[kind])}
           </li>
         ))}
-        {NPCS.map(({ id }) => (
+        {stageHere().village.folk.map(({ id }) => (
           <li key={id} class="folk">
             <MapGlyph id={id} filled />
             {say(`${id}.trade`)}

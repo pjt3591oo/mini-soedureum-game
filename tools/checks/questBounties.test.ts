@@ -1,25 +1,25 @@
-// 현상범 스물이 실제 월드에 서는 자리(02의 3.3절). 시드 셋으로, 걸어 닿는 곳에서 다가가 세우고 지도의 표시와 견준다.
+// 현상범 스물이 실제 월드에 서는 자리(02의 3.3절). 스테이지마다 시드 셋으로, 걸어 닿는 곳에서 다가가 세우고 지도의 표시와 견준다.
 import { beforeAll, describe, expect, test } from 'vitest'
 import { isReadyBoss, YARDS } from '../../src/data/bosses.ts'
 import { BOUNTIES, BOUNTY } from '../../src/data/quests.ts'
-import { STREET_MAP } from '../../src/data/world/streetMap.ts'
+import { stageOfRegion } from '../../src/data/stages.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { distance, TAU } from '../../src/shared/math.ts'
 import { BOUNTY_IDS, type BountyId, type QuestCell } from '../../src/shared/quests.ts'
-import { STREET_REGION } from '../../src/shared/street.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
 import type { Vec2 } from '../../src/shared/types.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
-import { streetLand } from '../../src/sim/street/world.ts'
-import { flood, stepsTo, UNREACHED } from '../../src/sim/world/reach.ts'
 import { courtyardSave } from '../bots/courtyardSave.ts'
 import { goTo, HEAL, type Play, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
-import { FRONT, reachNow } from './questWalk.ts'
+import { reachNow, saveAt } from './questWalk.ts'
+import { worldOf } from './stageSaves.ts'
 
-const world = createPondWorld()
 const SEEDS = [11, 4021, 990_137]
-const isStreet = (id: BountyId) => BOUNTIES[id].region === STREET_REGION
-/** 바깥 세 지역의 현상범은 그을음이 짙은 이야기 초반에 세운다 */
-const isLate = (id: BountyId) => isStreet(id) || BOUNTIES[id].region === 'region.greatFoundry'
+const stageOf = (id: BountyId): StageId => stageOfRegion(BOUNTIES[id].region)
+
+/** 앞의 스테이지를 깨고 막 들어선 저장. 안뜰의 둑이 걷혀야 하는 대주조당만 쐐기 셋을 박은 저장이다 */
+const storyAt = (stage: StageId): SaveData =>
+  stage === 'stage.greatFoundry' ? courtyardSave() : saveAt(storySave(), stage)
 
 function saveFor(bounty: BountyId, runSeed: number): SaveData {
   const cell: QuestCell = {
@@ -27,7 +27,7 @@ function saveFor(bounty: BountyId, runSeed: number): SaveData {
     taken: true,
   }
   return reload({
-    ...{ ...(isLate(bounty) ? courtyardSave() : storySave()), runSeed },
+    ...{ ...storyAt(stageOf(bounty)), runSeed },
     quests: {
       ...{ next: 1, cells: [cell], tickets: 0, spent: 0, finished: 0, caught: [], favors: {} },
     },
@@ -35,27 +35,31 @@ function saveFor(bounty: BountyId, runSeed: number): SaveData {
 }
 
 type Reach = (at: Readonly<Vec2>) => boolean
-let early: Reach
-let late: Reach
-let street: Reach
+const reaches = new Map<StageId, Reach>()
+/** 그 스테이지의 의뢰판 앞에서 걸어 닿는가 */
+const reachIn = (stage: StageId): Reach => {
+  const { board } = STAGE_MAPS[stage].village
+  const world = worldOf(stage)
+  const front = { x: board.x - 1.2, z: board.z + 1.2 }
+  const reach = reaches.get(stage) ?? reachNow(world, play(world, storyAt(stage)), front)
+  reaches.set(stage, reach)
+  return reach
+}
 beforeAll(() => {
-  early = reachNow(world, play(world, storySave()))
-  late = reachNow(world, play(world, courtyardSave()))
-  const { blocked, layout } = streetLand()
-  const steps = flood(blocked, layout.size, STREET_MAP.start)
-  street = (at) => stepsTo(steps, layout.size, at) !== UNREACHED
-})
+  for (const id of STAGE_IDS) reachIn(id)
+}, 60_000)
 
 const cellOf = ({ run }: Play) => run.quests?.cells.find(({ no }) => no === 0)
 
 describe.each(SEEDS)('시드 %i', (seed) => {
   test.each(BOUNTY_IDS)('%s', (bounty) => {
     const { at, crowd, lead, marks } = BOUNTIES[bounty]
-    const played = play(world, saveFor(bounty, seed))
+    const stage = stageOf(bounty)
+    const played = play(worldOf(stage), saveFor(bounty, seed))
     const { step, state } = played
     expect(state().run?.runSeed).toBe(seed)
-    if (isStreet(bounty)) step([{ type: 'debug', op: 'street' }], 2)
-    const reach = isStreet(bounty) ? street : isLate(bounty) ? late : early
+    expect(played.run.stage?.now).toBe(stage)
+    const reach = reachIn(stage)
     // 28 m 밖의 걸어 닿는 곳에서 본다
     const near = Array.from({ length: 24 }, (_, i) => ({
       x: at.x + 28 * Math.cos((i / 24) * TAU),
@@ -87,24 +91,19 @@ describe.each(SEEDS)('시드 %i', (seed) => {
 })
 
 test('도편수의 터와 겹치지 않는다. 다가가다 다른 싸움이 열리지 않는다', () => {
-  const { pois = [], deepYards = [] } = world.land?.layout ?? {}
-  const yards = [...pois, ...deepYards]
-  for (const { boss, at, facing } of yards) {
-    if (!boss || !isReadyBoss(boss)) continue
-    const { yardRadius, ahead = 0 } = YARDS[boss]
-    const yard = { x: at.x + ahead * Math.cos(facing), z: at.z + ahead * Math.sin(facing) }
-    for (const id of BOUNTY_IDS) {
-      if (isStreet(id)) continue
+  for (const id of BOUNTY_IDS) {
+    const { pois, deepYards = [] } = STAGE_MAPS[stageOf(id)].layout
+    for (const { boss, at, facing } of [...pois, ...deepYards]) {
+      if (!boss || !isReadyBoss(boss)) continue
+      const { yardRadius, ahead = 0 } = YARDS[boss]
+      const yard = { x: at.x + ahead * Math.cos(facing), z: at.z + ahead * Math.sin(facing) }
       const away = distance(yard, BOUNTIES[id].at)
       expect(away, `${id} ${boss}`).toBeGreaterThan(yardRadius + BOUNTY.ring[1] + 4)
     }
   }
 })
 
-test('의뢰판에서 바깥 자리까지 걸어 닿는다', () => {
-  expect(early(FRONT)).toBe(true)
-  for (const id of BOUNTY_IDS) {
-    if (!isLate(id)) expect(early(BOUNTIES[id].at), id).toBe(true)
-    if (!isStreet(id)) expect(late(BOUNTIES[id].at), id).toBe(true)
-  }
+test('스테이지마다 현상범이 있고, 그 마을의 의뢰판에서 자리까지 걸어 닿는다', () => {
+  expect([...new Set(BOUNTY_IDS.map(stageOf))].sort()).toEqual([...STAGE_IDS].sort())
+  for (const id of BOUNTY_IDS) expect(reachIn(stageOf(id))(BOUNTIES[id].at), id).toBe(true)
 })

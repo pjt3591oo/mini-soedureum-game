@@ -1,9 +1,7 @@
 // 그 지역에 그 적이 한 번에 몇이나 서는가. 되울림은 단계마다 무리에 다른 적을 섞으므로, 사냥의 수를 이것에 맞춘다.
 import type { ReadyEnemyId } from '../../data/enemies.ts'
 import type { EnemyId, RegionId } from '../../shared/ids.ts'
-import { STREET_REGION } from '../../shared/street.ts'
 import { echoRoster } from '../echo/roster.ts'
-import { streetLand } from '../street/world.ts'
 import type { Land } from '../world/land.ts'
 import { isPit } from '../world/pits.ts'
 import type { SimWorld } from '../world/world.ts'
@@ -18,7 +16,8 @@ export function supplyOf(
   enemy: ReadyEnemyId,
   tier: number,
 ): number {
-  const land = region === STREET_REGION ? streetLand() : world.land
+  // 가라앉은 거리의 의뢰도 땅 위의 무리로 센다. 의뢰판과 표시가 땅 위에 있다
+  const { land } = world
   if (!land) return 0
   const { spawns, layout } = land
   const tables = known.get(spawns) ?? new Map<string, ReadonlyMap<EnemyId, number>>()

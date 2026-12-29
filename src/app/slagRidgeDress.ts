@@ -2,6 +2,7 @@
 // 그 굳은 테두리, 굴뚝 끝의 불, 벼랑의 돌 선반(비탈의 돌계단은 셰이더가 새긴다). 여기서 더하는 것은 모두 그림이다. 막는 자리와 규칙은 바꾸지 않는다.
 import { RIDGE_RAMPS } from '../data/world/ridgeTerrain.ts'
 import { SLAG_MIRE_LEVEL } from '../data/world/slagTerrain.ts'
+import { COLD_RIDGE_RAMPS } from '../data/world/stages/coldRidgeTerrain.ts'
 import { moduleAt, type Structure } from '../data/world/structures.ts'
 import { FOUNDRY_CENTER } from '../data/world/valleyTerrain.ts'
 import type { WorldLayout } from '../data/world/worldDef.ts'
@@ -31,13 +32,17 @@ export interface FarLands {
 }
 
 export function farLands({ regions, pois, templates }: WorldLayout): FarLands {
+  const hasFoundry = regions.some(({ id }) => id === 'region.greatFoundry')
   const landOf = (region: string, yard: string): FarLand | undefined => {
     const area = regions.find(({ id }) => id === region)?.area
     const poi = pois.find(({ id }) => id === yard)
     if (!area || !('polygon' in area) || !poi) return undefined
     return {
       polygon: area.polygon.map(({ x, z }) => ({ x, z })),
-      hole: { ...FOUNDRY_CENTER, radius: FOUNDRY_FLOOR },
+      // 스테이지의 땅은 통째로 한 지역이라 대주조당의 둥근 바닥이 없다
+      hole: hasFoundry
+        ? { ...FOUNDRY_CENTER, radius: FOUNDRY_FLOOR }
+        : { x: -9999, z: -9999, radius: 0 },
       yard: { ...poi.at, radius: templates[poi.template].radius },
     }
   }
@@ -231,8 +236,45 @@ export function ridgeShelves(lands: FarLands, terrain: Terrain): PlacedStructure
   return found
 }
 
+/** 언 물줄기: 격자의 간격, 얼음이 몰린 덩이의 크기(m), 얼음이 진 덩이의 비율, 벼랑의 가장 낮은 높이(m) */
+const ICE = { gap: 2.6, patch: 30, often: 0.4, least: 1.4 }
+const ICE_HEIGHTS = [3, 2.3, 1.6] as const
+
+/** 화면 위쪽의 벼랑에 언 물줄기. 앞이 카메라를 보는 벼랑에만 건다. 몇 군데에 몰려 있다 */
+export function ridgeIce(lands: FarLands, terrain: Terrain): PlacedStructure[] {
+  const { ridge } = lands
+  if (!ridge) return []
+  const { heightAt } = terrain
+  const { isOpen, touches } = openIn(terrain)
+  const found: PlacedStructure[] = []
+  for (const { i, j, x, z } of scatter(ridge, 'ice', ICE.gap, 0.4)) {
+    if (chance('icePatch', Math.floor(x / ICE.patch), Math.floor(z / ICE.patch), 1) > ICE.often)
+      continue
+    if (isOpen(x, z) || !touches(x, z, 1.6) || nearRamp(x, z)) continue
+    const [dx, dz] = [
+      heightAt(x + 0.9, z) - heightAt(x - 0.9, z),
+      heightAt(x, z + 0.9) - heightAt(x, z - 0.9),
+    ]
+    const steep = Math.hypot(dx, dz)
+    if (steep < 0.8) continue
+    const [ux, uz] = [dx / steep, dz / steep]
+    // 벼랑이 북동으로 오르는 곳이라야 앞면이 보인다
+    if (ux - uz < 0.75) continue
+    // 걷는 땅의 위로 솟은 벼랑만이다. 발밑으로 떨어지는 쪽에는 걸지 않는다
+    if (!isOpen(x - 1.7 * ux, z - 1.7 * uz)) continue
+    const foot = { x: cm(x - 0.6 * ux), z: cm(z - 0.6 * uz) }
+    const y = heightAt(foot.x, foot.z)
+    const rise = heightAt(x + 1.6 * ux, z + 1.6 * uz) - y
+    if (rise < ICE.least) continue
+    const height = ICE_HEIGHTS.find((each) => each <= rise + 0.4) ?? 1.6
+    const facing = Math.atan2(ux, -uz) + 0.3 * (chance('ice', i, j, 3) - 0.5)
+    found.push({ ...moduleAt('iceFall', foot, facing), height, y })
+  }
+  return found
+}
+
 const nearRamp = (x: number, z: number): boolean =>
-  RIDGE_RAMPS.some(({ low, high, half }) => {
+  [...RIDGE_RAMPS, ...COLD_RIDGE_RAMPS].some(({ low, high, half }) => {
     const [dx, dz] = [high[0] - low[0], high[1] - low[1]]
     const length = Math.hypot(dx, dz)
     const along = ((x - low[0]) * dx + (z - low[1]) * dz) / length

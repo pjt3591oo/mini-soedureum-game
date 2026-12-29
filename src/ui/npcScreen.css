@@ -52,6 +52,15 @@
   object-fit: cover;
 }
 
+.portrait .map-glyph {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 24% 28% 32%;
+  color: color-mix(in srgb, var(--bronze-lit) 62%, transparent);
+}
+
 .portrait figcaption {
   position: absolute;
   right: 0;

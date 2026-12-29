@@ -10,7 +10,7 @@ import { depthInConvex, type GroundNoise, POND_TERRAIN } from './pondTerrain.ts'
 import { cliffHeight, RIDGE_TERRAIN, ridgeFloor, ridgeLand } from './ridgeTerrain.ts'
 import { SLAG_TERRAIN, slagLand, slagMound } from './slagTerrain.ts'
 
-/** 안뜰 담장의 반경(02의 2.3절) */
+/** 안뜰 담장의 반경(02의 2.7절) */
 export const FOUNDRY_CENTER: Readonly<Vec2> = { x: 512, z: 512 }
 export const WALL_RADIUS = 100
 

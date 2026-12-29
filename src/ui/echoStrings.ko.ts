@@ -81,12 +81,8 @@ export const ECHO_STRINGS = {
   'goal.echoFirst': { text: '정비 화면의 되울림에서 골짜기를 다시 울린다' },
   'goal.echoNext': { text: '울린 곁종 곁에서 다음 단계를 울린다' },
   'goal.echoLast': { text: '마지막 단계까지 울렸다. 어느 단계든 다시 울릴 수 있다' },
-  'where.echoFirst': {
-    text: '엔딩을 보았다. 정비 화면의 되울림에서 골짜기를 다시 울린다. 먼동종도 다시 칠 수 있다',
-  },
-  'where.beaten': { text: '이번 단계에서 꺾었다' },
-  'where.echoTongue': { text: '도편수 셋을 꺾었다. 대주조당으로 가 종의 혀와 맞선다' },
-  'where.echoNext': { text: '이 단계를 끝냈다. 울린 곁종 곁의 정비 화면에서 다음 단계를 울린다' },
+  'goal.echoAway': { text: '지도에서 남은 도편수의 땅으로 건너간다' },
+  'goal.echoTongue': { text: '지도에서 대주조당으로 건너가 종의 혀와 맞선다' },
 
   // ── 결과 ──
   'ending.echo': { text: '골짜기를 다시 울린다' },

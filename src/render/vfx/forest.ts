@@ -1,4 +1,4 @@
-// 숯막 숲의 공기(02의 4.2절, 05의 9.4절): 그을음 둑과 거기 뜬 연기, 켜진 숯가마의 불티, 내리는 재의 크기.
+// 숯막 숲의 공기(02의 4.2절, 05의 9.4절): 그을음 둑과 거기 뜬 연기, 켜진 숯가마의 불티와 낮은 연기, 내리는 재의 크기.
 // 유니폼 uBank와 uWood는 여기서만 쓴다.
 import {
   BufferAttribute,
@@ -14,7 +14,11 @@ import { hash } from '../../shared/hash.ts'
 import { createRng, nextFloat } from '../../shared/rng.ts'
 import { ashDepth } from '../build/terrainMap.ts'
 import { BANKS, type SharedUniforms } from '../frame/uniforms.ts'
-import { createBankMaterial, createSparkMaterial } from '../materials/forest.ts'
+import {
+  createBankMaterial,
+  createKilnSmokeMaterial,
+  createSparkMaterial,
+} from '../materials/forest.ts'
 import type { RenderView, RenderWorld } from '../types.ts'
 
 /** 둑이 걷히는 시간(초)과 그동안 물러나는 거리(m) */
@@ -33,6 +37,8 @@ const HALF = 24
 const CELLS = 24
 /** 가마마다의 불티 수와 보이는 거리(m) */
 const SPARKS = { each: 9, reach: 30 }
+/** 가마마다 땅에 깔리는 연기의 덩이 수 */
+const PUFFS = 7
 
 export interface Forest {
   update(view: RenderView, alpha: number): void
@@ -85,7 +91,14 @@ export function createForest(
       const at = { x: x - out * Math.sin(facing), z: z + out * Math.cos(facing) }
       return { ...at, y: heightAt(at.x, at.z) }
     })
-  const sparks = kilns.length > 0 ? add(sparkQuads(kilns), createSparkMaterial(shared), 8.7) : null
+  const sparks =
+    kilns.length > 0
+      ? add(quads(kilns, 'iSpark', SPARKS.each), createSparkMaterial(shared), 8.7)
+      : null
+  const puffs =
+    kilns.length > 0
+      ? add(quads(kilns, 'iPuff', PUFFS), createKilnSmokeMaterial(shared), 8.4)
+      : null
 
   let last = Number.NaN
   return {
@@ -121,10 +134,11 @@ export function createForest(
         if (Math.hypot(x - player.x, z - player.z) < radius + SMOKE_REACH) isNear = true
       })
       if (smoke) smoke.visible = isNear
-      if (sparks) {
+      if (sparks && puffs) {
         sparks.visible = kilns.some(
           ({ x, z }) => Math.hypot(x - player.x, z - player.z) < SPARKS.reach,
         )
+        puffs.visible = sparks.visible
       }
     },
     dispose() {
@@ -159,16 +173,21 @@ function sheets(): InstancedBufferGeometry {
   return geometry
 }
 
-function sparkQuads(kilns: readonly { x: number; y: number; z: number }[]) {
+/** 가마마다 `count`개의 네모. 넷째 값은 씨앗이다 */
+function quads(
+  kilns: readonly { x: number; y: number; z: number }[],
+  name: 'iSpark' | 'iPuff',
+  count: number,
+) {
   const geometry = new InstancedBufferGeometry()
   const corners = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0])
   geometry.setAttribute('position', new BufferAttribute(corners, 3))
   geometry.setIndex([0, 1, 2, 0, 2, 3])
-  const rng = createRng(hash('kilnSparks'))
+  const rng = createRng(hash(name === 'iSpark' ? 'kilnSparks' : 'kilnPuffs'))
   const each = kilns.flatMap(({ x, y, z }) =>
-    Array.from({ length: SPARKS.each }, () => [x, y, z, nextFloat(rng)]),
+    Array.from({ length: count }, () => [x, y, z, nextFloat(rng)]),
   )
-  geometry.setAttribute('iSpark', new InstancedBufferAttribute(new Float32Array(each.flat()), 4))
+  geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(each.flat()), 4))
   geometry.instanceCount = each.length
   return geometry
 }

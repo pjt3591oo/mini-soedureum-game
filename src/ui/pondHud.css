@@ -66,18 +66,6 @@
   min-width: 76px;
 }
 
-.goal-pick {
-  padding: 0 4px;
-  text-shadow:
-    0 1px 3px #000,
-    0 0 3px #000;
-  font-size: 16px;
-}
-
-.goal-pick kbd {
-  margin-right: 8px;
-}
-
 .goal-way {
   display: flex;
   align-items: center;
@@ -228,6 +216,15 @@
   margin: 0 auto;
   background: var(--divider) center / 100% 100% no-repeat;
   content: "";
+}
+
+.region-name small {
+  color: var(--bronze-lit);
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 4px #000;
 }
 
 .region-name span {

@@ -175,7 +175,7 @@ describe('못골의 모델', () => {
   test.each(SOLID)('%s의 몸은 표의 폭과 깊이를 벗어나지 않고 거의 채운다', (kind) => {
     const { width, height, depth } = sizeOf(kind)
     // 뒤로 기운 수차는 땅에 닿는 곳만 견준다
-    const upTo = kind === 'waterWheel' ? 0.5 : 1.8
+    const upTo = kind === 'waterWheel' || kind === 'greatWheel' ? 0.5 : 1.8
     each(kind, (mesh, { state }) => {
       const { high, low } = bounds(mesh, 0.36, upTo)
       const spare = 0.06
@@ -199,7 +199,7 @@ describe('못골의 모델', () => {
 
   test('발치의 돌까지 넣어도 표의 크기에서 0.6 m 넘게 나가지 않는다', () => {
     for (const kind of POND_KINDS) {
-      if (kind === 'waterWheel' || kind === 'coldLeaf' || kind === 'wedgeLeaf') continue
+      if (['waterWheel', 'greatWheel', 'coldLeaf', 'wedgeLeaf'].includes(kind)) continue
       const { width, depth } = sizeOf(kind)
       each(kind, (mesh, { state }) => {
         const { high, low } = bounds(mesh)
@@ -301,6 +301,10 @@ describe('못골의 상태', () => {
       lit.push('chainHoist', 'delveMouth', 'siegeCart', 'rift', 'delveLift')
       lit.push('houseFront', 'shopFront', 'coldFlow', 'flowPillar', 'streetLamp', 'hangingBell')
       lit.push('belfry', 'streetMouth', 'streetStair', 'questBoard')
+      lit.push('logHut')
+      lit.push('ladleHouse', 'pipeFlare', 'scrapLine')
+      lit.push('leeHouse', 'leeTent')
+      lit.push('blastFurnace', 'campTent')
       if (lit.includes(kind)) continue
       each(kind, (mesh) => expect(glows(mesh)).toEqual({ always: 0, byDistrict: 0 }))
     }

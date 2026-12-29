@@ -4,7 +4,8 @@ import { FIRST_RACK } from '../../data/chimes.ts'
 import { MEDIUMS } from '../../data/mediums.ts'
 import { CHEST_FLASKS, USE, WEDGE } from '../../data/places.ts'
 import { SAFE } from '../../data/player.ts'
-import { NPCS, type NpcService } from '../../data/village.ts'
+import { nextStage, STAGES } from '../../data/stages.ts'
+import { isTrader, NPCS, type NpcService } from '../../data/village.ts'
 import type { UsableDef } from '../../data/world/worldDef.ts'
 import type { SkillSlotIndex } from '../../shared/growth.ts'
 import type { PoiId, RattleId, SkillId } from '../../shared/ids.ts'
@@ -28,6 +29,7 @@ import { equip, setActive, wearExtra } from '../growth/gear.ts'
 import { isPond, rollDrops } from '../growth/loot.ts'
 import { wearRattle, wearSkill } from '../player/build.ts'
 import { rattleRings } from '../save/catalog.ts'
+import { canGo, goStage } from '../stage/stage.ts'
 import { enterStreet, leaveStreet } from '../street/run.ts'
 import { isStreetOpen, streetIn } from '../street/state.ts'
 import { landHere } from '../world/land.ts'
@@ -46,9 +48,6 @@ import {
 } from './rewards.ts'
 import { type RunState, refreshGear, type UsableRef } from './run.ts'
 import { isHolding, nextSocket, seatWedge } from './wedge.ts'
-
-/** 이것을 처음 울리면 못골을 끝낸 것이다 */
-export const POND_END: PoiId = 'poi.gateBell'
 
 export const rackTaken = ({ rattles, done }: RunState): boolean => firstRackTaken(rattles, done)
 
@@ -85,6 +84,10 @@ function kindOf(
     case 'delve':
     case 'streetExit':
       return kind
+    case 'stageExit': {
+      const next = nextStage(run.stage.now)
+      return next && canGo(run, next) ? 'stageExit' : null
+    }
     case 'street':
       return isStreetOpen(run, ctx.state.land?.beaten.length ?? 0) ? 'street' : null
     case 'board':
@@ -99,8 +102,10 @@ type Found = UsableRef & { at: Vec2 & { radius: number } }
 function socketOf({ state, world }: SimContext, run: RunState): Found | null {
   if (!state.land || run.wedge.seated || !isHolding(state.land.beaten, run.wedgesDriven))
     return null
-  const at = world.land && nextSocket(world.land.layout, run.wedgesDriven)
-  return at ? { kind: 'wedge', poi: POND_END, at: { ...at, radius: WEDGE.radius } } : null
+  const at = world.land && nextSocket(world.land.layout, state.land.beaten, run)
+  return at
+    ? { kind: 'wedge', poi: STAGES[run.stage.now].village, at: { ...at, radius: WEDGE.radius } }
+    : null
 }
 
 /** 굴 안의 것: 깬 뒤의 상자와 나가는 자리 */
@@ -203,7 +208,7 @@ export function interact(ctx: SimContext): boolean {
     case 'npc':
       if (!npc) break
       ctx.emit({ type: 'npcMet', npc, x, z })
-      if (npc === 'npc.grocer' || npc === 'npc.peddler') takeGift(ctx, run)
+      if (isTrader(npc)) takeGift(ctx, run)
       break
     case 'delve': {
       const gate = gateHere(ctx.state)
@@ -219,6 +224,11 @@ export function interact(ctx: SimContext): boolean {
     case 'streetExit':
       leaveStreet(ctx, run)
       break
+    case 'stageExit': {
+      const next = nextStage(run.stage.now)
+      if (next) goStage(ctx, run, { type: 'goStage', to: next })
+      break
+    }
     case 'delveChest':
       if (run.delve) openDelveChest(ctx, run, run.delve, at)
       break
@@ -287,7 +297,6 @@ function ringBell(ctx: SimContext, run: RunState, bell: PoiId, at: Readonly<Vec2
   ctx.emit({ type: 'bellRung', bell, district, x, z })
   finishPoi(ctx, run, bell, at)
   earnSite(ctx, run, 'sideBell', bell)
-  if (bell === POND_END) ctx.emit({ type: 'pondFinished', x, z })
   requestSave(ctx, run, 'bell')
 }
 

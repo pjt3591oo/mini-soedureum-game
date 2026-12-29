@@ -1,5 +1,6 @@
-// 마을 사람의 돌아보기와 시계. 자리는 data/village.ts, 모습과 일감은 rigs/folk.ts가 정한다.
-import { NPCS, type NpcDef } from '../../data/village.ts'
+// 마을 사람의 돌아보기와 시계. 자리는 스테이지의 지도(`village.folk`), 모습과 일감은 rigs/folk.ts가 정한다.
+import { stageHere } from '../../data/world/stages/index.ts'
+import type { FolkSpot } from '../../data/world/stages/stageMap.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import { FOLK, FOLK_ENTITY, type Folk } from './rigs/folk.ts'
 import { POSE_AT, POSE_SIZE, type Pose } from './skeleton.ts'
@@ -11,7 +12,7 @@ const TURN_SECONDS = 0.32
 const TAU = 2 * Math.PI
 
 export interface FolkBody {
-  readonly def: NpcDef
+  readonly def: FolkSpot
   readonly folk: Folk
   readonly entity: number
   readonly pose: Pose
@@ -23,8 +24,9 @@ export interface FolkBody {
   notices: boolean
 }
 
+/** 지금 스테이지에 사는 사람만 */
 export function createFolkBodies(): FolkBody[] {
-  return NPCS.map((def, i) => {
+  return stageHere().village.folk.map((def, i) => {
     const folk = FOLK[def.id]
     return {
       ...{ def, folk, entity: FOLK_ENTITY + i, pose: new Float32Array(POSE_SIZE) },

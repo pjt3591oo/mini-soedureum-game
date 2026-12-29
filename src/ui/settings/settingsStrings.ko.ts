@@ -72,7 +72,7 @@ export const SETTINGS_STRINGS = {
   'view.miniMap.large': { text: '크게' },
   'view.guideLights': { text: '길잡이 빛' },
   'view.guideLights.about': {
-    text: '60 m 안의 남은 곳을 화면 가장자리에 알린다. 쐐기문 종부터 뜬다',
+    text: '60 m 안의 남은 곳을 화면 가장자리에 알린다.',
   },
   'view.cursorSize': { text: '커서 크기' },
   'view.cursorSize.about': { text: '싸우는 동안의 십자 커서다' },

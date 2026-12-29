@@ -2,12 +2,13 @@
 import { GEAR_SLOT_IDS } from '../../data/gearExtra.ts'
 import { USE } from '../../data/places.ts'
 import { FAVOR_PAY, FAVOR_STEPS, FAVORS, favorOf, QUEST, QUEST_TIER_UP } from '../../data/quests.ts'
-import { NPCS } from '../../data/village.ts'
 import type { GearSlotId, UniqueId } from '../../shared/growthIds.ts'
 import { hash } from '../../shared/hash.ts'
 import type { NpcId } from '../../shared/ids.ts'
 import { distance } from '../../shared/math.ts'
 import {
+  type FavorNpc,
+  isFavorNpc,
   QUEST_REWARDS,
   type QuestCommand,
   type QuestReward,
@@ -239,17 +240,22 @@ function spend(
 // ── 부탁 ──
 
 /** 그 사람에게 말을 걸 수 있는 거리에 있는가 */
-function atPerson({ state }: SimContext, npc: NpcId): boolean {
-  const person = NPCS.find(({ id }) => id === npc)
-  return !!person && !state.run?.delve && distance(state.player, person) - 0.5 <= USE.reach
+function atPerson({ state, world }: SimContext, npc: NpcId): boolean {
+  const person = world.land?.layout.usables?.find((each) => each.npc === npc)
+  return (
+    !!person &&
+    !state.run?.delve &&
+    !state.run?.street?.inside &&
+    distance(state.player, person) - 0.5 <= USE.reach
+  )
 }
 
 /** 다음 부탁의 할 일이 지금 갈 수 있는 곳인가 */
-export function isFavorOpen(ctx: Place, run: DeepReadonly<RunState>, npc: NpcId, step: number) {
+export function isFavorOpen(_ctx: Place, run: DeepReadonly<RunState>, npc: FavorNpc, step: number) {
   if (step >= FAVOR_STEPS) return false
   const { kind, region } = FAVORS[favorOf(npc, step)]
   if ((kind === 'delve' || kind === 'event') && !isOuterOpen(run)) return false
-  return isRegionOpen(ctx, run, region)
+  return isRegionOpen(run, region)
 }
 
 function takeFavor(
@@ -258,7 +264,7 @@ function takeFavor(
   quests: QuestState,
   npc: NpcId,
 ): RejectReason | null {
-  if (!NPCS.some(({ id }) => id === npc)) return 'invalid'
+  if (!isFavorNpc(npc)) return 'invalid'
   if (!atPerson(ctx, npc)) return 'unavailable'
   const { done, have } = quests.favors[npc] ?? { done: 0 }
   if (have !== undefined || !isFavorOpen(ctx, run, npc, done)) return 'unavailable'
@@ -274,7 +280,7 @@ function finishFavor(
   quests: QuestState,
   npc: NpcId,
 ): RejectReason | null {
-  if (!NPCS.some(({ id }) => id === npc)) return 'invalid'
+  if (!isFavorNpc(npc)) return 'invalid'
   if (!atPerson(ctx, npc)) return 'unavailable'
   const { done, have } = quests.favors[npc] ?? { done: 0 }
   if (have === undefined || done >= FAVOR_STEPS) return 'unavailable'

@@ -9,9 +9,10 @@ import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
 import { delveSave } from '../bots/delveRun.ts'
 import { HEAL, KILL, type Play, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { endedAt } from './stageSaves.ts'
+import { createStageWorld } from './stageWorld.ts'
 
-const world = createPondWorld()
+const world = createStageWorld('stage.pond')
 const tell = (it: Play, ...events: SimEventBody[]) => {
   const { run } = it.state()
   if (!run) throw new Error('회차가 없다')
@@ -40,7 +41,7 @@ describe('표', () => {
 
 describe('옛 저장', () => {
   test('처음 열면 가진 기록으로 채우고 한 번만 알린다', () => {
-    const save = reload(delveSave({ depth: 1 }))
+    const save = endedAt(delveSave({ depth: 1 }) as SaveData, 'stage.pond')
     save.tally = { kills: 6000, items: 300 }
     const it = play(world, save)
     const filled = it.events.filter(({ type }) => type === 'goalsFilled')
@@ -140,7 +141,7 @@ describe('셈과 보상', () => {
 
 describe('기록판', () => {
   test('더 나은 것만 남고 알린다', () => {
-    const it = play(world, reload(delveSave({ depth: 2 })))
+    const it = play(world, endedAt(delveSave({ depth: 2 }) as SaveData, 'stage.pond'))
     const cleared = (tier: number, ticks: number) =>
       ({
         type: 'echoCleared',

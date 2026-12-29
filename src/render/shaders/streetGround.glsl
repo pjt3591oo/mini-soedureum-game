@@ -1,6 +1,6 @@
 // 가라앉은 거리의 바닥(04의 9.6절). 길마다 돌을 깐 방식이 다르고 구역마다 색이 다르다. 어느 것이나 어둡고 조용하다.
 // 알베도 0.068~0.135를 지킨다. 자료의 짝은 build/streetFloor.ts다.
-#ifdef STREET
+#if defined(STREET) || defined(SUNKEN)
 // 구역의 색(휘도가 1에 가깝다): 어귀, 대장장이 골목, 장터, 마른 수로, 종루 마당
 const vec3 QUARTERS[5] = vec3[5](
   vec3(1.02, 1.0, 0.98),

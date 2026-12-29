@@ -11,8 +11,11 @@ import {
   tierNamed,
 } from '../../src/data/echo.ts'
 import { LEVEL_MAX } from '../../src/data/levels.ts'
+import { stageOfBoss } from '../../src/data/stages.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import type { BossId } from '../../src/shared/ids.ts'
 import { createRng } from '../../src/shared/rng.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
 import type { Command, DeepReadonly, SimEvent, Vec2 } from '../../src/shared/types.ts'
 import { gainMastery, masteryLeft, spendMastery } from '../../src/sim/echo/mastery.ts'
 import { echoRoster } from '../../src/sim/echo/roster.ts'
@@ -24,9 +27,8 @@ import { withEnding } from '../../src/sim/save/ending.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import { courtyardSave } from '../bots/courtyardSave.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { endedAt, worldOf } from './stageSaves.ts'
 
-const world = createPondWorld()
 const reload = (save: SaveData): SaveData => {
   const { text, repairs } = encodeSave(save)
   expect(repairs).toEqual([])
@@ -36,9 +38,11 @@ const reload = (save: SaveData): SaveData => {
   return read.save
 }
 const before = courtyardSave()
-const ended = reload(withEnding({ ...before, level: LEVEL_MAX, xp: 0 }, 5))
+/** 엔딩을 보고 대주조당에 선 저장 */
+const ended = endedAt(withEnding({ ...before, level: LEVEL_MAX, xp: 0 }, 5), 'stage.greatFoundry')
 
 function play(save: SaveData) {
+  const world = worldOf(save.stage?.now ?? 'stage.pond')
   let seen: DeepReadonly<SimState> | null = null
   const recorded = createRecordedSim({
     ...{ build: 'echo', runSeed: 7, world, save },
@@ -70,27 +74,23 @@ function play(save: SaveData) {
   if (!run) throw new Error('회차가 없다')
   /** 시험에서만 상태를 고친다 */
   const state = () => seen as unknown as SimState
-  return { ...recorded, sim, run, step, menu, state, broken, events }
+  return { ...recorded, world, sim, run, step, menu, state, broken, events }
 }
 type Play = ReturnType<typeof play>
 const goTo = ({ x, z }: Vec2): Command => ({ type: 'debug', op: 'teleport', x, z })
 const HEAL: Command = { type: 'debug', op: 'health', value: 1 }
 const KILL: Command = { type: 'debug', op: 'kill' }
-const placeOf = (poi: string): Vec2 => {
-  const found = world.land.layout.pois.find(({ id }) => id === poi)
-  if (!found) throw new Error(poi)
-  return found.at
-}
-const YARDS: Partial<Record<BossId, string>> = {
-  'boss.charMother': 'poi.charMotherYard',
-  'boss.cauldronKeeper': 'poi.keeperYard',
-  'boss.greatBellows': 'poi.bellowsYard',
-  'boss.bellTongue': 'poi.greatBell',
+/** 그 보스의 땅으로 건너간다. app처럼 저장을 옮겨 다시 연다 */
+function cross(it: Play, to: StageId): Play {
+  const left = it.menu({ type: 'goStage', to })
+  expect(typesOf(left)).toContain('stageLeft')
+  expect(it.broken).toEqual([])
+  return play(reload(it.sim.exportSave()))
 }
 /** 터에 들어가 싸움이 시작되면 생명을 없앤다. 꺾은 틱의 사건을 준다 */
 function slay(it: Play, boss: BossId): readonly SimEvent[] {
-  const at =
-    world.land.layout.pois.find((each) => each.boss === boss)?.at ?? placeOf(YARDS[boss] ?? '')
+  const at = it.world.land.layout.pois.find((each) => each.boss === boss)?.at
+  if (!at) throw new Error(boss)
   it.step([goTo({ x: at.x, z: at.z + 6 })])
   for (let i = 0; i < 3000; i++) {
     const now = it.sim.view.boss
@@ -124,8 +124,10 @@ describe('단계 0', () => {
   })
 
   test('무리는 같은 배열이고, 도편수의 장비는 같은 난수에서 같다', () => {
-    for (const spawn of world.land.spawns) {
-      expect(echoRoster(spawn, spawn.members, 0)).toBe(spawn.members)
+    for (const { land } of STAGE_IDS.map(worldOf)) {
+      for (const spawn of land.spawns) {
+        expect(echoRoster(spawn, spawn.members, 0)).toBe(spawn.members)
+      }
     }
     expect(rollForemanDrops(createRng(3), 9, 0)).toEqual(rollForemanDrops(createRng(3), 9))
   })
@@ -142,7 +144,7 @@ describe('단계의 세기', () => {
 
   test('무리는 단계마다 줄지 않고 상한을 넘지 않으며, 4단계부터 정예의 성질이 둘이다', () => {
     let elites = [0, 0]
-    for (const spawn of world.land.spawns) {
+    for (const spawn of STAGE_IDS.flatMap((id) => worldOf(id).land.spawns)) {
       let least = spawn.members.length
       for (let tier = 1; tier <= 10; tier++) {
         const roster = echoRoster(spawn, spawn.members, tier)
@@ -178,8 +180,14 @@ describe('단계의 세기', () => {
   })
 })
 
+const { usables = [], pois } = STAGE_MAPS['stage.greatFoundry'].layout
+const tongueYard = pois.find(({ id }) => id === 'poi.greatBell')?.at as Vec2
+const gateBell = usables.find(({ poi, kind }) => poi === 'poi.gateBell' && kind === 'bell') as Vec2
+const byBell = { x: gateBell.x, z: gateBell.z + 1.4 }
+
 test('1단계를 시작해 도편수 셋과 종의 혀를 꺾으면 2단계가 열리고, 저장을 이어도 같다', () => {
-  const it = play(ended)
+  const last = 'stage.greatFoundry'
+  let it = play(ended)
   const bells = [...it.run.bells]
   expect(rejects(it.menu({ type: 'startEcho', tier: 2 }))).toEqual(['unavailable'])
   expect(rejects(it.menu({ type: 'startEcho', tier: 0 }))).toEqual(['invalid'])
@@ -190,17 +198,23 @@ test('1단계를 시작해 도편수 셋과 종의 혀를 꺾으면 2단계가 �
   expect([it.run.bells, it.run.done.length]).toEqual([bells, ended.world.done.length])
 
   // 셋을 꺾기 전에는 종의 혀가 서지 않는다
-  it.step([goTo(placeOf('poi.greatBell'))])
+  it.step([goTo(tongueYard)])
   for (let i = 0; i < 120; i++) it.step([HEAL])
   expect(it.state().boss ?? null).toBeNull()
 
+  it.step([goTo(byBell), KILL])
+  it.step([HEAL])
+  for (let i = 0; i < 600 && it.run.stage?.lock; i++) it.step([HEAL])
   for (const boss of ['boss.greatBellows', 'boss.charMother', 'boss.cauldronKeeper'] as const) {
+    it = cross(it, stageOfBoss(boss))
     const named = it.run.echo?.named.length ?? 0
     const out = slay(it, boss)
     expect(typesOf(out)).not.toContain('wedgeTaken')
     expect(it.run.echo?.named.length).toBeGreaterThan(named)
     expect(it.run.echo?.beaten).toContain(boss)
+    for (let i = 0; i < 600 && it.run.stage?.lock; i++) it.step([HEAL, KILL])
   }
+  it = cross(it, last)
   expect([it.run.wedge, it.run.wedgesDriven]).toEqual(['none', 3])
   expect(it.run.echo).toMatchObject({ tongueOpen: true, cleared: false })
 
@@ -226,28 +240,31 @@ test('1단계를 시작해 도편수 셋과 종의 혀를 꺾으면 2단계가 �
   expect(next.state().boss ?? null).toBeNull()
 
   // 2단계는 울린 곁종 곁에서 고른다
-  const last = play(reload(next.sim.exportSave()))
-  last.step([goTo(placeOf('poi.greatBell'))])
-  expect(rejects(last.menu({ type: 'startEcho', tier: 2 }))).toEqual(['notAtBell'])
-  const bell = world.land.layout.usables?.find((u) => u.poi === 'poi.gateBell' && u.kind === 'bell')
-  if (!bell) throw new Error('종이 없다')
-  last.step([goTo({ x: bell.x, z: bell.z + bell.radius + 0.8 })])
-  expect(rejects(last.menu({ type: 'startEcho', tier: 2 }))).toEqual([])
-  expect(last.run.echo).toMatchObject({ tier: 2, open: 2, beaten: [], named: [], kills: 0 })
-  last.step()
-  expect(reload(last.sim.exportSave()).echo).toMatchObject({ tier: 2, open: 2 })
+  const after = play(reload(next.sim.exportSave()))
+  after.step([goTo(tongueYard)])
+  expect(rejects(after.menu({ type: 'startEcho', tier: 2 }))).toEqual(['notAtBell'])
+  after.step([goTo(byBell)])
+  expect(rejects(after.menu({ type: 'startEcho', tier: 2 }))).toEqual([])
+  expect(after.run.echo).toMatchObject({ tier: 2, open: 2, beaten: [], named: [], kills: 0 })
+  after.step()
+  expect(reload(after.sim.exportSave()).echo).toMatchObject({ tier: 2, open: 2 })
 
-  expect([...it.broken, ...next.broken, ...last.broken]).toEqual([])
-  const again = playReplay(JSON.parse(JSON.stringify(next.exportReplay())), world)
+  expect([...it.broken, ...next.broken, ...after.broken]).toEqual([])
+  const again = playReplay(JSON.parse(JSON.stringify(next.exportReplay())), next.world)
   expect(again.finalHash).toBe(next.sim.hash())
 })
 
 test('방울을 이미 고른 굴은 단계마다 한 번 장비와 재료로 갈음한다', () => {
   const pit = 'poi.charPit'
   const done = [...ended.world.done, pit].sort()
-  const it = play(reload({ ...ended, world: { ...ended.world, done, found: done } } as SaveData))
+  const it = play(
+    endedAt(
+      { ...ended, world: { ...ended.world, done, found: done } } as SaveData,
+      'stage.charWood',
+    ),
+  )
   it.menu({ type: 'startEcho', tier: 1 })
-  const rooms = world.land.spawns.filter(({ place }) => place === pit)
+  const rooms = it.world.land.spawns.filter(({ place }) => place === pit)
   const clear = () => {
     for (const at of rooms) {
       it.step([goTo(at)])

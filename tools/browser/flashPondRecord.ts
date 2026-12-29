@@ -1,10 +1,11 @@
 // 못골이나 숲을 끝까지 도는 봇의 기록. Chrome에 넣어 돌리므로 Node의 것을 부르지 않는다(flashPond.ts).
 import type { Command, MenuCommand, SimEvent } from '../../src/shared/types.ts'
 import type { Replay } from '../../src/sim/replay.ts'
+import type { SaveData } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
 import { runPond } from '../bots/pondRun.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
+import { openStage, reload } from '../bots/storyRun.ts'
 import type { RecordedId } from './flash.ts'
 
 /** 쓰러진 뒤 결과 화면이 열리기 전까지(app/game.tsx의 DEATH_TICKS보다 짧다) */
@@ -45,12 +46,15 @@ export function sceneOf(id: RecordedId, events: readonly SimEvent[], endTick: nu
 }
 
 export function recordPonds(ids: readonly RecordedId[], seeds: readonly number[]): PondRecord[] {
-  const world = createPondWorld()
-  return seeds.flatMap((seed) =>
-    (['pond', 'forest'] as const).flatMap((until) => {
-      const wanted = ids.filter((id) => (id === 'pond') === (until === 'pond'))
-      if (wanted.length === 0) return []
-      const { replay } = runPond({ world, seed, until })
+  return seeds.flatMap((seed) => {
+    let save: SaveData | undefined
+    return (['stage.pond', 'stage.charWood'] as const).flatMap((stage) => {
+      const wanted = ids.filter((id) => (id === 'pond') === (stage === 'stage.pond'))
+      if (stage === 'stage.charWood' && wanted.length === 0) return []
+      const world = openStage(stage)
+      const run = runPond({ world, seed, save })
+      save = reload(run.save)
+      const { replay } = run
       const { events, trail } = follow(replay, world)
       const fall = events.find(({ type }) => type === 'playerDied')
       const last = fall ? fall.tick + FALL_TICKS : Number.POSITIVE_INFINITY
@@ -59,12 +63,12 @@ export function recordPonds(ids: readonly RecordedId[], seeds: readonly number[]
         const brief = events.map(({ type, tick }) => ({ type, tick }))
         return { id, seed, replay, trail, events: brief, start, end: Math.min(end, last) }
       })
-    }),
-  )
+    })
+  })
 }
 
-function follow({ seeds, entries, endTick }: Replay, world: GeneratedWorld) {
-  const sim = createSim({ runSeed: seeds.run, world })
+function follow({ seeds, entries, endTick, save }: Replay, world: GeneratedWorld) {
+  const sim = createSim({ runSeed: seeds.run, world, ...(save && { save }) })
   const events: SimEvent[] = []
   const trail: Spot[] = []
   let next = 0

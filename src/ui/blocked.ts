@@ -1,6 +1,6 @@
 // 막힌 길의 까닭. 닫힌 문과 그을음 둑에 다가서면 한 줄로 알린다. 까닭을 모르면 길을 잘못 든 줄 안다.
 import { PIT_RACKS } from '../data/chimes.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { perStage, stageHere } from '../data/world/stages/index.ts'
 import type { Vec2 } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
 import type { KeyTail } from './pondStrings.ko.ts'
@@ -18,8 +18,8 @@ const BANK_NEAR = 5
 const RACK_NEAR = 3.5
 
 /** 굴의 시렁. 첫 시렁은 제단이 끝나야 쓴다고 따로 알린다 */
-const RACKS = (VALLEY_LAYOUT.usables ?? []).filter(
-  ({ kind, poi }) => kind === 'rack' && PIT_RACKS.includes(poi),
+const RACKS = perStage(({ layout }) =>
+  (layout.usables ?? []).filter(({ kind, poi }) => kind === 'rack' && PIT_RACKS.includes(poi)),
 )
 
 const gapTo = (a: Readonly<Vec2>, b: Readonly<Vec2>, at: Readonly<Vec2>) => {
@@ -34,22 +34,23 @@ const edgeGap = (polygon: readonly Vec2[], at: Readonly<Vec2>) =>
 
 export function blockOf({ run, world, player, boss }: SimView): Block | null {
   if (!run || boss) return null
-  for (const { id, kind, at, yard } of VALLEY_LAYOUT.gates) {
+  const { gates, banks } = stageHere().layout
+  for (const { id, kind, at, yard, opens } of gates) {
     if (world.gates[id] !== false) continue
     if (Math.hypot(at.x - player.x, at.z - player.z) > GATE_NEAR) continue
     // 꺾은 도편수의 터는 다시 닫히지 않으므로, 닫혀 있으면 다른 쐐기를 든 것이다
     if (yard && run.wedge !== 'none') return { id: 'yard', count: 0 }
-    if (kind !== 'wedgeGate') continue
-    if (run.wedgesDriven < 3) return { id: 'wedges', count: 3 - run.wedgesDriven }
+    if (opens.need !== 'cleared') continue
+    return { id: kind === 'wedgeGate' ? 'wedge' : 'boss', count: 0 }
   }
-  for (const { id, polygon, clearsAt } of VALLEY_LAYOUT.banks) {
+  for (const { id, polygon, clearsAt } of banks) {
     // 안뜰의 둑은 담장 안에 있다. 문이 대신 알린다
     if (id === 'bank.courtyard' || edgeGap(polygon, player) > BANK_NEAR) continue
     const count = 3 - clearsAt - run.wedgesDriven
     if (count > 0) return { id: 'bank', count }
   }
   // 쓸 수 있으면 그 말이 먼저 뜬다. 여기까지 오면 굴의 적이 남은 것이다
-  const isShut = RACKS.some(
+  const isShut = RACKS().some(
     ({ poi, x, z }) =>
       !run.done.includes(poi) && Math.hypot(x - player.x, z - player.z) < RACK_NEAR,
   )

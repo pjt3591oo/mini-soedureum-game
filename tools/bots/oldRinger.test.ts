@@ -14,8 +14,8 @@ import { spawnEnemy } from '../../src/sim/ai/spawn.ts'
 import { takenFactor } from '../../src/sim/combat/damage.ts'
 import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { withEnding } from '../../src/sim/save/ending.ts'
+import { moveSave } from '../../src/sim/stage/stage.ts'
 import { goTo, HEAL, play, reload } from '../checks/deepPlay.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
 import { HANDS } from './bot.ts'
 import { courtyardSave } from './courtyardSave.ts'
 import { deepSave, openDeep } from './deepRun.ts'
@@ -23,6 +23,8 @@ import { createDeepWorld, DEEP_YARD } from './deepWorld.ts'
 import { createKeeperBot } from './keeperBot.ts'
 import { withLearned } from './learned.ts'
 import { runRinger } from './ringerRun.ts'
+import { stageSave } from './stageSave.ts'
+import { openStage } from './storyRun.ts'
 
 const world = createDeepWorld('boss.oldRinger')
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>
@@ -30,7 +32,7 @@ const { center } = DEEP_YARD
 
 /** 마당에 들어서 싸움을 연다. 끝까지 보려고 틱마다 채운다 */
 function fight() {
-  const it = openDeep(world)
+  const it = openDeep(world, deepSave('job.quencher', 8, 'stage.sunkenStreet'))
   it.player.x = center.x
   it.player.z = center.z + 12
   const step = () => {
@@ -136,7 +138,7 @@ describe('옛 종지기', () => {
     expect(it.problems).toEqual([])
   })
 
-  test('꺾으면 쐐기 없이 정해진 이름쇠를 주고, 다시 서지 않으며, 저장에 남는다', () => {
+  test('꺾으면 쐐기 없이 정해진 이름쇠를 주고 거리를 깨며, 다시 서지 않고, 저장에 남는다', () => {
     const it = fight()
     it.enemy.health = 0
     const events = it.step()
@@ -145,7 +147,10 @@ describe('옛 종지기', () => {
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'ticketsGained', count: OLD_RINGER.first.tickets }),
     )
-    expect(it.state.land?.beaten).toEqual([])
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'stageCleared', stage: 'stage.sunkenStreet' }),
+    )
+    expect(it.state.land?.beaten).not.toContain('boss.oldRinger')
     const save = it.sim.exportSave()
     expect(JSON.stringify(save)).toContain(OLD_RINGER.first.unique)
     expect(save.ringerDown).toBe(true)
@@ -245,9 +250,12 @@ test.each(['이야기', '되울림'])(
     if (!yard) throw new Error('마당이 없다')
     const isEcho = mode === '되울림'
     const save = isEcho
-      ? withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5)
-      : courtyardSave()
-    const game = play(createPondWorld(), reload(save))
+      ? moveSave(
+          withEnding({ ...courtyardSave(), level: LEVEL_MAX, xp: 0 }, 5),
+          'stage.sunkenStreet',
+        )
+      : stageSave('stage.sunkenStreet', { did: 'all' })
+    const game = play(openStage('stage.sunkenStreet'), reload(save))
     game.step([goTo(STREET_GATE)], 2)
     game.step([{ type: 'enterStreet' }])
     if (isEcho) game.menu({ type: 'startEcho', tier: 1 })
@@ -266,7 +274,10 @@ test.each(['이야기', '되울림'])(
     expect(isWon).toBe(true)
     game.step([HEAL], 60)
     expect(game.state().boss).toBeNull()
-    expect(!!game.state().run?.ringerDown).toBe(!isEcho)
+    // 되울림에 든 저장은 이야기에서 이미 꺾었다. 단계의 처치는 되울림의 칸에 따로 적는다
+    const run = game.state().run
+    expect(run?.ringerDown).toBe(true)
+    expect(run?.echo?.beaten ?? []).toEqual(isEcho ? ['boss.oldRinger'] : [])
     expect(game.broken).toEqual([])
   },
   30_000,

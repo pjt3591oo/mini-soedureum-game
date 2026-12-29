@@ -37,6 +37,8 @@ export type StructureKind =
   | 'steps'
   | 'railing'
   | 'waterWheel'
+  // 굴림바퀴의 터 둘레 물에 선 큰 수차
+  | 'greatWheel'
   | 'jetty'
   | 'waterReed'
   | 'deadTree'
@@ -96,6 +98,34 @@ export type StructureKind =
   | 'streetStair'
   | 'questBoard'
   | 'siegeCart'
+  // 더미 마을(찌끼벌)
+  | 'ladleHouse'
+  | 'scrapWall'
+  | 'pipeFlare'
+  | 'scrapLine'
+  // 숯막 마을과 거목의 골짜기
+  | 'logHut'
+  | 'charHeap'
+  | 'fallenGiant'
+  | 'giantRoots'
+  // 바람막이 마을과 넓힌 능선
+  | 'leeHouse'
+  | 'leeTent'
+  | 'ribScreen'
+  | 'snowWall'
+  | 'iceFall'
+  | 'bellowsTower'
+  // 문앞 마을과 폐허가 된 주조 도시(대주조당)
+  | 'rampart'
+  | 'rampartTower'
+  | 'outerGate'
+  | 'blastFurnace'
+  | 'moldHall'
+  | 'guardStatue'
+  | 'gantryCrane'
+  | 'trebuchet'
+  | 'campTent'
+  | 'palisade'
   // 걷는 땅에 선 나무(wayTrees.ts). 막는 것은 가는 줄기뿐이고, 그림은 풀과 함께 그린다
   | 'wayTree'
 
@@ -146,6 +176,7 @@ const SIZES = {
   steps: [3, 0.9, 1.8],
   railing: [3, 1, 0.3],
   waterWheel: [6, 6, 1],
+  greatWheel: [11, 11, 1.8],
   jetty: [2, 0.6, 4],
   waterReed: [0.8, 1.2, 0.8],
   deadTree: [0.6, 6, 0.6],
@@ -203,7 +234,31 @@ const SIZES = {
   streetMouth: [6, 4.8, 3],
   streetStair: [5, 4.6, 2.4],
   questBoard: [3, 2.8, 0.7],
+  logHut: [5, 3.6, 4],
+  charHeap: [2.8, 1.2, 2.2],
+  fallenGiant: [12, 2.8, 3],
+  giantRoots: [6, 4.4, 2.2],
   wayTree: [0.5, 5, 0.5],
+  rampart: [6, 6.4, 3],
+  rampartTower: [6, 9.6, 6],
+  outerGate: [13, 9, 3.4],
+  blastFurnace: [7, 10, 7],
+  moldHall: [9, 7.2, 2.4],
+  guardStatue: [2, 5.6, 2],
+  gantryCrane: [14, 8.4, 2],
+  trebuchet: [4.6, 5.6, 2.6],
+  campTent: [4.2, 2.7, 3.2],
+  palisade: [4, 1.7, 0.9],
+  leeHouse: [4.6, 3, 3.2],
+  leeTent: [3.6, 2.7, 3],
+  ribScreen: [5, 3.6, 1.1],
+  snowWall: [4, 1.15, 0.9],
+  iceFall: [2.6, 3, 1],
+  bellowsTower: [7, 9, 7],
+  ladleHouse: [6, 4.6, 4.4],
+  scrapWall: [4, 2.2, 0.5],
+  pipeFlare: [1.4, 2.6, 1.4],
+  scrapLine: [6, 3.2, 0.4],
 } as const
 
 export function moduleAt(kind: keyof typeof SIZES, at: Readonly<Vec2>, facing: number): Structure {

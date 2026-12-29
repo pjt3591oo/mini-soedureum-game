@@ -2,8 +2,10 @@
 import { expect, test } from 'vitest'
 import { ATTACKS } from '../../data/enemies.ts'
 import { LOG_FLIGHT_TICKS, REGION_ENEMIES } from '../../data/regionFoes.ts'
+import { STAGES } from '../../data/stages.ts'
 import { STREET_ENEMIES } from '../../data/streetFoes.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { enterStage } from '../../data/world/stages/index.ts'
+import { STAGE_IDS } from '../../shared/stages.ts'
 import { createAct, POSE_AT } from './motion.ts'
 import {
   FOE_ARMS,
@@ -134,8 +136,10 @@ test('숯개는 달릴 때 등이 접혔다 펴진다', () => {
   expect(Math.max(...reach) - Math.min(...reach)).toBeGreaterThan(0.4)
 })
 
+const REGIONS = STAGE_IDS.map((id) => STAGES[id].region)
+
 test('비틀쇠는 지역마다 색과 등의 조각이 다르고 크기는 0.9~1.12배다', () => {
-  const regions = VALLEY_LAYOUT.regions.map(({ id }) => id)
+  const regions = REGIONS
   const humps = regions.map((region) => {
     const { hump } = SHAMBLER_REGIONS[region]
     expect(visualIn('enemy.shambler', region).parts.map(({ shape }) => shape)).toContain(hump)
@@ -150,12 +154,13 @@ test('비틀쇠는 지역마다 색과 등의 조각이 다르고 크기는 0.9~
   expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.18)
 })
 
-test('지역은 골짜기의 자리로 정한다', () => {
-  expect(regionAt(621, 846)).toBe('region.pondVillage')
-  expect(regionAt(512, 512)).toBe('region.greatFoundry')
-  expect(regionAt(60, 560)).toBe('region.charWood')
-  expect(regionAt(960, 600)).toBe('region.slagFlat')
-  expect(regionAt(-50, -50)).toBeNull()
+test('지역은 지금 스테이지로 정하고 땅 밖은 모른다', () => {
+  for (const id of STAGE_IDS) {
+    enterStage(id)
+    expect(regionAt(60, 560)).toBe(STAGES[id].region)
+    expect(regionAt(-50, -50)).toBeNull()
+  }
+  enterStage('stage.pond')
 })
 
 test('어디서나 나오는 네 종도 지역마다 다른 조각을 달고 예고를 읽는 파트는 그대로다', () => {
@@ -171,7 +176,7 @@ test('어디서나 나오는 네 종도 지역마다 다른 조각을 달고 예
     expect(isRegional(id)).toBe(true)
     const plain = createVisual(id)
     expect(visualIn(id, null)).toBe(plain)
-    for (const { id: region } of VALLEY_LAYOUT.regions) {
+    for (const region of REGIONS) {
       const { parts, frame, pose } = visualIn(id, region)
       const shapes = parts.map(({ shape }) => shape)
       expect(shapes, `${id} ${region}`).toContain(REGION_PIECES[region])
@@ -263,7 +268,7 @@ test('떼로 나오는 네 종은 모습이 셋이고 칸과 세대로만 고르
     expect(new Set(outlines).size).toBe(3)
     looks.forEach((look, at) => {
       expect(visualIn(id, null, at)).toBe(look)
-      for (const region of [null, ...VALLEY_LAYOUT.regions.map((each) => each.id)]) {
+      for (const region of [null, ...REGIONS]) {
         const visual = visualIn(id, region, at)
         expect(visualsOf(id)).toContain(visual)
         expect(visual.pose).toBe(look.pose)

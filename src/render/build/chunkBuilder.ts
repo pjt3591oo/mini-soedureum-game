@@ -5,6 +5,7 @@ import { type BakeInput, bakeRows, fixedLight, LIGHTMAP_SIZE, moonVisibility } f
 import { boundingRadius, unpackColliders } from './colliders.ts'
 import { landShare, yardAway } from './farLands.ts'
 import { runShare } from './foundryFloor.ts'
+import { sunkenShare } from './sunkenFloor.ts'
 import {
   ashDepth,
   burntAt,
@@ -190,6 +191,13 @@ function groundOf(terrain: TerrainMap, originX: number, originZ: number): Uint8A
 function landOf(terrain: TerrainMap, originX: number, originZ: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(VERTS * VERTS * 4)
   const { slag, ridge, foundry } = terrain
+  if (terrain.sunken) {
+    for (let i = 0; i < VERTS * VERTS; i++)
+      sunkenShare(originX + (i % VERTS), originZ + Math.floor(i / VERTS)).forEach((share, k) => {
+        out[i * 4 + k] = Math.round(255 * share)
+      })
+    return out
+  }
   if (!slag && !ridge && !foundry) return out
   for (let j = 0; j < VERTS; j++) {
     for (let i = 0; i < VERTS; i++) {

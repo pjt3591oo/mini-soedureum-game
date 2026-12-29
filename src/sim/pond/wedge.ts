@@ -2,12 +2,14 @@
 // 끼우고 박지 않은 쐐기는 든 것이다. 저장에는 꺾은 도편수와 박은 수만 남으므로, 불러오면 다시 손에 있다.
 import { HOT_GATE, WEDGE } from '../../data/places.ts'
 import { bandAtLeast } from '../../data/player.ts'
+import { stageOfBoss } from '../../data/stages.ts'
 import type { WorldLayout } from '../../data/world/worldDef.ts'
 import type { ForemanId } from '../../shared/ids.ts'
 import type { Shape, Vec2 } from '../../shared/types.ts'
 import type { SimContext } from '../context.ts'
 import { wearRattle } from '../player/build.ts'
 import { rattleRings, SKILL_SLOTS } from '../save/catalog.ts'
+import { clearStage } from '../stage/stage.ts'
 import { setProgressGates, setSootStage } from '../world/doors.ts'
 import { overlapsShape } from '../world/shapes.ts'
 import { HEAT_OF } from './gates.ts'
@@ -32,19 +34,21 @@ export function wedgeOwner(
   return wedgeFrom ?? beaten[beaten.length - 1]
 }
 
-/** 다음 쐐기의 받침. 배치의 순서대로 채운다. 받침이 없는 배치면 undefined다 */
-export const nextSocket = (layout: WorldLayout, wedgesDriven: number): Vec2 | undefined =>
-  layout.heatables.filter(({ kind }) => kind === 'wedge')[wedgesDriven]?.at
-
-/** 받침에 손을 대면 쐐기문 종에 닿은 것으로 친다. 쐐기를 들고 온 길을 다시 걷지 않는다. 울리지 않은 종이면 그대로다 */
-function touchGate({ state }: SimContext, run: RunState): void {
-  if (state.land?.rung.includes(WEDGE.bell)) run.lastTouched = WEDGE.bell
+/** 든 쐐기의 받침. 쐐기의 주인이 사는 스테이지의 출구에만 있다. 받침이 여럿이면 박은 차례대로 채운다 */
+export function nextSocket(
+  layout: WorldLayout,
+  beaten: readonly ForemanId[],
+  run: Readonly<Pick<RunState, 'wedgesDriven' | 'wedgeFrom'>>,
+): Vec2 | undefined {
+  const owner = wedgeOwner(beaten, run)
+  if (!owner || !layout.pois.some(({ boss }) => boss === owner)) return undefined
+  const sockets = layout.heatables.filter(({ kind }) => kind === 'wedge')
+  return sockets[Math.min(run.wedgesDriven, sockets.length - 1)]?.at
 }
 
 /** 6단계. 다음 받침에 끼운다 */
 export function seatWedge(ctx: SimContext, run: RunState, { x, z }: Readonly<Vec2>): void {
   run.wedge = { ...NO_WEDGE, seated: true }
-  touchGate(ctx, run)
   ctx.emit({ type: 'wedgeSeated', index: run.wedgesDriven, x, z })
   requestSave(ctx, run, 'wedge')
 }
@@ -59,7 +63,7 @@ export function strikeWedge(
   const { player, run } = ctx.state
   const { land } = ctx.world
   if (!run?.wedge.seated || !land) return false
-  const at = nextSocket(land.layout, run.wedgesDriven)
+  const at = nextSocket(land.layout, ctx.state.land?.beaten ?? [], run)
   if (!at || !overlapsShape(shape, player.x, player.z, facing, at.x, at.z, WEDGE.radius))
     return false
   const heat = HEAT_OF[player.band]
@@ -79,7 +83,6 @@ function driveWedge(ctx: SimContext, run: RunState, at: Readonly<Vec2>): void {
   run.wedgesDriven = (index + 1) as 1 | 2 | 3
   delete run.wedgeFrom
   run.wedge = { ...NO_WEDGE }
-  touchGate(ctx, run)
   const sootStage = (3 - run.wedgesDriven) as 0 | 1 | 2
   setSootStage(ctx, sootStage)
   setProgressGates(ctx, false)
@@ -89,6 +92,7 @@ function driveWedge(ctx: SimContext, run: RunState, at: Readonly<Vec2>): void {
   if (owner) ctx.emit({ type: 'regionFinished', boss: owner, index, ...at })
   if (owner === 'boss.charMother') ctx.emit({ type: 'forestFinished', ...at })
   if (run.wedgesDriven === 3) ctx.emit({ type: 'allWedgesDriven', ...at })
+  if (owner) clearStage(ctx, run, stageOfBoss(owner), at)
   requestSave(ctx, run, 'wedge')
 }
 

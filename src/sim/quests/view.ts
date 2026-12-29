@@ -2,11 +2,16 @@
 
 import { DELVE_GATES, frontOf } from '../../data/delve.ts'
 import { BOUNTIES, BOUNTY, FAVOR_STEPS, FAVORS, favorOf, QUEST } from '../../data/quests.ts'
-import { STREET_GATE } from '../../data/street.ts'
-import { NPCS } from '../../data/village.ts'
+import { STAGES } from '../../data/stages.ts'
 import { TICKS_PER_SEC } from '../../shared/constants.ts'
 import { distance } from '../../shared/math.ts'
-import type { FavorData, QuestMark, QuestSpec, QuestView } from '../../shared/quests.ts'
+import {
+  FAVOR_NPCS,
+  type FavorData,
+  type QuestMark,
+  type QuestSpec,
+  type QuestView,
+} from '../../shared/quests.ts'
 import { STREET_REGION } from '../../shared/street.ts'
 import type { DeepReadonly } from '../../shared/types.ts'
 import { countLiving, rosterOf } from '../ai/wake.ts'
@@ -25,7 +30,7 @@ const bank = { depth: 0, inX: 0, inZ: 0 }
 
 /** 그 지역의 산 무리 가운데 가장 가까운 것. `enemy`를 주면 그것이 살아 있는 무리다 */
 function nearestPack({ state, world }: Place, { region, enemy }: Task): QuestMark | null {
-  const land = region === STREET_REGION ? streetLand() : world.land
+  const land = state.run?.street?.inside ? streetLand() : world.land
   const now = landHere(state)
   if (!land || !now) return null
   let found: QuestMark | null = null
@@ -49,10 +54,9 @@ function nearestPack({ state, world }: Place, { region, enemy }: Task): QuestMar
 function markOf(ctx: Place, run: DeepReadonly<RunState>, task: Task): QuestMark | null {
   // 굴과 거리의 자리는 골짜기와 겹친다. 다른 땅에 있으면 들어가는 곳만 가리킨다
   if (run.delve) return null
-  const isStreet = task.region === STREET_REGION
-  if (isStreet !== !!run.street?.inside) {
-    return isStreet ? { x: STREET_GATE.x, z: STREET_GATE.z, radius: 0 } : null
-  }
+  if (run.street?.inside && task.region !== STREET_REGION) return null
+  // 다른 스테이지의 일이면 여기에는 가리킬 데가 없다
+  if (task.region && task.region !== STAGES[run.stage.now].region) return null
   switch (task.kind) {
     case 'hunt':
     case 'gather':
@@ -61,9 +65,10 @@ function markOf(ctx: Place, run: DeepReadonly<RunState>, task: Task): QuestMark 
       return task.bounty ? { ...BOUNTIES[task.bounty].at, radius: BOUNTY.mark } : null
     case 'delve': {
       const { player } = ctx.state
-      const gates = DELVE_GATES.filter(({ id }) => !task.gate || id === task.gate).map((each) =>
-        frontOf(each),
-      )
+      const gates = DELVE_GATES.filter(
+        ({ id, region }) =>
+          region === STAGES[run.stage.now].region && (!task.gate || id === task.gate),
+      ).map((each) => frontOf(each))
       const near = gates.toSorted((a, b) => distance(player, a) - distance(player, b)).at(0)
       return near ? { ...near, radius: 0 } : null
     }
@@ -77,15 +82,15 @@ function markOf(ctx: Place, run: DeepReadonly<RunState>, task: Task): QuestMark 
   }
 }
 
-const personMark = (npc: string): QuestMark | null => {
-  const at = NPCS.find(({ id }) => id === npc)
+const personMark = ({ world }: Place, npc: string): QuestMark | null => {
+  const at = world.land?.layout.usables?.find((each) => each.npc === npc)
   return at ? { x: at.x, z: at.z, radius: 0 } : null
 }
 
 export function createQuestView(ctx: Place, run: DeepReadonly<RunState>): () => QuestView | null {
   const { state } = ctx
   const favorsOf = (): Omit<FavorData, 'mark'>[] =>
-    NPCS.map(({ id: npc }) => {
+    FAVOR_NPCS.map((npc) => {
       const {
         done,
         have = 0,
@@ -130,7 +135,7 @@ export function createQuestView(ctx: Place, run: DeepReadonly<RunState>): () => 
         ? markOf(ctx, run, FAVORS[favor])
         : run.delve || run.street?.inside
           ? null
-          : personMark(npc),
+          : personMark(ctx, npc),
     )
     return JSON.stringify({ cells, favors })
   })
@@ -165,7 +170,7 @@ export function createQuestView(ctx: Place, run: DeepReadonly<RunState>): () => 
         prices: { named: ticketPrice(ctx, run, 'named'), set: ticketPrice(ctx, run, 'set') },
         namedSlots: slots(),
         favors: favorsOf().map((each, i) => ({ ...each, mark: at.favors[i] ?? null })),
-        helps: NPCS.flatMap(({ id }) => (hasHelp(run, id) ? id : [])),
+        helps: FAVOR_NPCS.filter((npc) => hasHelp(run, npc)),
         finished: quests.finished,
         caught: quests.caught,
         items: quests.drops.map(({ no, item, x, z }) => ({ no, item, x, z })),

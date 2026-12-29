@@ -12,12 +12,15 @@ import {
   QUEST_ITEMS,
   QUEST_REGIONS,
 } from '../../data/quests.ts'
-import { NPCS } from '../../data/village.ts'
 import { ECHO_TIERS } from '../../shared/echo.ts'
-import { BOUNTY_IDS, type QuestCell, type QuestSave, type QuestSpec } from '../../shared/quests.ts'
+import {
+  BOUNTY_IDS,
+  FAVOR_NPCS,
+  type QuestCell,
+  type QuestSave,
+  type QuestSpec,
+} from '../../shared/quests.ts'
 import { isFreshQuests } from '../quests/state.ts'
-
-const NPC_IDS = NPCS.map(({ id }) => id)
 
 type Raw = Readonly<Record<string, unknown>>
 type Repair = (path: string) => void
@@ -140,10 +143,10 @@ export function inspectQuests(root: Raw, repair: Repair): QuestSave | null {
   const rawFavors = own(raw, 'favors')
   if (!isObject(rawFavors)) repair('quests.favors')
   else {
-    if (Object.keys(rawFavors).some((id) => !NPC_IDS.some((npc) => npc === id))) {
+    if (Object.keys(rawFavors).some((id) => !FAVOR_NPCS.some((npc) => npc === id))) {
       repair('quests.favors')
     }
-    for (const npc of NPC_IDS) {
+    for (const npc of FAVOR_NPCS) {
       const each = own(rawFavors, npc)
       if (each === undefined) continue
       const path = `quests.favors.${npc}`

@@ -1,6 +1,6 @@
 // 곁에 온 마을 사람의 이름표. 머리 위에 이름과 하는 일을 띄운다. 자리는 1px보다 잘게 바뀔 때 다시 그리지 않는다.
 import { signal } from '@preact/signals'
-import { NPCS } from '../data/village.ts'
+import { stageHere } from '../data/world/stages/index.ts'
 import type { NpcId } from '../shared/ids.ts'
 import type { QuestView } from '../shared/quests.ts'
 import type { Vec2 } from '../shared/types.ts'
@@ -33,13 +33,15 @@ export function tagsOf(view: SimView, { focus, distance, aspect }: Camera): stri
   if (!run || run.delve || run.street || view.boss) return ''
   const { use } = run
   const talking = use?.kind === 'npc' ? use.npc : null
-  return NPCS.flatMap(({ id, x, z }) => {
-    if (Math.hypot(x - player.x, z - player.z) > REACH) return []
-    const at = spotOf(x - focus.x, z - focus.z, ABOVE, distance, aspect)
-    return [
-      `${id}:${at.x.toFixed(2)}:${at.y.toFixed(2)}:${id === talking ? 1 : 0}:${markOf(run.quests, id)}`,
-    ]
-  }).join(',')
+  return stageHere()
+    .village.folk.flatMap(({ id, x, z }) => {
+      if (Math.hypot(x - player.x, z - player.z) > REACH) return []
+      const at = spotOf(x - focus.x, z - focus.z, ABOVE, distance, aspect)
+      return [
+        `${id}:${at.x.toFixed(2)}:${at.y.toFixed(2)}:${id === talking ? 1 : 0}:${markOf(run.quests, id)}`,
+      ]
+    })
+    .join(',')
 }
 
 export function createNpcTags() {

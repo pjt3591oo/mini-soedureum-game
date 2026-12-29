@@ -1,5 +1,4 @@
 // 쓰는 것과 줍는 것(01의 5.1·7.2·8.5·12.4절). 거리는 m, 시간은 틱이다.
-import type { PoiId } from '../shared/ids.ts'
 
 export const USE = {
   /** F가 닿는 거리. 쓰는 것의 가장자리부터 잰다 */
@@ -17,11 +16,7 @@ export const HOT_GATE = { coolTicks: 240 } as const
 export const WIND_ZONE = { coolPerSec: 30 } as const
 
 /** 받침에 끼운 쐐기의 반경(m). 쓰는 거리와 때리는 판정이 함께 쓴다 */
-export const WEDGE = {
-  radius: 0.45,
-  /** 받침이 딸린 곁종. 끼우거나 박으면 여기에 닿은 것이다 */
-  bell: 'poi.gateBell' satisfies PoiId,
-} as const
+export const WEDGE = { radius: 0.45 } as const
 
 /** 상자를 열면 차는 못물병의 칸 */
 export const CHEST_FLASKS = 1

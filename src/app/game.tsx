@@ -19,6 +19,7 @@ import type { OpenedSave } from './autosave.ts'
 import { endingCommands } from './endingFlow.ts'
 import { loadLoadout, loadoutCommands, saveLoadout } from './loadout.ts'
 import { createOptions } from './options.ts'
+import { handOver } from './passing.ts'
 import { createPondGame, type PondGame } from './pondGame.ts'
 import { loadRunNotes } from './runNotes.ts'
 import { type Session, type Stage, startSession } from './session.ts'
@@ -59,7 +60,7 @@ export interface GameOptions {
   opened?: OpenedSave
   /** 제목에서 '새로 시작'을 고르고 다시 연 것이다. 묻지 않고 바로 시작한다 */
   isNew?: boolean
-  /** 엔딩 뒤에 '이어 하기'를 고르고 다시 연 것이다. 저장된 데서 바로 잇는다 */
+  /** 엔딩 뒤에 '이어 하기'를 고르거나 다른 스테이지로 건너가며 다시 연 것이다. 저장된 데서 바로 잇는다 */
   isAgain?: boolean
   /** 엔딩 뒤에 '골짜기를 다시 울린다'를 고르고 다시 연 것이다. 저장된 데서 잇고 되울림 1단계를 울린다 */
   isEcho?: boolean
@@ -68,7 +69,7 @@ export interface GameOptions {
 const shortOf = (job: JobId) => job.slice('job.'.length)
 
 /** 주소의 해시로 넘기는 말. 다시 여는 것이 무대를 바꾸는 가장 확실한 길이다 */
-const ROUTES = ['new', 'practice', 'again', 'echo'] as const
+const ROUTES = ['new', 'practice', 'again', 'echo', 'stage'] as const
 export type Route = (typeof ROUTES)[number] | null
 /** 새 회차는 고른 직업을 함께 넘긴다: `#new-chain` */
 const reopen = (route: Exclude<Route, null>, job?: JobId) => {
@@ -221,6 +222,10 @@ export function startGame(
       // 저장하지 않는 시험 장면은 같은 주소를 다시 연다
       onEcho: () => (opened ? reopen('echo') : location.reload()),
       onAgain: () => (opened ? reopen('again') : location.reload()),
+      onStage(held) {
+        if (held) handOver(sessionStorage, held)
+        reopen('stage')
+      },
     })
 
   const session = startSession(canvas, stage, {

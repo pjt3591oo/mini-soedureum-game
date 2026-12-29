@@ -2,9 +2,16 @@
 import { isElite } from '../../data/enemies.ts'
 import { BOUNTIES, FAVOR_STEPS, FAVORS, favorOf, GATHER, QUEST } from '../../data/quests.ts'
 import { hash } from '../../shared/hash.ts'
-import type { NpcId, RegionId } from '../../shared/ids.ts'
+import type { RegionId } from '../../shared/ids.ts'
 import { distance } from '../../shared/math.ts'
-import type { BountyId, FavorId, FavorKind, QuestItemId, QuestSpec } from '../../shared/quests.ts'
+import type {
+  BountyId,
+  FavorId,
+  FavorKind,
+  FavorNpc,
+  QuestItemId,
+  QuestSpec,
+} from '../../shared/quests.ts'
 import type { DeepReadonly, Vec2 } from '../../shared/types.ts'
 import type { EnemyState } from '../ai/enemyState.ts'
 import { addSorted } from '../ai/wake.ts'
@@ -23,8 +30,8 @@ export interface Task extends Omit<Partial<QuestSpec>, 'kind'> {
 /** 지금 맡은 부탁 */
 export function activeFavors(
   quests: DeepReadonly<QuestState>,
-): { npc: NpcId; favor: FavorId; have: number }[] {
-  return (Object.keys(quests.favors) as NpcId[]).flatMap((npc) => {
+): { npc: FavorNpc; favor: FavorId; have: number }[] {
+  return (Object.keys(quests.favors) as FavorNpc[]).flatMap((npc) => {
     const { done, have } = quests.favors[npc] ?? { done: 0 }
     if (have === undefined || done >= FAVOR_STEPS) return []
     return [{ npc, favor: favorOf(npc, done), have }]

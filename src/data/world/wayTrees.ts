@@ -1,5 +1,5 @@
 // 길섶에 선 나무(02의 2.4절, 04의 9.2절). 걷는 땅에 서므로 가는 줄기가 진짜로 막는다.
-// 길, 시설, 무리의 자리, 문, 상자, 보스의 터를 비우고 골랐다. 규칙은 tools/checks/wayTrees.test.ts가 지킨다.
+// 길, 시설, 무리의 자리, 문, 상자, 보스의 터를 비우고 골랐다. 규칙은 tools/checks/stageGround.test.ts가 지킨다.
 import { moduleAt, type Structure } from './structures.ts'
 
 type Growth = 'leaf' | 'bare'

@@ -68,42 +68,44 @@
   font-size: 30px;
 }
 
-.ending-result .nine {
+.ending-result .bells {
   display: flex;
-  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 
-.ending-result .nine .glyph {
+.ending-result .bells .glyph {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 18px;
+  height: 18px;
 }
 
-.ending-result .nine i {
+.ending-result .bells i {
   color: var(--ink-dim);
 }
 
-.ending-result .nine .rung .glyph {
+.ending-result .bells .rung .glyph {
   fill: currentColor;
 }
 
 /* 울리지 않은 종은 색이 아니라 점선으로 가린다 */
-.ending-result .nine i:not(.rung) .glyph {
+.ending-result .bells i:not(.rung) .glyph {
   stroke-width: 5;
   stroke-dasharray: 14 7;
 }
 
-.ending-result .nine .rung {
+.ending-result .bells .rung {
   color: var(--ember-ink);
 }
 
 /* 칠한 종은 울린 것만 달아 있고, 울리지 않은 것은 식은 채 점선에 갇혀 있다 */
-.ending-result .nine .art {
-  width: 27px;
-  height: 27px;
+.ending-result .bells .art {
+  width: 18px;
+  height: 18px;
 }
 
-.ending-result .nine i:not(.rung) .art {
+.ending-result .bells i:not(.rung) .art {
   outline: 1px dashed var(--ink-dim);
   outline-offset: -1px;
   filter: grayscale(1) brightness(0.5);

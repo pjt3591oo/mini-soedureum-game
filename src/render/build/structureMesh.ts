@@ -34,6 +34,14 @@ const VARIED: ReadonlySet<PondKind> = new Set([
     'coldFlow',
     'flowCurb',
     'canalEdge',
+    'scrapWall',
+    'rampart',
+    'moldHall',
+    'campTent',
+    'palisade',
+    'leeHouse',
+    'snowWall',
+    'iceFall',
   ] as const),
 ])
 

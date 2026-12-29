@@ -1,13 +1,19 @@
-// 봇이 못골을 끝낸 뒤 의뢰판에서 의뢰를 맡아 마친다. 사람이 낼 수 있는 명령만 쓴다.
+// 못골을 깬 저장을 이은 봇이 의뢰판에서 의뢰를 맡아 마친다. 사람이 낼 수 있는 명령만 쓴다.
 import { expect, test } from 'vitest'
 import { playReplay } from '../../src/sim/replay.ts'
-import { createPondWorld } from '../checks/pondWorld.ts'
 import { runPond } from './pondRun.ts'
+import { stageSave } from './stageSave.ts'
+import { openStage } from './storyRun.ts'
+import { yardSave } from './yardRun.ts'
 
-const world = createPondWorld()
+const world = openStage('stage.pond')
 
-test('의뢰 둘을 맡아 싸우고 그 자리에서 보상을 받는다', () => {
-  const { save } = runPond({ world, seed: 3 })
+test('의뢰 둘을 맡아 싸우고 그 자리에서 보상을 받는다', { timeout: 120_000 }, () => {
+  const save = stageSave('stage.pond', {
+    seed: 3,
+    cleared: true,
+    body: yardSave(3, 'head.pick', 3),
+  })
   const run = runPond({ world, seed: 3, save, quests: 2, maxTicks: 72_000 })
   expect(run.problems).toEqual([])
   expect(run.finished).toBe(true)

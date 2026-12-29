@@ -1,11 +1,15 @@
-import { expect, test } from 'vitest'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { enterStage, STAGE_MAPS } from '../../data/world/stages/index.ts'
 import type { SimEvent } from '../../shared/types.ts'
 import type { SimView } from '../../sim/view.ts'
 import { createMusicDirector } from './director.ts'
 import type { MusicInput } from './types.ts'
 
-const gate = VALLEY_LAYOUT.gates.find(({ kind }) => kind === 'wedgeGate')?.at ?? { x: 0, z: 0 }
+// 쐐기를 박는 문이 있는 스테이지
+beforeAll(() => enterStage('stage.charWood'))
+afterAll(() => enterStage('stage.pond'))
+const { gates } = STAGE_MAPS['stage.charWood'].layout
+const gate = gates.find(({ kind }) => kind === 'wedgeGate')?.at ?? { x: 0, z: 0 }
 interface Scene {
   place?: MusicInput['place']
   player?: object

@@ -1,9 +1,10 @@
 // 이어 도는 소리(02의 15.2절 7·15·20·26·31·38번). 뷰에서 지금 돌아야 할 것과 그 크기를 정한다.
 // 소리를 내지 않으므로 Node에서 검사할 수 있다. 켜고 끄고 옮겨 가는 것은 mixer가 한다.
-import { SIDE_BELLS } from '../data/bellNotes.ts'
+import { bellOf } from '../data/bellNotes.ts'
 import type { AmbiencePlace, CueVariant } from '../data/soundCues.ts'
-import { PIT_RADIUS, PITS } from '../data/world/outerTerrain.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { PIT_RADIUS } from '../data/world/outerTerrain.ts'
+import { regionHere } from '../data/world/stages/here.ts'
+import { perStage } from '../data/world/stages/index.ts'
 import type { RegionId } from '../shared/ids.ts'
 import type { Vec2 } from '../shared/types.ts'
 import type { SimView } from '../sim/view.ts'
@@ -50,16 +51,19 @@ const STREET_BED = [
   { place: 'region.greatFoundry', gain: 0.5, rate: 0.6 },
 ] as const
 
+const bellsHere = perStage(({ layout }) =>
+  layout.pois.flatMap(({ id, kind, at }) =>
+    kind === 'sideBell' ? [{ poi: id, bell: bellOf(id), x: at.x, z: at.z }] : [],
+  ),
+)
+const pitsHere = perStage(({ layout }) => layout.pois.filter(({ kind }) => kind === 'moldPit'))
+
 /** 가까울수록 1, `reach`에서 0 */
 const near = (far: number, reach: number) => Math.max(0, 1 - far / reach)
 
 /** 프레임마다 한 번 부른다. 돌려준 배열은 다음 호출에 다시 쓴다 */
 export function createSoundscape({ fires }: SoundPlaces = NO_PLACES) {
   const calls: LoopCall[] = []
-  const bells = SIDE_BELLS.flatMap(({ poi }, bell) => {
-    const at = VALLEY_LAYOUT.pois.find(({ id }) => id === poi)?.at
-    return at ? [{ poi, bell, ...at }] : []
-  })
 
   const add = (variant: CueVariant, gain: number, fade: number, { pan = 0, rate = 1 } = {}) => {
     if (gain > 0.01) calls.push({ variant, gain, rate, pan, fade })
@@ -104,7 +108,7 @@ export function createSoundscape({ fires }: SoundPlaces = NO_PLACES) {
 
   const addBellHum = ({ run, player }: SimView) => {
     if (!run) return
-    for (const { poi, bell, x, z } of bells) {
+    for (const { poi, bell, x, z } of bellsHere()) {
       const [dx, dz] = [x - player.x, z - player.z]
       const far = Math.hypot(dx, dz)
       if (far >= REACH.bell || run.bells.includes(poi)) continue
@@ -151,30 +155,17 @@ export function createSoundscape({ fires }: SoundPlaces = NO_PLACES) {
   }
 }
 
-/** 환경음, 울림, 음악이 함께 쓰는 선 자리. 비탈 너머면 null이다 */
+/** 환경음, 울림, 음악이 함께 쓰는 선 자리. 땅 밖이면 null이다 */
 export const placeOf = ({ run, player }: SimView): SoundPlace | null => {
   if (!run) return PRACTICE
-  // 거리의 좌표는 골짜기와 겹친다. 자리보다 먼저 본다
+  // 거리의 좌표는 스테이지의 땅과 겹친다. 자리보다 먼저 본다
   if (run.street) return STREET
-  return isInPit(player) ? 'pit' : regionAt(player)
+  return isInPit(player) ? 'pit' : regionHere(player.x, player.z)
 }
 
 /** 굴 안에서는 바깥의 소리가 막힌다 */
 const isInPit = ({ x, z }: Readonly<Vec2>): boolean =>
-  Object.values(PITS).some(({ center }) => Math.hypot(center.x - x, center.z - z) <= PIT_RADIUS)
-
-/** 원을 먼저 본다(02의 2.2절). 비탈 너머처럼 어느 지역도 아니면 null이다 */
-export function regionAt(at: Readonly<Vec2>): RegionId | null {
-  const { regions } = VALLEY_LAYOUT
-  for (const { id, area } of regions) {
-    if (!('circle' in area)) continue
-    if (Math.hypot(at.x - area.circle.x, at.z - area.circle.z) <= area.radius) return id
-  }
-  for (const { id, area } of regions) {
-    if ('polygon' in area && isInside(at, area.polygon)) return id
-  }
-  return null
-}
+  pitsHere().some(({ at }) => Math.hypot(at.x - x, at.z - z) <= PIT_RADIUS)
 
 type Points = readonly Readonly<Vec2>[]
 

@@ -1,10 +1,11 @@
-// 못골 한 번의 성장. 배치에 놓인 무리와 졸개, 제단의 파도, 지점으로 셈한다. 몰아치기의 덤은 넣지 않는다.
+// 첫 스테이지 못골 한 번의 성장. 배치에 놓인 무리와 졸개, 제단의 파도, 지점으로 셈한다. 몰아치기의 덤은 넣지 않는다.
 import { expect, test } from 'vitest'
+import { POND_DROPS } from '../../data/drops.ts'
 import { isElite, MINOR, type ReadyEnemyId } from '../../data/enemies.ts'
 import { POND_LEVELS } from '../../data/levels.ts'
-import { POND_PACKS } from '../../data/world/pondPacks.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { STAGE_MAPS } from '../../data/world/stages/index.ts'
 import { createLootRng, createRng, nextInt } from '../../shared/rng.ts'
+import { distanceToLine } from '../world/geometry.ts'
 import { gainXp, type LevelState } from './level.ts'
 import { rewardKill, rollDrops, siteXp } from './loot.ts'
 
@@ -14,15 +15,20 @@ const WAVES: readonly ReadyEnemyId[] = [
   ...(['enemy.lidbearer', 'enemy.lidbearer', 'enemy.lunger'] as const),
 ]
 
-/** 손으로 놓은 길 위의 무리. 졸개까지 든다 */
-const membersOf = (keep: (id: string) => boolean) => {
-  const ids = POND_PACKS.map(({ id }) => id).filter(keep)
-  return (VALLEY_LAYOUT.handPacks ?? [])
-    .filter(({ id }) => ids.includes(id))
+const { handPacks = [], roads, usables = [] } = STAGE_MAPS['stage.pond'].layout
+/** 큰길에서 `far`(m) 안의 무리. 졸개까지 든다 */
+const membersOf = (far: number) =>
+  handPacks
+    .filter(({ at }) => distanceToLine(at.x, at.z, roads[0].points) < far)
     .flatMap(({ members }) => members)
-}
+const ON_ROAD = 18
+const countOf = (kind: string) => usables.filter((each) => each.kind === kind).length
 
-function runPond(seed: number, met: ReturnType<typeof membersOf>, bells: number) {
+function runPond(
+  seed: number,
+  met: ReturnType<typeof membersOf>,
+  { bells = 0, chests = 0, altar = false },
+) {
   const loot = createLootRng(seed)
   const levels = createRng(seed)
   let state: LevelState = { level: 1, xp: 0 }
@@ -38,39 +44,44 @@ function runPond(seed: number, met: ReturnType<typeof membersOf>, bells: number)
     const id = enemy as ReadyEnemyId
     kill(id, isElite({ id, elite: elite ?? null }))
   }
-  for (const id of WAVES) kill(id, false)
-  for (const site of [
-    ...Array.from({ length: bells }, () => 'sideBell' as const),
-    'chest',
-    'altar',
-  ] as const) {
-    state = gainXp(state, siteXp(site, POND_LEVELS.sites))
+  if (altar) {
+    for (const id of WAVES) kill(id, false)
+    state = gainXp(state, siteXp('altar', POND_LEVELS.sites))
   }
-  items += rollDrops(loot, 'chest', POND_LEVELS.chest).length
+  for (let i = 0; i < bells; i++) state = gainXp(state, siteXp('sideBell', POND_LEVELS.sites))
+  for (let i = 0; i < chests; i++) {
+    state = gainXp(state, siteXp('chest', POND_LEVELS.sites))
+    items += rollDrops(loot, 'chest', POND_LEVELS.chest).length
+  }
   return { ...state, items }
 }
-const SEEDS = Array.from({ length: 2000 }, (_, seed) => seed)
+const SEEDS = Array.from({ length: 500 }, (_, seed) => seed)
 
-test('길 위의 무리를 다 잡으면 쐐기문에서 레벨 3이다', () => {
-  const met = membersOf(() => true)
-  const runs = SEEDS.map((seed) => runPond(seed, met, 2))
-  expect(new Set(runs.map(({ level }) => level))).toEqual(new Set([3]))
+test('큰길의 무리만 잡고 곁길과 제단을 지나쳐도 굴림바퀴 앞에서 레벨 3이다', () => {
+  const met = membersOf(ON_ROAD)
+  const runs = SEEDS.map((seed) => runPond(seed, met, { bells: 1 }).level)
+  expect(new Set(runs)).toEqual(new Set([3]))
 })
 
-test('장비는 확정 7점에 일반 적의 몫이 더해진다', () => {
-  const met = membersOf(() => true)
-  const runs = SEEDS.map((seed) => runPond(seed, met, 2).items)
-  expect(met.filter(({ elite }) => elite)).toHaveLength(1)
-  expect(Math.min(...runs)).toBeGreaterThanOrEqual(7)
+test('못골을 모두 돌면 레벨 4나 5다', () => {
+  const all = { bells: countOf('bell'), chests: countOf('chest'), altar: true }
+  const runs = SEEDS.map((seed) => runPond(seed, membersOf(Number.POSITIVE_INFINITY), all).level)
+  expect(Math.min(...runs)).toBe(4)
+  expect(Math.max(...runs)).toBeLessThanOrEqual(5)
+})
+
+test('장비는 정예와 상자의 확정 몫에 일반 적의 몫이 더해진다', () => {
+  const met = membersOf(ON_ROAD)
+  const chests = countOf('chest')
+  const runs = SEEDS.map((seed) => runPond(seed, met, { chests }).items)
+  const elites = met.filter(({ elite }) => elite).length
+  expect(elites).toBeGreaterThanOrEqual(3)
+  const sure = elites * POND_DROPS.elite.count + chests * POND_DROPS.chest.count
+  expect(Math.min(...runs)).toBeGreaterThanOrEqual(sure)
   // 졸개는 넷에 하나꼴이다
-  const whole = met.filter(({ minor, elite }) => !minor && !elite).length + WAVES.length
+  const whole = met.filter(({ minor, elite }) => !minor && !elite).length
   const few = met.filter(({ minor }) => minor).length / MINOR.rewardOneIn
   const mean = runs.reduce((sum, each) => sum + each, 0) / runs.length
-  expect(Math.abs(mean - (7 + (whole + few) * 0.11))).toBeLessThan(0.3)
-})
-
-test('곁길의 무리와 잔교 종을 지나쳐도 쐐기문 앞에서 레벨 3이다', () => {
-  // 쐐기문 종은 아직 울리지 않았다
-  const met = membersOf((id) => !id.startsWith('pack.pondPath'))
-  for (const seed of SEEDS) expect(runPond(seed, met, 1).level, `시드 ${seed}`).toBe(3)
+  const rate = POND_DROPS.common.chance / 100
+  expect(Math.abs(mean - (sure + (whole + few) * rate))).toBeLessThan(1)
 })

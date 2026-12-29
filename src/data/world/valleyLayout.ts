@@ -6,7 +6,7 @@ import type { Vec2 } from '../../shared/types.ts'
 import { DEEP_YARDS, DELVE_GATES, DELVE_MOUTH, frontOf } from '../delve.ts'
 import { QUEST_BOARD } from '../quests.ts'
 import { STREET_GATE, STREET_REACH, STREET_STAIR } from '../street.ts'
-import { NPCS, VILLAGE_BELL } from '../village.ts'
+import { VILLAGE_BELL } from '../village.ts'
 import { COURTYARD_PACK_DEFS, COURTYARD_PACK_ROWS, COURTYARD_PACKS } from './courtyardPacks.ts'
 import {
   COURTYARD_HEATABLES,
@@ -44,6 +44,7 @@ import { SLAG_PACK_DEFS, SLAG_PACK_ROWS, SLAG_PACKS } from './slagPacks.ts'
 import { KEEPER_YARD_GATE, SLAG_POIS, SLAG_TEMPLATES, SLAG_USABLES } from './slagPlaces.ts'
 import { KEEPER_YARD } from './slagTerrain.ts'
 import { FOUNDRY_CENTER, WALL_RADIUS } from './valleyTerrain.ts'
+import { POND_FOLK } from './villageFolk.ts'
 import { WAY_TREES } from './wayTrees.ts'
 import { type PackDef, type RegionDef, WORLD_DEF, type WorldLayout } from './worldDef.ts'
 
@@ -690,7 +691,7 @@ export const VALLEY_LAYOUT: WorldLayout = {
     ...RIDGE_USABLES,
     ...COURTYARD_USABLES,
     ...OUTER_USABLES,
-    ...NPCS.map(({ id, x, z }) => ({
+    ...POND_FOLK.map(({ id, x, z }) => ({
       ...{ kind: 'npc' as const, npc: id, poi: VILLAGE_BELL },
       ...{ x, z, radius: 0.5 },
     })),

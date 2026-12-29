@@ -1,13 +1,17 @@
 // 지도의 땅(spec/growth.md의 6.1절). 큰 지도와 작은 지도가 함께 쓴다. 배치만 읽고 월드 좌표(m)로 그린다.
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { STAGES } from '../../data/stages.ts'
+import { regionHere, stageRegion } from '../../data/world/stages/here.ts'
+import { stageHere } from '../../data/world/stages/index.ts'
+import type { StageMap } from '../../data/world/stages/stageMap.ts'
+import { WORLD_DEF } from '../../data/world/worldDef.ts'
 import type { RegionId } from '../../shared/ids.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import type { RunView, SimView } from '../../sim/view.ts'
 import { createFog, type Fog, paintFog } from './mapFog.ts'
 import { type MapView, scaleBar, turnToScreen, worldTransform } from './mapSpace.ts'
 
-const { size, cornerCut, regions, roads, banks, windZones, districts, courtyard, pois } =
-  VALLEY_LAYOUT
+/** 어느 스테이지나 같은 크기다 */
+const { size } = WORLD_DEF
 export const WORLD_SIZE = size
 
 const GROUND = '#0b0a09'
@@ -102,8 +106,10 @@ function createGrain(): HTMLCanvasElement {
   return canvas
 }
 
-/** 한 번 만들면 바뀌지 않는 길들. 처음 지도를 그릴 때 만든다 */
-function createPaths() {
+/** 그 스테이지의 길들. 처음 지도를 그릴 때 만든다 */
+function createPaths({ id: stage, layout }: StageMap) {
+  const { cornerCut, regions, roads, banks, windZones, districts, courtyard } = layout
+  const own = STAGES[stage].region
   const cut = cornerCut ?? 0
   const valley = polygonOf([
     ...[
@@ -138,11 +144,12 @@ function createPaths() {
   if (courtyard) yard.arc(courtyard.center.x, courtyard.center.z, courtyard.radius, 0, 2 * Math.PI)
   return {
     ...{ valley, grid, hatches, yard },
-    regions: regions.map(({ id, area }) => {
+    regions: regions.flatMap(({ id, area }) => {
+      if (id !== own) return []
       let path = new Path2D()
       if ('polygon' in area) path = polygonOf(area.polygon)
       else path.arc(area.circle.x, area.circle.z, area.radius, 0, 2 * Math.PI)
-      return { id, path }
+      return [{ id, path }]
     }),
     roads: roads.map((road) => ({ ...road, path: polygonOf(road.points, road.closed === true) })),
     banks: banks.map((bank) => ({ ...bank, path: polygonOf(bank.polygon) })),
@@ -154,46 +161,8 @@ function createPaths() {
   }
 }
 
-/** 가 본 지역. 그 지역에서 찾은 곳이 하나라도 있거나 지금 그 안에 있으면 가 본 것이다 */
-export function visitedRegions(found: readonly string[], here: RegionId | null): RegionId[] {
-  const seen = new Set(pois.filter(({ id }) => found.includes(id)).map(({ region }) => region))
-  if (here) seen.add(here)
-  // 시작한 곳은 언제나 안다
-  seen.add('region.pondVillage')
-  return regions.map(({ id }) => id).filter((id) => seen.has(id))
-}
-
-const insidePolygon = (points: readonly Readonly<Vec2>[], { x, z }: Readonly<Vec2>) => {
-  let inside = false
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const [a, b] = [points[i], points[j]]
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-  }
-  return inside
-}
-/** 원으로 정한 대주조당이 먼저고 나머지는 다각형이다 */
-export function regionAt(at: Readonly<Vec2>): RegionId | null {
-  for (const { id, area } of [...regions].reverse()) {
-    if (
-      'polygon' in area
-        ? insidePolygon(area.polygon, at)
-        : Math.hypot(at.x - area.circle.x, at.z - area.circle.z) <= area.radius
-    ) {
-      return id
-    }
-  }
-  return null
-}
-
-/** 이름을 놓을 자리 */
-export const REGION_SPOTS: Readonly<Record<RegionId, Vec2>> = {
-  'region.pondVillage': { x: 512, z: 930 },
-  'region.charWood': { x: 60, z: 560 },
-  'region.slagFlat': { x: 960, z: 600 },
-  'region.coldRidge': { x: 512, z: 40 },
-  'region.greatFoundry': { x: 512, z: 470 },
-  'region.sunkenStreet': { x: 512, z: 512 },
-}
+/** 지금 스테이지의 (x, z)가 든 지역. 땅 밖이면 null이다 */
+export const regionAt = ({ x, z }: Readonly<Vec2>): RegionId | null => regionHere(x, z)
 
 export interface LandNow {
   /** 밝힌 구역의 곁종 */
@@ -202,9 +171,9 @@ export interface LandNow {
   banksOpen: Readonly<Record<string, boolean>>
   visited: readonly RegionId[]
 }
-export const landOf = (run: RunView, { world, player }: SimView): LandNow => ({
+export const landOf = (run: RunView, { world }: SimView): LandNow => ({
   ...{ bells: run.bells, sootStage: world.sootStage, banksOpen: world.banks },
-  visited: visitedRegions(run.found, regionAt(player)),
+  visited: [stageRegion()],
 })
 /** 이 글이 같으면 땅을 다시 그리지 않아도 된다 */
 export const landKey = ({ bells, sootStage, banksOpen, visited }: LandNow): string =>
@@ -218,8 +187,9 @@ export interface LandPainter {
   paint(ink: CanvasRenderingContext2D, view: MapView, now: LandNow, ratio: number): void
 }
 
-export function createLandPainter(): LandPainter {
-  const paths = createPaths()
+/** `map`을 빼면 지금 선 스테이지다 */
+export function createLandPainter(map: StageMap = stageHere()): LandPainter {
+  const paths = createPaths(map)
   const fog = createFog()
   const mask = document.createElement('canvas')
   const layer = document.createElement('canvas')

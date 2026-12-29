@@ -214,4 +214,7 @@ export type DistrictId = `district.${string}`
 export type BankId = 'bank.charWood' | 'bank.slagFlat' | 'bank.coldRidge' | 'bank.courtyard'
 /** 마을 사람(spec: docs/02의 물목 마을) */
 export type NpcId =
-  'npc.guide' | 'npc.elder' | 'npc.smith' | 'npc.grocer' | 'npc.peddler' | 'npc.keeper'
+  | ('npc.guide' | 'npc.elder' | 'npc.smith' | 'npc.grocer' | 'npc.peddler' | 'npc.keeper')
+  | `npc.${TownKey}${'Elder' | 'Smith' | 'Grocer' | 'Keeper'}`
+/** 둘째 스테이지부터의 마을. 숯막 숲, 찌끼벌, 식은 능선, 가라앉은 거리, 대주조당의 차례다 */
+export type TownKey = 'kiln' | 'heap' | 'lee' | 'lamp' | 'gate'

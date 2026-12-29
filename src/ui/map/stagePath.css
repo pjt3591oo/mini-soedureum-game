@@ -1,0 +1,174 @@
+/* 여섯 스테이지를 잇는 길. 틀도 판도 없이 지도의 왼쪽 어둠에 얹는다 */
+.map-sheet .stage-path {
+  position: absolute;
+  z-index: 1;
+  top: 128px;
+  bottom: 70px;
+  left: 0;
+  width: 236px;
+  background: linear-gradient(90deg, rgb(6 6 5 / 88%) 34%, rgb(6 6 5 / 52%) 68%, transparent);
+  mask-image: linear-gradient(transparent, #000 5% 95%, transparent);
+  pointer-events: none;
+}
+
+.stage-road {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-road path {
+  fill: none;
+  stroke: var(--bronze);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.stage-road .under {
+  stroke: #000;
+  stroke-width: 8;
+}
+
+.stage-road .shut path:not(.under) {
+  stroke: var(--edge-lit);
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+
+.map-tab .stage-path .stage-spot {
+  --size: 50px;
+
+  position: absolute;
+  top: var(--y);
+  left: calc(var(--x) - var(--size) / 2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--size);
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  text-align: left;
+  pointer-events: auto;
+  transform: translateY(-50%);
+}
+
+.stage-emblem {
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+
+/* 그림 뒤의 연기. 길이 그림을 뚫고 지나 보이지 않게 덮는다 */
+.stage-emblem::before {
+  position: absolute;
+  inset: -5px;
+  background: radial-gradient(closest-side, #060605 62%, transparent);
+  content: "";
+}
+
+.stage-emblem .stage-glyph {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-emblem .glyph {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-dim);
+  filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 2px #000);
+}
+
+.stage-name {
+  font-family: "Song Myung", serif;
+  font-size: 18px;
+  line-height: 1.15;
+  text-shadow:
+    0 0 4px #000,
+    0 1px 3px #000;
+  white-space: nowrap;
+}
+
+.stage-name small {
+  display: block;
+  color: var(--ink-dim);
+  font-family: "Gowun Batang", serif;
+  font-size: 13px;
+}
+
+.stage-spot.cleared .stage-name small {
+  color: var(--bronze-lit);
+}
+
+.stage-spot.open .stage-name {
+  color: var(--ink-bright);
+}
+
+.stage-spot.locked .stage-glyph {
+  filter: grayscale(1) brightness(0.42);
+}
+
+.stage-spot.locked .stage-name {
+  color: var(--ink-dim);
+}
+
+/* 지금 있는 곳만 불빛이 밴다 */
+.stage-spot.now .stage-emblem::before {
+  inset: -14px;
+  background: radial-gradient(
+    closest-side,
+    #060605 40%,
+    color-mix(in srgb, var(--ember) 46%, transparent) 62%,
+    transparent
+  );
+}
+
+.stage-spot.now .stage-name,
+.stage-spot.now .stage-name small {
+  color: var(--ember-lit);
+}
+
+.map-tab .stage-path .stage-spot:hover .stage-name,
+.map-tab .stage-path .stage-spot.chosen .stage-name {
+  color: var(--ink-bright);
+}
+
+.map-tab .stage-path .stage-spot.chosen .stage-name {
+  background: var(--picked-line) center 21px / 100% 8px no-repeat;
+}
+
+.map-tab .stage-path .stage-spot:focus-visible {
+  outline: 2px solid var(--ember-ink);
+  outline-offset: 2px;
+}
+
+.map-tab .stage-path .stage-spot:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.stage-why {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage-why .glyph {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-dim);
+}
+
+.map-tab .map-bells .map-line.chosen {
+  background: var(--picked-glow);
+  color: var(--ink-bright);
+}

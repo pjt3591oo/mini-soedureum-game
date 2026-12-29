@@ -22,7 +22,7 @@ export function setProgressGates(ctx: SimContext, holding: boolean): void {
   if (!ctx.state.land || !land) return
   const progress = { slain: ctx.state.land.beaten, holding, coldGateOpen: true }
   for (const gate of land.layout.gates) {
-    if (gate.opens.need === 'heatable') continue
+    if (gate.opens.need === 'heatable' || gate.opens.need === 'cleared') continue
     setGate(ctx, gate.id, isGateOpen(land.layout, gate, progress))
   }
 }

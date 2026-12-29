@@ -1,0 +1,36 @@
+// 가라앉은 거리 스테이지의 글. 지점마다 `poi.<이름>`, main이면 `goal.<이름>`, 비문이면 `plate.<이름>.kind`와 줄을 적는다.
+import type { StringEntry } from '../../data/strings.ko.ts'
+
+export const SUNKEN_STREET_TEXT = {
+  'stage.sunkenStreet': { text: '가라앉은 거리' },
+  'village.sunkenStreet': { text: '등불 마을' },
+  'poi.lampTownBell': { text: '등불 마을 종' },
+  'goal.lampTownBell': { text: '등불 마을의 종을 울린다' },
+  'poi.oldMarketBell': { text: '무너진 장터 종' },
+  'goal.oldMarketBell': { text: '기운 골목을 올라 장터의 종을 울린다' },
+  'poi.brokenSpireBell': { text: '꺾인 종루 종' },
+  'goal.brokenSpireBell': { text: '굳은 쇳물 강을 건너 언덕의 종을 울린다' },
+  'poi.quayVat': { text: '부두의 담금통' },
+  'goal.quayVat': { text: '부둣길의 담금통에서 병을 채운다' },
+  'poi.lastCourtBell': { text: '계단 앞마당 종' },
+  'goal.lastCourtBell': { text: '마른 수로 끝, 앞마당의 종을 울린다' },
+  'goal.ringerYard': { text: '계단 아래의 옛 종지기를 꺾는다' },
+  'poi.leanCamp': { text: '기운 집 안마당' },
+  'poi.guildCamp': { text: '종장이 조합 마당' },
+  'poi.ropeCamp': { text: '밧줄 공방' },
+  'poi.quayCamp': { text: '끝 부두 창고' },
+  'poi.tollPlate': { text: '끊긴 다리의 비문' },
+  'poi.spirePlate': { text: '꺾인 종루의 비문' },
+  'plate.tollPlate.kind': { text: '통행세 장부' },
+  'plate.tollPlate.1': { text: '수레 하나에 두 닢, 사람은 받지 않음. 종지기는 늘 그냥 보냄.' },
+  'plate.tollPlate.2': { text: '강이 붉게 찼다. 다리 가운데가 먼저 내려앉았다.' },
+  'plate.tollPlate.3': { text: '건너편에서 등을 흔든다. 세 번이면 아직 살아 있다는 뜻이다.' },
+  'plate.tollPlate.4': { text: '오늘은 흔들지 않았다.' },
+  'plate.spirePlate.kind': { text: '종루지기의 당부' },
+  'plate.spirePlate.1': {
+    text: '여기 종은 불이 넘칠 때만 친다. 거리 사람은 모두 언덕으로 오를 것.',
+  },
+  'plate.spirePlate.2': { text: '그날 종은 울렸고, 거리는 아래에 있었다.' },
+  'plate.spirePlate.3': { text: '종지기는 계단을 도로 내려갔다. 남은 이를 데려온다고 했다.' },
+  'plate.spirePlate.4': { text: '아래에서 아직 종소리가 난다.' },
+} as const satisfies Record<string, StringEntry>

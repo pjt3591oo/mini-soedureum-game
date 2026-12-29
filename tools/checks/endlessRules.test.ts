@@ -11,11 +11,15 @@ import { playReplay } from '../../src/sim/replay.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
 import { delveSave } from '../bots/delveRun.ts'
 import { goTo, HEAL, KILL, type Play, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { endedAt } from './stageSaves.ts'
+import { createStageWorld } from './stageWorld.ts'
 
-const world = createPondWorld()
+const world = createStageWorld('stage.pond')
 const front = frontOf(DELVE_GATES[0])
-const endSave = (): SaveData => ({ ...reload(delveSave({ depth: 1 })), runSeed: 5 })
+const endSave = (): SaveData => ({
+  ...endedAt(delveSave({ depth: 1 }) as SaveData, 'stage.pond'),
+  runSeed: 5,
+})
 
 const open = (save = endSave()) => {
   const it = play(world, save)

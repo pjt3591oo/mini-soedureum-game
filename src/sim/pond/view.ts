@@ -1,10 +1,12 @@
 // 회차의 뷰. 상태를 그대로 비추는 게터라 한 번만 만든다. 읽는 이름과 뜻은 sim/view.ts에 있다.
+
 import { BELL_TONGUE } from '../../data/bellTongue.ts'
 import { FOREMAN, YARDS } from '../../data/bosses.ts'
 import { FIRST_RACK, FIRST_RACK_RATTLES, PIT_RACKS } from '../../data/chimes.ts'
 import { ALTAR_WAVES } from '../../data/waves.ts'
 import type { PoiId, RattleId } from '../../shared/ids.ts'
 import { clamp } from '../../shared/math.ts'
+import { STAGE_IDS, type StageData } from '../../shared/stages.ts'
 import { nozzleOf } from '../ai/bellowsYard.ts'
 import { bellHeat01, bellOf } from '../ai/bellPlates.ts'
 import { beat01 } from '../ai/ringerBeat.ts'
@@ -19,7 +21,9 @@ import { gearStats } from '../growth/gear.ts'
 import { createGrowthView } from '../growth/growthView.ts'
 import { xp01 } from '../growth/level.ts'
 import { createTradeView } from '../growth/trade.ts'
+import { travelLock } from '../growth/travel.ts'
 import { createQuestView } from '../quests/view.ts'
+import { canGo } from '../stage/stage.ts'
 import type { SimState } from '../state.ts'
 import { createStreetLogView, createStreetView } from '../street/view.ts'
 import type { AltarView, BossView, EndingView, FacilitiesView, RunView, UseView } from '../view.ts'
@@ -72,6 +76,21 @@ export function createRunView(state: SimState, run: RunState, world: SimWorld): 
   const offer = remember(
     () => [run.rattles, run.done.length, rackHere()],
     (): readonly RattleId[] => offerOf(run, rackHere()),
+  )
+  const stage = remember(
+    () => [
+      ...[run.stage.now, run.stage.cleared, !!run.echo, run.wedgesDriven, run.wedgeFrom],
+      ...[travelLock(state, run), !!run.leaving],
+    ],
+    (): StageData => ({
+      ...{
+        now: run.stage.now,
+        cleared: [...run.stage.cleared],
+        lock: travelLock(state, run),
+        leaving: !!run.leaving,
+      },
+      open: STAGE_IDS.filter((id) => canGo(run, id, wedgeOwner(state.land?.beaten ?? [], run))),
+    }),
   )
   const use = remember(
     () => [run.use?.kind, run.use?.poi, run.use?.npc, lockOf(state)],
@@ -167,6 +186,9 @@ export function createRunView(state: SimState, run: RunState, world: SimWorld): 
     },
     get rackOffer() {
       return offer()
+    },
+    get stage() {
+      return stage()
     },
     get wedgesDriven() {
       return run.wedgesDriven
@@ -413,10 +435,13 @@ export function createFacilitiesView(
   chests: readonly PoiId[],
   anvils: number,
   plates = 0,
+  sockets = 3,
 ): FacilitiesView {
+  const heat = () => (run.wedge.seated ? WEDGE_HEATS[run.wedge.heat] : 'socket')
   const wedge = (index: number) => {
+    if (sockets === 1) return run.stage.cleared.includes(run.stage.now) ? 'driven' : heat()
     if (index < run.wedgesDriven) return 'driven'
-    return index === run.wedgesDriven && run.wedge.seated ? WEDGE_HEATS[run.wedge.heat] : 'socket'
+    return index === run.wedgesDriven ? heat() : 'socket'
   }
   return {
     gateHeat: live(Object.keys(run.gateHeat), (id) => run.gateHeat[id].heat),
@@ -428,7 +453,7 @@ export function createFacilitiesView(
     }),
     vatsEmpty: live(Object.keys(run.vats) as PoiId[], (id) => run.vats[id] > 0),
     get wedges() {
-      return [wedge(0), wedge(1), wedge(2)] as const
+      return Array.from({ length: sockets }, (_, i) => wedge(i))
     },
     ...(anvils > 0 && {
       anvils: Array.from({ length: anvils }, (_, i) => i).reduce<(0 | 1 | 2 | 3)[]>(

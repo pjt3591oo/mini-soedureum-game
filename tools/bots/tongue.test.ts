@@ -4,6 +4,7 @@ import { enemyDamage } from '../../src/data/balance.ts'
 import { BELL_TONGUE, ENDING_TICKS } from '../../src/data/bellTongue.ts'
 import { STATUS_IDS } from '../../src/shared/ids.ts'
 import { angleDelta, distance } from '../../src/shared/math.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import type { Command, SimEvent, Vec2 } from '../../src/shared/types.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import { playReplay } from '../../src/sim/replay.ts'
@@ -434,10 +435,15 @@ describe('엔딩', () => {
     }
   })
 
-  test('저장에는 본 것과 최고 등급만 더 적힌다. 버전은 1이고 옛 저장도 그대로 읽힌다', () => {
+  test('저장에는 본 것과 최고 등급, 깬 스테이지만 더 적힌다. 버전은 1이고 옛 저장도 그대로 읽힌다', () => {
     const before = { ...tongueSave(1), otherFalls: { 'boss.bellTongue': 2 } } as SaveData
     const after = withEnding(before, 4)
-    expect(after).toEqual({ ...before, ending: { seen: true, bestBells: 4 } })
+    // 칸에 남은 저장은 싸움 직전이라 마지막 스테이지를 깬 것도 여기서 적는다
+    expect(after).toEqual({
+      ...before,
+      ending: { seen: true, bestBells: 4 },
+      stage: { ...before.stage, cleared: [...STAGE_IDS] },
+    })
     expect(after.version).toBe(1)
     expect(withEnding(after, 2).ending).toEqual({ seen: true, bestBells: 4 })
     const read = decodeSave(encodeSave(after).text)

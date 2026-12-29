@@ -4,7 +4,7 @@ import type { Visual } from '../rigs/visual.ts'
 import { BONE_INDEX, BONE_STRIDE, type Frame3, POSE_AT } from '../skeleton.ts'
 import { SKIN_BONES, type SkinHeader, type SkinId } from './skinList.ts'
 
-type SkinBone = (typeof SKIN_BONES)[number]
+export type SkinBone = (typeof SKIN_BONES)[number]
 const AT = Object.fromEntries(SKIN_BONES.map((bone, i) => [bone, i])) as Record<SkinBone, number>
 const BONE_OF = SKIN_BONES.map((bone) => BONE_INDEX[bone] * BONE_STRIDE)
 

@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
-import { JOURNEY } from '../data/journey.ts'
+import { STORY_BOSSES } from '../data/journey.ts'
 import { FOREMAN_UNIQUES, UNIQUE_IDS } from '../data/uniques.ts'
+import { enterStage } from '../data/world/stages/index.ts'
 import { ECHO_TIERS, type EchoData, MASTERY_IDS } from '../shared/echo.ts'
-import type { BossId, PoiId } from '../shared/ids.ts'
+import { STAGE_IDS, type StageId } from '../shared/stages.ts'
 import type { RunView } from '../sim/view.ts'
-import { aimOf, goalOfStep, type PondProgress } from './goals.ts'
+import { goalOf, type PondProgress } from './goals.ts'
 import { tabsOf } from './openTabs.ts'
 import { echoClock } from './pondResult.ts'
 import { sayIfAny } from './pondStrings.ko.ts'
@@ -12,40 +13,35 @@ import { masteryLine, tierFacts } from './tidy/echoFacts.ts'
 
 /** 이야기를 끝낸 회차. 도편수의 터는 모두 끝낸 것으로 남아 있다 */
 const after = (echo: Partial<EchoData>): PondProgress => ({
-  ...{ coldGateOpen: true, rackTaken: true, wedge: 'none', wedgesDriven: 3, wedgeFrom: null },
-  ...{ bells: ['poi.sluiceBell', 'poi.gateBell'] as PoiId[], chests: [] },
-  done: JOURNEY.map(({ steps }) => steps[steps.length - 1].poi),
+  ...{ coldGateOpen: true, rackTaken: true, wedge: 'none', wedgeFrom: null },
+  ...{ bells: [], chests: [], done: STORY_BOSSES.map(({ yard }) => yard) },
+  stage: { cleared: STAGE_IDS },
   echo: { tier: 1, most: ECHO_TIERS, beaten: [], tongueOpen: false, cleared: false, ...echo },
 })
-const HERE = { x: 530, z: 627 }
+const goalAt = (id: StageId, echo: Partial<EchoData>) => {
+  enterStage(id)
+  return goalOf(after(echo))?.goal
+}
 
-test('되울림에서는 남은 도편수, 종의 혀, 다음 단계의 차례로 할 일을 낸다', () => {
-  const beaten: BossId[] = []
-  for (let left = JOURNEY.length; left > 0; left--) {
-    const aim = aimOf(after({ beaten: [...beaten] }), HERE)
-    const at = JOURNEY.find(({ region }) => region === aim.region)
-    expect(at && beaten.includes(at.boss)).toBe(false)
-    expect(aim.goal).toBe(at && goalOfStep(at.steps[at.steps.length - 1]))
-    expect(aim.regions.filter(({ state }) => state === 'open')).toHaveLength(left)
-    if (at) beaten.push(at.boss)
+test('되울림에서는 이 땅의 도편수, 남은 땅, 종의 혀, 다음 단계의 차례로 할 일을 낸다', () => {
+  for (const { stage, boss, yard } of STORY_BOSSES) {
+    expect(goalAt(stage, {})).toBe(yard.slice('poi.'.length))
+    expect(goalAt(stage, { beaten: [boss] })).toBe('echoAway')
   }
-  expect(aimOf(after({ beaten, tongueOpen: true }), HERE).goal).toBe('greatBell')
+  expect(goalAt('stage.pond', {})).toBe('echoAway')
+  expect(goalAt('stage.greatFoundry', {})).toBe('echoAway')
+  const beaten = STORY_BOSSES.map(({ boss }) => boss)
+  expect(goalAt('stage.coldRidge', { beaten, tongueOpen: true })).toBe('echoTongue')
+  expect(goalAt('stage.greatFoundry', { beaten, tongueOpen: true })).toBe('greatBell')
   const cleared = { beaten, tongueOpen: true, cleared: true }
-  expect(aimOf(after(cleared), HERE).goal).toBe('echoNext')
-  expect(aimOf(after({ ...cleared, tier: ECHO_TIERS }), HERE).goal).toBe('echoLast')
+  expect(goalAt('stage.greatFoundry', cleared)).toBe('echoNext')
+  expect(goalAt('stage.greatFoundry', { ...cleared, tier: ECHO_TIERS })).toBe('echoLast')
 })
 
-test('고른 지역의 도편수를 꺾었으면 남은 곳을 겨눈다', () => {
-  const [first, second] = JOURNEY
-  expect(aimOf(after({}), HERE, second.region).region).toBe(second.region)
-  const gone = after({ beaten: [first.boss] })
-  expect(aimOf(gone, HERE, first.region).region).not.toBe(first.region)
-})
-
-test('엔딩을 보고 아직 울리지 않았으면 되울림을 알린다', () => {
-  expect(aimOf(after({ tier: 0 }), HERE).goal).toBe('echoFirst')
+test('엔딩을 보고 아직 울리지 않았으면 마지막 땅에서 되울림을 알린다', () => {
+  expect(goalAt('stage.greatFoundry', { tier: 0 })).toBe('echoFirst')
   const { echo: _, ...story } = after({})
-  expect(aimOf(story, HERE).goal).not.toBe('echoFirst')
+  expect(goalOf(story)).toBeNull()
 })
 
 test('되울림 탭은 엔딩을 본 뒤에만 있다', () => {
@@ -75,5 +71,5 @@ test('이름쇠마다 이름과 효과와 글귀가 있고, 도편수마다 줄 
   for (const id of UNIQUE_IDS) {
     for (const key of [id, `${id}.effect`, `quote.${id}`]) expect(sayIfAny(key), key).toBeTruthy()
   }
-  for (const { boss } of JOURNEY) expect(FOREMAN_UNIQUES[boss].length).toBeGreaterThan(0)
+  for (const { boss } of STORY_BOSSES) expect(FOREMAN_UNIQUES[boss].length).toBeGreaterThan(0)
 })

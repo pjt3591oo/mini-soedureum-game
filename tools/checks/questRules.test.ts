@@ -9,16 +9,19 @@ import {
   QUEST_BOARD,
   QUEST_REGIONS,
 } from '../../src/data/quests.ts'
-import { STREET_GATE } from '../../src/data/street.ts'
-import { NPCS } from '../../src/data/village.ts'
+import { STAGES, stageOfRegion } from '../../src/data/stages.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
+import { POND_FOLK } from '../../src/data/world/villageFolk.ts'
 import type { NpcId } from '../../src/shared/ids.ts'
 import { distance } from '../../src/shared/math.ts'
 import {
   BOUNTY_IDS,
+  FAVOR_NPCS,
   type QuestCell,
   type QuestCommand,
   type QuestSave,
 } from '../../src/shared/quests.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import type { Item, SimEvent } from '../../src/shared/types.ts'
 import { helped as forgeCost } from '../../src/sim/growth/forge.ts'
 import { giveItems } from '../../src/sim/pond/rewards.ts'
@@ -28,16 +31,16 @@ import { supplyOf } from '../../src/sim/quests/supply.ts'
 import { playReplay } from '../../src/sim/replay.ts'
 import { decodeSave } from '../../src/sim/save/codec.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
-import { streetWorld } from '../../src/sim/street/world.ts'
 import { canGo } from '../../src/sim/world/collide.ts'
 import { goTo, HEAL, KILL, type Play, play, reload, storySave } from './deepPlay.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { saveAt } from './questWalk.ts'
+import { worldOf } from './stageSaves.ts'
 
-const world = createPondWorld()
+const world = worldOf('stage.pond')
 /** 의뢰판의 앞 */
 const FRONT = { x: QUEST_BOARD.x - 1.2, z: QUEST_BOARD.z + 1.2 }
 const besideNpc = (npc: NpcId) => {
-  const { x, z } = NPCS.find(({ id }) => id === npc) ?? QUEST_BOARD
+  const { x, z } = POND_FOLK.find(({ id }) => id === npc) ?? QUEST_BOARD
   return { x: x - 0.9, z: z + 0.9 }
 }
 
@@ -114,29 +117,30 @@ describe('의뢰판', () => {
     expect(played.broken).toEqual([])
   })
 
-  test('바깥 세 지역은 쐐기문 종 뒤에, 대주조당은 안뜰이 열린 뒤에 섞인다', () => {
-    const regionsOf = (save: SaveData) => {
-      const played = play(world, save)
-      played.step([goTo(FRONT)], 2)
-      const seen = new Set<string>()
+  test('마을의 판에는 그 스테이지의 일만 붙는다. 사건과 굴은 첫 스테이지를 깬 뒤에 섞인다', () => {
+    for (const id of STAGE_IDS) {
+      const { board } = STAGE_MAPS[id].village
+      const save = saveAt({ ...createNewSave(3), level: 6, scrap: 1e6 }, id)
+      const { village } = STAGES[id]
+      const rung = [...new Set(['poi.sluiceBell', village])].sort() as typeof save.bells.rung
+      const world = { ...save.world, coldGateOpen: true, found: rung, done: rung }
+      const bells = { rung, lastTouched: village }
+      const { tutorial } = storySave()
+      const played = play(worldOf(id), reload({ ...save, bells, world, tutorial } as SaveData))
+      played.step([goTo({ x: board.x - 1.2, z: board.z + 1.2 })], 2)
+      const regions = new Set<string>()
+      const kinds = new Set<string>()
       for (let i = 0; i < 40; i++) {
-        for (const { region, bounty } of view(played).cells) {
-          if (region) seen.add(region)
+        for (const { region, kind, bounty } of view(played).cells) {
+          kinds.add(kind)
+          if (region) regions.add(region)
           if (bounty) expect(BOUNTIES[bounty].region).toBe(region)
         }
-        expect(ask(played, { type: 'redrawBoard' })).toEqual([])
+        expect(ask(played, { type: 'redrawBoard' }), id).toEqual([])
         played.step()
       }
-      return [...seen].sort()
-    }
-    const rich = { ...storySave(), scrap: 1e6 }
-    const outer = ['region.charWood', 'region.coldRidge', 'region.pondVillage', 'region.slagFlat']
-    expect(regionsOf(rich)).toEqual(outer)
-    const late = { ...rich, foremen: { ...rich.foremen, wedgesDriven: 3 } }
-    late.foremen.beaten = ['boss.bellTongue', 'boss.millWheel', 'boss.moldKeeper'] as never
-    const all = decodeSave(JSON.stringify(late))
-    if (all.status === 'ok' && all.save.foremen.wedgesDriven === 3) {
-      expect(regionsOf(all.save)).toContain('region.greatFoundry')
+      expect([...regions]).toEqual([STAGES[id].region])
+      expect(kinds.has('event'), id).toBe(id !== 'stage.pond')
     }
   })
 
@@ -236,30 +240,34 @@ describe('할 일', () => {
     expect(played.broken).toEqual([])
   })
 
-  test('거리: 도편수 둘 뒤에 붙고, 안에서만 현상범이 서고, 밖에서는 입구를 가리킨다', () => {
+  test('다른 스테이지의 현상범은 그 땅에 가야 서고, 다른 땅에서는 가리킬 데가 없다', () => {
     const lamp: QuestCell = {
       ...{ no: 4, kind: 'bounty', region: 'region.sunkenStreet', bounty: 'bounty.marketLamp' },
       ...{ need: 1, have: 0 },
     }
-    const played = open({ cells: [taken(lamp), HUNT, GATHER, EVENT] })
     const { at } = BOUNTIES['bounty.marketLamp']
-    const gate = { x: STREET_GATE.x, z: STREET_GATE.z }
-    played.step([HEAL], 70)
-    expect(cell(played, 4)?.mark).toMatchObject(gate)
     const near = { x: at.x + 9, z: at.z }
-    played.step([goTo(near), HEAL], 5)
-    const stood = () => played.events.some(({ type }) => type === 'bountyStood')
-    expect(stood()).toBe(false)
-    played.step([goTo(FRONT), HEAL], 60)
-    played.step([{ type: 'debug', op: 'street' }], 3)
-    played.step([goTo(near), HEAL], 3)
-    expect(stood()).toBe(true)
-    played.step([HEAL], 61)
-    expect(cell(played, 4)?.mark).toMatchObject(at)
-    played.step([KILL, HEAL], 5)
-    expect(cell(played, 4)?.stage).toBe('ready')
-    expect(ask(played, { type: 'claimQuest', no: 4, reward: 'goods' })).toEqual([])
-    expect(played.broken).toEqual([])
+    const stood = (each: Play) => each.events.some(({ type }) => type === 'bountyStood')
+    const here = open({ cells: [taken(lamp), HUNT, GATHER, EVENT] })
+    here.step([HEAL], 70)
+    expect(cell(here, 4)?.mark).toBeNull()
+    here.step([goTo(near), HEAL], 5)
+    expect(stood(here)).toBe(false)
+
+    const id = 'stage.sunkenStreet'
+    const save = saveAt(saveWith({ cells: [taken(lamp), HUNT, GATHER, EVENT] }), id)
+    const { board } = STAGE_MAPS[id].village
+    const there = play(worldOf(id), save)
+    there.step([HEAL], 70)
+    expect(cell(there, 4)?.mark).toMatchObject(at)
+    there.step([goTo(near), HEAL], 5)
+    expect(stood(there)).toBe(true)
+    there.step([KILL, HEAL], 5)
+    expect(cell(there, 4)?.stage).toBe('ready')
+    there.step([goTo({ x: board.x - 1.2, z: board.z + 1.2 }), HEAL], 2)
+    there.step([KILL, HEAL], 30)
+    expect(ask(there, { type: 'claimQuest', no: 4, reward: 'goods' })).toEqual([])
+    expect(there.broken).toEqual([])
   })
 
   test('사건과 굴: 이긴 것을 한 번만 센다', () => {
@@ -306,8 +314,14 @@ describe('의뢰 표', () => {
 
 describe('마을 사람의 부탁', () => {
   test('차례로 셋을 마치면 보탬이 남는다', () => {
-    const played = open()
     const npc = 'npc.guide'
+    // 셋째는 서리 능선의 일이라 거기 갈 수 있어야 열린다
+    const shut = open({ favors: { [npc]: { done: 2 } } })
+    expect(view(shut).favors.find((each) => each.npc === npc)?.stage).toBe('shut')
+    const played = open(
+      {},
+      { stage: { now: 'stage.pond', cleared: STAGE_IDS.slice(0, 3), away: {} } },
+    )
     const favor = () => view(played).favors.find((each) => each.npc === npc)
     expect(ask(played, { type: 'takeFavor', npc })).toEqual(['unavailable'])
     for (let step = 0; step < 3; step++) {
@@ -316,9 +330,8 @@ describe('마을 사람의 부탁', () => {
       expect(ask(played, { type: 'takeFavor', npc })).toEqual([])
       expect(ask(played, { type: 'finishFavor', npc })).toEqual(['unavailable'])
       const { poi, need } = FAVORS[favorOf(npc, step)]
-      if (poi) {
-        const pois = world.land?.layout.pois ?? []
-        const at = pois.find(({ id }) => id === poi)?.at ?? FRONT
+      const at = world.land?.layout.pois.find(({ id }) => id === poi)?.at
+      if (at) {
         played.step([goTo(at), HEAL], 3)
       } else {
         const { quests } = played.state().run ?? {}
@@ -339,7 +352,7 @@ describe('마을 사람의 부탁', () => {
   })
 
   test('가져오는 부탁은 재료를 내고, 다른 보탬도 값에 듣는다', () => {
-    const all = Object.fromEntries(NPCS.map(({ id }) => [id, { done: 3 }]))
+    const all = Object.fromEntries(FAVOR_NPCS.map((id) => [id, { done: 3 }]))
     const plain = open({ favors: { 'npc.smith': { done: 0, have: 0 } } })
     const helped = open({ favors: all })
     expect(view(helped).limit).toBe(4)
@@ -358,7 +371,7 @@ test('보탬: 가방이 넘치면 보관함으로, 꾸러미와 벼림은 싸게
   const start = open({}, { scrap: 100_000 })
   const item = { ...start.run.equipped['slot.apron'] } as Item
   const bag = start.run.bag.map(() => ({ ...item, itemLevel: 1 }))
-  const all = Object.fromEntries(NPCS.map(({ id }) => [id, { done: 3 }]))
+  const all = Object.fromEntries(FAVOR_NPCS.map((id) => [id, { done: 3 }]))
   const plain = open({}, { scrap: 100_000, bag })
   const helped = open({ favors: all }, { scrap: 100_000, bag })
   const priceOf = ({ run }: Play) => run.trade?.bundlePrice ?? 0
@@ -387,7 +400,7 @@ describe('자리와 표', () => {
   test('현상범의 자리는 걸을 수 있고 사냥감은 있는 적이다', () => {
     for (const id of BOUNTY_IDS) {
       const { at, marks, region } = BOUNTIES[id]
-      const ground = region === 'region.sunkenStreet' ? streetWorld() : world
+      const ground = worldOf(stageOfRegion(region))
       expect(ground.walk.clearanceAt(at.x, at.z), id).toBeGreaterThanOrEqual(2)
       expect(canGo(ground, at.x, at.z, 1.5, 0, 0.6) || canGo(ground, at.x, at.z, 0, 1.5, 0.6)).toBe(
         true,
@@ -423,7 +436,7 @@ describe('자리와 표', () => {
   })
 
   test('의뢰판과 여섯 사람 앞에 설 수 있다', () => {
-    for (const at of [FRONT, ...NPCS.map(({ id }) => besideNpc(id))]) {
+    for (const at of [FRONT, ...FAVOR_NPCS.map(besideNpc)]) {
       const played = open()
       played.step([goTo(at)], 3)
       expect(distance(played.player, at)).toBeLessThan(0.8)

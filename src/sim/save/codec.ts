@@ -46,6 +46,7 @@ import {
   type SaveData,
   starterItem,
 } from './schema.ts'
+import { inspectStage } from './stageCodec.ts'
 import { inspectStreet } from './streetCodec.ts'
 import { inspectTrade } from './tradeCodec.ts'
 import { decodeTrail, EMPTY_TRAIL } from './trail.ts'
@@ -501,6 +502,8 @@ function inspect(root: Raw): { save: SaveData; repairs: string[] } {
   if (street) save.street = street
   if (root.ringerDown === true) save.ringerDown = true
   else if (Object.hasOwn(root, 'ringerDown')) repair('ringerDown')
+  const stage = inspectStage(root, save, repair)
+  if (stage) save.stage = stage
   const gifts = inspectGifts(root, repair)
   if (gifts > 0) save.gifts = gifts
   const quests = inspectQuests(root, repair)
@@ -525,7 +528,10 @@ const NAMED_AFFIXES = 3
 /** 상처는 다섯 번에 다 차므로 그 위는 뜻이 없다 */
 const YARD_FALLS_MAX = 999
 /** 숯어미의 것은 `yardFalls`에 있다 */
-const OTHER_FOREMEN = ['boss.bellTongue', 'boss.cauldronKeeper', 'boss.greatBellows'] as const
+const OTHER_FOREMEN = [
+  ...(['boss.bellTongue', 'boss.cauldronKeeper', 'boss.greatBellows'] as const),
+  ...(['boss.millWheel', 'boss.oldRinger'] as const),
+]
 const WEDGE_COUNTS = [0, 1, 2, 3] as const
 const own = (raw: Raw, key: string): unknown => (Object.hasOwn(raw, key) ? raw[key] : undefined)
 const isHead = (value: unknown): value is HeadId => HEAD_IDS.some((id) => id === value)

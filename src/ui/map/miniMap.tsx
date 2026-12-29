@@ -1,10 +1,9 @@
 // 오른쪽 위의 작은 지도(spec/growth.md의 6.2절). 땅은 멀리 걸었을 때만 다시 그리고, 그 위는 초당 10번 그린다.
 import { type ReadonlySignal, signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
-import { DELVE_GATES, DELVE_OPENS_AT } from '../../data/delve.ts'
-import { QUEST_BOARD } from '../../data/quests.ts'
-import { NPCS } from '../../data/village.ts'
-import type { RegionId } from '../../shared/ids.ts'
+import { stageNo } from '../../data/stages.ts'
+import { delveGatesHere } from '../../data/world/stages/here.ts'
+import { stageHere } from '../../data/world/stages/index.ts'
 import { STREET_REGION } from '../../shared/street.ts'
 import type { Vec2 } from '../../shared/types.ts'
 import type { DelveView, RunView, SimView, StreetView } from '../../sim/view.ts'
@@ -12,7 +11,7 @@ import { lookOf } from '../gear.ts'
 import { say } from '../pondStrings.ko.ts'
 import './map.css'
 import { paintDelve, paintDelveMarks } from './delveMap.tsx'
-import { createLandPainter, type LandPainter, landKey, landOf, regionAt } from './mapDraw.ts'
+import { createLandPainter, type LandPainter, landKey, landOf } from './mapDraw.ts'
 import { facingOnMap, type MapView, pullToEdge, toScreen, turnToScreen } from './mapSpace.ts'
 import { placeName, sayMap } from './mapStrings.ko.ts'
 import {
@@ -25,10 +24,12 @@ import {
   drawPoi,
   drawQuest,
   drawSight,
+  isDelveOpen,
   isOnMap,
-  MAP_POIS,
+  mapPois,
 } from './mapSymbols.ts'
 import { questMarks } from './questMarks.ts'
+import { streetGateOf } from './streetGate.ts'
 import { paintStreet, paintStreetMarks } from './streetMap.tsx'
 
 export type MiniMapSize = 'off' | 'small' | 'large'
@@ -159,7 +160,7 @@ export interface MiniMap {
 }
 
 export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
-  const region = signal<RegionId | null>(null)
+  const inStreet = signal(false)
   const inDelve = signal(false)
   const inEndless = signal(false)
   /** 보스전과 회차가 없는 방에서는 없다. 게임을 시작하면 바로 보인다(2026-12-27 사용자 요청) */
@@ -224,7 +225,7 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
     const at: MapView = { center: player, scale, width: side, height: side }
     const isIn = ({ x, y }: { x: number; y: number }, edge = 8) =>
       x > -edge && y > -edge && x < side + edge && y < side + edge
-    for (const poi of MAP_POIS) {
+    for (const poi of mapPois()) {
       const { id, kind, boss, at: spot } = poi
       if (!isOnMap(poi, run)) continue
       const { x, y } = toScreen(at, spot)
@@ -233,13 +234,14 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
       const rung = run.bells.includes(id)
       drawPoi(ink, { kind, done, rung, opened: false }, x, y, 12)
     }
-    const isOpenGate = run.bells.includes(DELVE_OPENS_AT)
-    for (const gate of DELVE_GATES) {
+    const { folk, board } = stageHere().village
+    const isOpenGate = isDelveOpen(run)
+    for (const gate of delveGatesHere()) {
       if (!painter.isShown(gate)) continue
       const { x, y } = toScreen(at, gate)
       if (isIn({ x, y })) drawGate(ink, isOpenGate, x, y, 13)
     }
-    for (const each of NPCS) {
+    for (const each of folk) {
       if (!painter.isShown(each)) continue
       const { x, y } = toScreen(at, each)
       // 서로 8~9 m 떨어져 서 있다. 이보다 크면 겹친다
@@ -249,13 +251,13 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
       const { x, y } = toScreen(at, mark)
       if (isIn({ x, y })) drawMark(ink, mark.kind, x, y, 9)
     }
-    const gate = run.streetLog?.open ? run.streetLog.gate : null
+    const gate = streetGateOf(run)
     if (gate) {
       const { x, y } = toScreen(at, gate)
       if (isIn({ x, y })) drawGate(ink, true, x, y, 14)
     }
     if (run.quests) {
-      const { x, y } = toScreen(at, QUEST_BOARD)
+      const { x, y } = toScreen(at, board)
       if (isIn({ x, y })) drawQuest(ink, 'quest', x, y, 11)
     }
     drawFoes(ink, enemies, at, (spot) => isIn(spot, -2))
@@ -275,7 +277,7 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
       last = now
       inDelve.value = Boolean(run?.delve)
       inEndless.value = Boolean(run?.delve?.endless)
-      region.value = run?.street ? STREET_REGION : regionAt(view.player)
+      inStreet.value = Boolean(run?.street)
       draw(view, goal)
     },
     View() {
@@ -298,16 +300,22 @@ export function createMiniMap(size: ReadonlySignal<MiniMapSize>): MiniMap {
           class={`mini-map ${look}`}
           style={{ '--side': `min(${side}px, 36cqh)` }}
         >
+          {/* 스테이지의 이름은 지도 위에 선다 */}
+          <figcaption>
+            {inDelve.value ? (
+              say(inEndless.value ? 'endless.name' : 'delve.title')
+            ) : (
+              <>
+                <small>{stageNo(stageHere().id)}</small>
+                {placeName(inStreet.value ? STREET_REGION : stageHere().id)}
+              </>
+            )}
+          </figcaption>
           <div class="mini-frame">
             <canvas ref={own} />
             {/* 지도는 북동이 위라 북쪽은 왼쪽 위 모서리다 */}
             <i class="mini-north">{sayMap('map.north')}</i>
           </div>
-          <figcaption>
-            {inDelve.value
-              ? say(inEndless.value ? 'endless.name' : 'delve.title')
-              : region.value && placeName(region.value)}
-          </figcaption>
         </figure>
       )
     },

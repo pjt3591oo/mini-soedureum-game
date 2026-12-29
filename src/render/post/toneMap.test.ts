@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ALBEDO, BELL_LIGHT, EMISSIVE, REGION_AIR } from '../materials/palette.ts'
+import { ALBEDO, BELL_LIGHT, EMISSIVE, REGION_AIR, VILLAGE_AIR } from '../materials/palette.ts'
 import {
   displayColor,
   displayValue,
@@ -38,11 +38,17 @@ describe('발광과 표식의 입력', () => {
     ['예고 어둠띠', EMISSIVE.telegraphDark, '#04211D'],
     ['예고', EMISSIVE.telegraph, '#62E8CE'],
     ['못골의 안개', REGION_AIR['region.pondVillage'].fog, '#3C4542'],
-    ['물목 마을의 안개', REGION_AIR.village.fog, '#44463F'],
+    ['물목 마을의 안개', VILLAGE_AIR['stage.pond'].fog, '#44463F'],
     ['숯막 숲의 안개', REGION_AIR['region.charWood'].fog, '#4C4B49'],
     ['찌끼벌의 안개', REGION_AIR['region.slagFlat'].fog, '#443C31'],
     ['식은 능선의 안개', REGION_AIR['region.coldRidge'].fog, '#5A636B'],
     ['대주조당의 안개', REGION_AIR['region.greatFoundry'].fog, '#302725'],
+    ['가라앉은 거리의 안개', REGION_AIR['region.sunkenStreet'].fog, '#31373D'],
+    ['숯막 마을의 안개', VILLAGE_AIR['stage.charWood'].fog, '#504A44'],
+    ['찌끼벌 마을의 안개', VILLAGE_AIR['stage.slagFlat'].fog, '#4B402F'],
+    ['능선 마을의 안개', VILLAGE_AIR['stage.coldRidge'].fog, '#555B5D'],
+    ['거리 마을의 안개', VILLAGE_AIR['stage.sunkenStreet'].fog, '#393633'],
+    ['주조당 마을의 안개', VILLAGE_AIR['stage.greatFoundry'].fog, '#3B2F28'],
   ] as [string, Rgb, string][])('%s이 04의 hex로 나온다', (_, input, hex) => {
     const out = displayColor(input)
     hexOf(hex).forEach((want, i) => {

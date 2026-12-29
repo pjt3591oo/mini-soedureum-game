@@ -1,5 +1,7 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { NPCS } from '../../data/village.ts'
+import { enterStage, stageHere } from '../../data/world/stages/index.ts'
+import { STAGE_IDS } from '../../shared/stages.ts'
 import { SHAPE_IDS } from '../build/partMesh.ts'
 import { createFolkBodies, moveFolk } from './folk.ts'
 import { FOLK, folkRoom } from './rigs/folk.ts'
@@ -15,8 +17,15 @@ const live = (
 }
 
 describe('마을 사람', () => {
-  test('여섯 모두 제 모습이 있고 소품까지 그릴 칸이 있다', () => {
-    expect(createFolkBodies().map(({ def }) => def.id)).toEqual(NPCS.map(({ id }) => id))
+  afterEach(() => enterStage('stage.pond'))
+
+  test('스테이지에는 그 마을의 사람만 서고, 모두 제 모습과 소품까지 그릴 칸이 있다', () => {
+    for (const id of STAGE_IDS) {
+      enterStage(id)
+      const folk = stageHere().village.folk.map((each) => each.id)
+      expect(createFolkBodies().map(({ def }) => def.id)).toEqual(folk)
+    }
+    for (const { id } of NPCS) expect(FOLK[id], id).toBeDefined()
     for (const { visual } of Object.values(FOLK)) {
       for (const { shape } of visual.parts) {
         expect(SHAPE_IDS).toContain(shape)

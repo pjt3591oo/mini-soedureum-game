@@ -1,8 +1,8 @@
 // 길잡이 빛(01의 14.8절, 04의 8.5절). 60 m 안의 아직 끝내지 않은 곳을 화면 가장자리의 달빛으로 알린다.
 // 표식은 계기의 바깥 여백(40 px)에만 놓여 작은 지도와 겹치지 않는다. 화면에 비친 것은 모두 지금 갈 수 있는 곳이다.
 import { type ReadonlySignal, signal } from '@preact/signals'
-import { WEDGE_SOCKETS } from '../data/journey.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { journeyOf } from '../data/journey.ts'
+import { stageHere } from '../data/world/stages/index.ts'
 import type { PoiDef } from '../data/world/worldDef.ts'
 import type { SimView } from '../sim/view.ts'
 import { edgeMark, overDeck } from './bridge.ts'
@@ -42,9 +42,9 @@ const shapeOf = ({ kind, main }: PoiDef): GuideShape =>
 /** 닫힌 둑과 닫힌 문 너머가 아니다. 쐐기를 들면 다른 도편수 터의 문이 닫힌다 */
 const isOpen = ({ id, behind }: PoiDef, { world }: SimView): boolean =>
   (!behind || world.banks[behind]) &&
-  VALLEY_LAYOUT.gates.every((gate) => gate.yard !== id || world.gates[gate.id])
+  stageHere().layout.gates.every((gate) => gate.yard !== id || world.gates[gate.id])
 
-/** 가장자리에 띄울 것. 지도와 함께 쐐기문 종을 울린 뒤부터다. 싸움터가 정해진 동안에는 비운다 */
+/** 가장자리에 띄울 것. 첫 종을 울린 뒤부터다. 싸움터가 정해진 동안에는 비운다 */
 export function guideMarks(view: SimView, aspect: number, distance?: number): GuideMark[] {
   const { run, player, boss, ending } = view
   // 굴은 골짜기의 좌표와 겹친다. 안에서는 바깥의 것을 비추지 않는다
@@ -69,11 +69,11 @@ export function guideMarks(view: SimView, aspect: number, distance?: number): Gu
   // 들판의 사건은 다른 것보다 먼저다. 종을 울리기 전에도 알린다
   const happening = eventSpot(view)
   if (happening) add('event', happening, 1)
-  if (run.altar || !run.bells.includes('poi.gateBell')) return marks
-  const socket = run.wedge === 'none' ? undefined : WEDGE_SOCKETS[run.wedgesDriven]
+  if (run.altar || run.bells.length === 0) return marks
+  const socket = run.wedge === 'none' ? null : journeyOf(stageHere()).socket
   if (socket) add('wedge', socket, 1)
-  VALLEY_LAYOUT.pois
-    .map((poi) => ({ poi, far: Math.hypot(poi.at.x - player.x, poi.at.z - player.z) }))
+  stageHere()
+    .layout.pois.map((poi) => ({ poi, far: Math.hypot(poi.at.x - player.x, poi.at.z - player.z) }))
     .filter(({ poi, far }) => far <= SIGHT && !run.done.includes(poi.id) && isOpen(poi, view))
     .sort((a, b) => a.far - b.far)
     .forEach(({ poi, far }) => {

@@ -2,34 +2,19 @@ import { expect, test } from 'vitest'
 import { FOREMAN } from '../data/bosses.ts'
 import type { RenderView } from '../render/types.ts'
 import { meet, nextScar } from './pondGame.ts'
-import { loadRunNotes, orderOf, RUN_NOTES_KEY, saveRunNotes } from './runNotes.ts'
+import { loadRunNotes, RUN_NOTES_KEY, saveRunNotes } from './runNotes.ts'
 import { createMemoryStore } from './storage.ts'
 
-test('적은 것은 같은 회차에서만 읽고, 깨졌거나 모르는 이름은 버린다', () => {
+test('적은 것은 같은 회차에서만 읽고, 깨진 것은 버린다', () => {
   const store = createMemoryStore()
-  const notes = {
-    order: ['boss.greatBellows'],
-    cleared: true,
-    hints: ['hint.oil'],
-    foes: [],
-  } as const
+  const notes = { hints: ['hint.oil'], foes: ['enemy.lump'] }
   saveRunNotes(store, 5, notes)
   expect(loadRunNotes(store, 5)).toEqual(notes)
-  expect(loadRunNotes(store, 6).order).toEqual([])
-  const order = ['boss.greatBellows', 'boss.none', 3, 'boss.greatBellows']
-  store.setItem(RUN_NOTES_KEY, JSON.stringify({ seed: 5, order, cleared: 1 }))
-  expect(loadRunNotes(store, 5)).toEqual({
-    ...{ order: ['boss.greatBellows'], cleared: false, hints: [], foes: [] },
-  })
+  expect(loadRunNotes(store, 6).hints).toEqual([])
+  store.setItem(RUN_NOTES_KEY, JSON.stringify({ seed: 5, order: ['boss.none'], hints: ['a', 3] }))
+  expect(loadRunNotes(store, 5)).toEqual({ hints: ['a'], foes: [] })
   store.setItem(RUN_NOTES_KEY, '{')
-  expect(loadRunNotes(store, 5).order).toEqual([])
-})
-
-test('하나라도 모르면 차례라고 하지 않는다', () => {
-  const beaten = ['boss.charMother', 'boss.greatBellows'] as const
-  const known = ['boss.greatBellows', 'boss.charMother'] as const
-  expect(orderOf(known, beaten)).toEqual({ bosses: known, ordered: true })
-  expect(orderOf(['boss.greatBellows'], beaten)).toEqual({ bosses: beaten, ordered: false })
+  expect(loadRunNotes(store, 5).hints).toEqual([])
 })
 
 test('쓰러지는 화면의 상처는 이번 쓰러짐까지 센 것이고 끝이 있다', () => {
@@ -49,6 +34,6 @@ test('나를 알아챈 적과 싸우는 보스만 만난 것으로 적고, 옛 �
   expect(meet(view, [])).toEqual(['enemy.sparker', 'boss.millWheel'])
   expect(meet(view, ['enemy.sparker'])).toEqual(['boss.millWheel'])
   const store = createMemoryStore()
-  store.setItem(RUN_NOTES_KEY, JSON.stringify({ seed: 5, order: [], cleared: false, hints: [] }))
+  store.setItem(RUN_NOTES_KEY, JSON.stringify({ seed: 5, hints: [] }))
   expect(loadRunNotes(store, 5).foes).toEqual([])
 })

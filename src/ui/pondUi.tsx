@@ -3,9 +3,8 @@
 import type { ReadonlySignal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
-import type { JourneyRegionId } from '../data/journey.ts'
 import { STRINGS_KO, type StringKey } from '../data/strings.ko.ts'
-import { VILLAGE_BELL } from '../data/village.ts'
+import { stageHere } from '../data/world/stages/index.ts'
 import type { DelveResult } from '../shared/delve.ts'
 import type { EndlessData } from '../shared/goals.ts'
 import type { GoodId } from '../shared/growthIds.ts'
@@ -27,14 +26,13 @@ import { opened } from './openTabs.ts'
 import { PlateScreen } from './plateScreen.tsx'
 import type { PondHud } from './pondBridge.ts'
 import type { PondSummary } from './pondResult.ts'
-import { FallenScreen, PondClearScreen } from './pondResultScreens.tsx'
+import { FallenScreen, StageClearScreen } from './pondResultScreens.tsx'
 import { say, sayIfAny } from './pondStrings.ko.ts'
 import { QuestsScreen } from './quests/questsScreen.tsx'
 import { RattleChoiceScreen } from './rattleChoice.tsx'
 import { format, type KeyLabels } from './text.tsx'
 import { TidyScreen } from './tidy/tidyScreen.tsx'
 import type { TidyProps } from './tidyTypes.ts'
-import { WhereTo } from './whereTo.tsx'
 
 /** 제목에 한 줄로 보일 저장 */
 export interface SaveBrief {
@@ -119,12 +117,12 @@ export interface PondUi {
   onPractice(): void
   /** 엔딩 뒤에 저장된 데서 다시 연다 */
   onAgain(): void
+  /** 마무리 화면에서 다음 땅으로 건너간다. 닫으면 이 땅에 남는다 */
+  onNextStage(): void
   /** 엔딩 뒤에 저장된 데서 다시 열고 되울림 1단계를 울린다 */
   onEcho(): void
   /** 결과 화면에서 바로 다음 단계를 울린다 */
   onEchoNext(tier: number): void
-  /** 갈 지역을 고른다 */
-  onPick(region: JourneyRegionId): void
   onTake(id: RattleId): void
   /** 정비 화면의 장비 탭을 연다. 마을 사람의 화면에서 벼림과 보관함으로 넘어간다 */
   onGear(): void
@@ -322,7 +320,16 @@ export function PondScreens({
   }
   if (screen === 'clear') {
     const summary = pond.summary.value
-    return summary && <PondClearScreen summary={summary} onStay={onResume} onTitle={onTitle} />
+    return (
+      summary && (
+        <StageClearScreen
+          summary={summary}
+          onNext={pond.onNextStage}
+          onStay={onResume}
+          onTitle={onTitle}
+        />
+      )
+    )
   }
   if (screen === 'echoClear') {
     const result = pond.echoResult.value
@@ -384,7 +391,7 @@ export function PondScreens({
             wedges: now.run.wedgesDriven,
             pondDone: opened(now.run).forge,
             ended: pond.save !== null && pond.save.ending !== null,
-            bellRung: now.run.bells.includes(VILLAGE_BELL),
+            bellRung: now.run.bells.includes(stageHere().village.bell),
           }}
           send={now.send}
           previewSheet={now.previewSheet}
@@ -401,14 +408,7 @@ export function PondScreens({
   }
   return (
     now && (
-      <TidyScreen
-        {...now}
-        labels={keyLabels}
-        places={
-          pond.hud.regions.value.length > 0 ? <WhereTo pond={pond} /> : <GoalNow pond={pond} />
-        }
-        onClose={onResume}
-      />
+      <TidyScreen {...now} labels={keyLabels} places={<GoalNow pond={pond} />} onClose={onResume} />
     )
   )
 }
@@ -416,8 +416,8 @@ export function PondScreens({
 /** 연 키로 닫는다 */
 const questCodes = (pond: PondUi) => [pond.tidy.value?.codes.quests ?? 'KeyG']
 
-/** 지역을 고르기 전에는 할 일 한 줄이다 */
-function GoalNow({ pond }: { pond: PondUi }) {
+/** 할 일 한 줄 */
+export function GoalNow({ pond }: { pond: PondUi }) {
   const goal = pond.hud.goal.value
   return <p>{goal ? say(`goal.${goal}`) : say('records.goalNone')}</p>
 }

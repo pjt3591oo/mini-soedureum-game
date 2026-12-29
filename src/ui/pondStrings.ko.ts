@@ -14,6 +14,7 @@ import { NPC_STRINGS } from './npcStrings.ko.ts'
 import { PLATE_STRINGS } from './plateStrings.ko.ts'
 import { QUEST_STRINGS } from './questStrings.ko.ts'
 import { SET_STRINGS } from './setStrings.ko.ts'
+import { STAGE_TEXT } from './stageText/index.ts'
 import { STREET_STRINGS } from './streetStrings.ko.ts'
 import { UNIQUE_STRINGS } from './uniqueStrings.ko.ts'
 
@@ -31,6 +32,7 @@ export const POND_STRINGS = {
   ...QUEST_STRINGS,
   ...STREET_STRINGS,
   ...SET_STRINGS,
+  ...STAGE_TEXT,
   ...UNIQUE_STRINGS,
   'slot.head': { text: '무기' },
   'slot.apron': { text: '앞치마' },
@@ -107,18 +109,12 @@ export const POND_STRINGS = {
   'fallen.start': { text: '시작 못에서 다시 일어난다' },
   'fallen.keeps': { text: '레벨과 가진 것은 그대로다' },
 
-  'clear.title': { text: '쐐기 셋을 모두 박았다' },
-  'clear.help': { text: '골짜기의 그을음이 걷히고 안뜰이 열렸다. 먼동종만 남았다' },
-  'clear.order': { text: '식힌 차례' },
-  'clear.beaten': { text: '식힌 도편수' },
   'clear.time': { text: '걸린 시간' },
   'clear.minutes': { text: '{0}분 {1}초' },
   'clear.kills': { text: '처치' },
   'clear.level': { text: '레벨' },
-  'clear.bells': { text: '울린 종' },
   'clear.gained': { text: '얻은 것' },
   'clear.items': { text: '장비 {0}점' },
-  'clear.stay': { text: '안뜰로 간다' },
 
   'poi.start': { text: '시작 못' },
   'poi.sluiceBell': { text: '물목 종' },
@@ -132,14 +128,14 @@ export const POND_STRINGS = {
   'poi.leewardBell': { text: '바람받이 종' },
   ...PLATE_STRINGS,
 
-  'passage.pond': { text: '쐐기문 종이 울렸다' },
-  'passage.pond.next': { text: '못골을 지났다. 둘레길이 세 지역으로 이어진다' },
+  'passage.pond': { text: '굴림바퀴가 멎었다' },
+  'passage.pond.next': { text: '못골을 지났다. 숲으로 가는 문이 열렸다' },
   'passage.taken': { text: '{0}가 식었다. 쐐기를 얻었다' },
-  'passage.taken.next': { text: '들고 쐐기문으로 돌아가 받침에 박는다' },
+  'passage.taken.next': { text: '들고 나가는 문으로 가 받침에 박는다' },
   'passage.driven': { text: '{0}의 쐐기를 박았다. 그을음이 옅어진다' },
-  'passage.driven.next': { text: '남은 쐐기 {1}. 무기에 방울 고리가 하나 늘었다' },
+  'passage.driven.next': { text: '무기에 방울 고리가 하나 늘었다. 다음 땅으로 가는 문이 열렸다' },
   'passage.last': { text: '마지막 쐐기를 박았다' },
-  'passage.last.next': { text: '그을음이 걷히고 안뜰로 가는 쐐기문이 열렸다' },
+  'passage.last.next': { text: '그을음이 모두 걷히고 다음 땅으로 가는 문이 열렸다' },
 
   'boss.wind': { text: '재바람' },
   'boss.groggy': { text: '주저앉음' },
@@ -150,18 +146,10 @@ export const POND_STRINGS = {
   'bellows.still': { text: '바람이 멎었다' },
 
   'block.yard': { text: '쐐기를 든 동안에는 열리지 않는다. 쐐기부터 박는다' },
-  'block.wedges': { text: '쐐기 셋을 모두 박아야 열린다. 남은 쐐기 {0}' },
+  'block.wedge': { text: '이 땅의 도편수에게서 쐐기를 얻어 박아야 열린다' },
+  'block.boss': { text: '이 땅의 끝 보스를 꺾어야 열린다' },
   'block.bank': { text: '그을음 둑이 막고 있다. 쐐기를 {0}개 더 박으면 걷힌다' },
   'block.rack': { text: '굴의 쇳것을 모두 쓰러뜨려야 방울을 고른다' },
-
-  'where.title': { text: '갈 곳' },
-  'where.suggested': { text: '권하는 곳' },
-  'where.pick': { text: '갈 곳 고르기' },
-  'where.done': { text: '쐐기를 박았다' },
-  'where.wedge': { text: '쐐기를 들었다' },
-  'where.closed': { text: '쐐기문 종을 울린 뒤에 간다' },
-  'where.holding': { text: '쐐기를 먼저 박는다. 그동안 다른 도편수의 터는 닫혀 있다' },
-  'where.finished': { text: '쐐기문이 열렸다. 안뜰의 먼동종으로 간다. 기록은 쐐기문 종에서 본다' },
 
   'hud.level': { text: '레벨 {0}' },
   'hud.saved': { text: '저장됨' },
@@ -185,7 +173,7 @@ export const POND_STRINGS = {
   'use.chest': { text: '상자를 연다' },
   'use.bell': { text: '종을 울린다' },
   'use.bellService': { text: '못물병을 채운다' },
-  'use.bellRecord': { text: '못물병을 채우고 지나온 기록을 본다' },
+  'use.stageExit': { text: '다음 땅으로 나간다' },
   'use.altar': { text: '모루를 울린다' },
   'use.rack': { text: '방울을 고른다' },
   'use.vat': { text: '통에 담근다' },
@@ -220,7 +208,8 @@ export const POND_STRINGS = {
   'goal.ribCamp': { text: '갈비 야영지의 상자를 연다' },
   'goal.cinderVat': { text: '재받이 담금통에 담근다' },
   'goal.bellowsYard': { text: '큰풀무를 식힌다' },
-  'goal.seatWedge': { text: '쐐기문의 받침에 쐐기를 끼운다' },
+  'goal.seatWedge': { text: '나가는 문 앞의 받침에 쐐기를 끼운다' },
+  'goal.stageExit': { text: '열린 길로 다음 땅에 나간다' },
   'goal.driveWedge': { text: '쐐기를 달궈 문에 박는다' },
 
   'elite.chilling': { text: '식힘' },

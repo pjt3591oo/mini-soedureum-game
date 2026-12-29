@@ -11,8 +11,9 @@ import type { SimContext } from '../context.ts'
 import { tierOf } from '../echo/tier.ts'
 import { requestSave } from '../pond/rewards.ts'
 import { type RunState, refreshGear } from '../pond/run.ts'
-import { atForge, canTidy, POND_END } from '../pond/use.ts'
+import { atForge, canTidy } from '../pond/use.ts'
 import { forgeMul } from '../quests/state.ts'
+import { isPastPond } from '../stage/stage.ts'
 import { spendGood } from './goodsWork.ts'
 import { rollAffixes } from './loot.ts'
 
@@ -90,11 +91,11 @@ function putBack(ctx: SimContext, run: RunState, at: ForgeSpot, item: Item): voi
   refreshGear(ctx.state.player, run)
 }
 
-/** 벼릴 수 있는 자리인가. 벼림은 쐐기문 종을 울린 뒤에 열린다 */
+/** 벼릴 수 있는 자리인가. 벼림은 첫 스테이지를 깬 뒤에 열린다 */
 function shut(ctx: SimContext, run: RunState): RejectReason | null {
   if (!canTidy(ctx)) return 'foe'
   if (!atForge(ctx)) return 'notAtBell'
-  return run.done.includes(POND_END) ? null : 'unavailable'
+  return isPastPond(run) ? null : 'unavailable'
 }
 
 function pay(run: RunState, { scrap, goods }: ForgeCost): boolean {

@@ -1,11 +1,15 @@
-import { expect, test } from 'vitest'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { beforeEach, expect, test } from 'vitest'
+import { journeyOf } from '../data/journey.ts'
+import { enterStage, STAGE_MAPS } from '../data/world/stages/index.ts'
+import type { StageId } from '../shared/stages.ts'
 import type { SimEvent } from '../shared/types.ts'
 import { createArenaWorld } from '../sim/arena/world.ts'
 import { HINT_IDS } from '../sim/save/catalog.ts'
 import { createSim } from '../sim/sim.ts'
 import type { SimViewData } from '../sim/view.ts'
 import { createHints, HINTS, LOOSE_HINTS } from './hints.ts'
+
+beforeEach(() => enterStage('stage.pond'))
 
 /** 전투 방의 첫 화면을 베껴 고쳐 쓴다 */
 function setup(seen?: string[]) {
@@ -116,7 +120,8 @@ test('강공격을 덜 모으고 놓으면 끝까지 모으라고 알린다. 구
 
 test('쇠문과 종의 안내는 곁에 있는 동안 떠 있고, 떠나면 거두고 돌아오면 다시 뜬다', () => {
   const { scene, at } = setup(['hint.move'])
-  const gate = VALLEY_LAYOUT.gates.find(({ kind }) => kind === 'coldGate')?.at ?? { x: 0, z: 0 }
+  const gate = STAGE_MAPS['stage.pond'].layout.gates.find(({ kind }) => kind === 'coldGate')
+    ?.at ?? { x: 0, z: 0 }
   const run = {
     coldGateOpen: false,
     bells: [],
@@ -146,7 +151,9 @@ test('쇠문과 종의 안내는 곁에 있는 동안 떠 있고, 떠나면 거�
 
 test('쐐기는 끼우고, 두드려 달구고, 희게 달궈지면 모아 박으라고 차례로 알린다', () => {
   const { scene, at } = setup(['hint.move'])
-  const socket = VALLEY_LAYOUT.heatables[0].at
+  enterStage('stage.charWood')
+  const { socket } = journeyOf(STAGE_MAPS['stage.charWood'])
+  if (!socket) throw new Error('받침이 없다')
   const run = { bells: [], rattles: [], skills: [], itemsTaken: 0, wedge: 'held', wedgesDriven: 0 }
   Object.assign(scene, { run: { ...run, use: { kind: 'wedge' } } })
   Object.assign(scene.player, { x: socket.x, z: socket.z + 1.3 })
@@ -197,13 +204,15 @@ test('나방 안내는 떼가 화면 안에 들어온 뒤에 뜬다', () => {
   expect(at(10)).toBe('hint.moths')
 })
 
-test('둘째 쐐기부터는 그 차례의 받침 앞에서 두드리라고 알린다', () => {
+test('쐐기를 두드리라는 안내는 이 땅의 받침 앞에서만 뜬다', () => {
+  enterStage('stage.slagFlat')
+  const socketOf = (id: StageId) => journeyOf(STAGE_MAPS[id]).socket
   const { scene, at } = setup(['hint.move'])
   const run = { bells: [], rattles: [], skills: [], itemsTaken: 0, wedge: 'seated' }
   Object.assign(scene, { run: { ...run, wedgesDriven: 1, use: null } })
-  Object.assign(scene.player, VALLEY_LAYOUT.heatables[0].at)
+  Object.assign(scene.player, socketOf('stage.charWood'))
   expect(at(0)).toBeNull()
-  Object.assign(scene.player, VALLEY_LAYOUT.heatables[1].at)
+  Object.assign(scene.player, socketOf('stage.slagFlat'))
   expect(at(10)).toBe('hint.driveWedge')
 })
 

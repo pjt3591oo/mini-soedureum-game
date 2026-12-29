@@ -157,7 +157,7 @@ describe('왕복', () => {
 describe('목록', () => {
   test('수가 02와 같다', () => {
     expect([POI_IDS, BELL_IDS, CHEST_IDS, WAVE_IDS].map((ids) => new Set(ids).size)).toEqual([
-      40, 9, 12, 10,
+      105, 28, 35, 10,
     ])
     expect(Object.keys(AFFIX_LIMITS)).toHaveLength(10)
     expect(new Set(ENGRAVING_TIERS.flatMap(({ pair }) => pair)).size).toBe(10)

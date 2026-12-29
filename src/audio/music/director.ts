@@ -1,6 +1,6 @@
 // 뷰를 보고 무엇을 울릴지 정한다(02의 15절, 06의 15.1절). 소리를 모르는 순수한 셈이라 Node에서 검사한다.
 // 시간은 `view.time.tick`으로만 센다. 멈춘 화면에서는 전투도 고요도 흐르지 않는다.
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { perStage } from '../../data/world/stages/index.ts'
 import type { BossId } from '../../shared/ids.ts'
 import type { SimView } from '../../sim/view.ts'
 import type { CreateMusicDirector, LayerLevels, MusicInput, MusicPlan, TuneId } from './types.ts'
@@ -72,7 +72,10 @@ function createHold({ on, off }: { on: number; off: number }) {
 const near = (view: SimView, x: number, z: number, reach: number) =>
   Math.hypot(view.player.x - x, view.player.z - z) <= reach
 
-const gate = VALLEY_LAYOUT.gates.find(({ kind }) => kind === 'wedgeGate')?.at
+/** 쐐기를 박는 문. 쐐기가 없는 스테이지에는 없다 */
+const wedgeGate = perStage(
+  ({ layout }) => layout.gates.find(({ kind }) => kind === 'wedgeGate')?.at,
+)
 
 export const createMusicDirector: CreateMusicDirector = () => {
   let tick = 0
@@ -135,6 +138,7 @@ export const createMusicDirector: CreateMusicDirector = () => {
   }
 
   const wedgePlan = (view: SimView): MusicPlan | null => {
+    const gate = wedgeGate()
     if (view.run?.wedge !== 'seated' || !gate || !near(view, gate.x, gate.z, GATE_REACH))
       return null
     const wedges = view.world.facilities?.wedges ?? []

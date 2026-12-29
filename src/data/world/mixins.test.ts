@@ -1,25 +1,33 @@
 // 무리에 섞는 적(02의 9.7·9.8절): 비율, 자리의 특성, 이웃한 무리의 배역, 수와 순번.
 import { expect, test } from 'vitest'
-import type { RegionId } from '../../shared/ids.ts'
+import type { Medium } from '../../shared/ids.ts'
 import { distance } from '../../shared/math.ts'
+import { STAGE_IDS, type StageId } from '../../shared/stages.ts'
 import { castOf, fillOf } from './casts.ts'
 import { MINORS } from './minors.ts'
 import { mixEcho } from './mixins.ts'
-import { VALLEY_LAYOUT } from './valleyLayout.ts'
-import type { RegionDef } from './worldDef.ts'
+import { STAGE_MAPS } from './stages/index.ts'
+import type { HandPackDef, RegionDef } from './worldDef.ts'
 
-/** 가라앉은 거리는 골짜기의 배치에 없다 */
-type Local = Exclude<RegionId, 'region.sunkenStreet'>
-const LOCALS: Readonly<Record<Local, readonly string[]>> = {
-  'region.pondVillage': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker', 'enemy.netCaster'],
-  'region.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling', 'enemy.branchHorn'],
-  'region.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech', 'enemy.slagRoller'],
-  'region.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack', 'enemy.rimeStilt'],
-  'region.greatFoundry': ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook', 'enemy.moldMaw'],
+/** 스테이지의 땅에서만 서는 적. 윗동네의 거푸집 병사는 대주조당에서 내려온 것이라 여기 적지 않는다 */
+const LOCALS: Readonly<Record<StageId, readonly string[]>> = {
+  'stage.pond': ['enemy.mudHopper', 'enemy.gaffer', 'enemy.mireLurker', 'enemy.netCaster'],
+  'stage.charWood': ['enemy.charHound', 'enemy.logThrower', 'enemy.stumpling', 'enemy.branchHorn'],
+  'stage.slagFlat': ['enemy.slagCrab', 'enemy.spewer', 'enemy.oilLeech', 'enemy.slagRoller'],
+  'stage.coldRidge': ['enemy.galeKite', 'enemy.frostBell', 'enemy.icicleBack', 'enemy.rimeStilt'],
+  'stage.sunkenStreet': [
+    ...['enemy.crucibleRat', 'enemy.sootSheet', 'enemy.sootSweep'],
+    ...['enemy.lampBearer', 'enemy.wallHand'],
+  ],
+  'stage.greatFoundry': ['enemy.castGuard', 'enemy.sledger', 'enemy.craneHook', 'enemy.moldMaw'],
 }
-const REGION_IDS = Object.keys(LOCALS) as Local[]
-const packs = VALLEY_LAYOUT.handPacks ?? []
-const crowds = packs.filter(({ members }) => members.some(({ minor }) => minor))
+const FROM_FOUNDRY = ['enemy.castGuard', 'enemy.sledger']
+const packsIn = (id: StageId): readonly HandPackDef[] => STAGE_MAPS[id].layout.handPacks ?? []
+const packs = STAGE_IDS.flatMap(packsIn)
+const crowdsOf = (list: readonly HandPackDef[]) =>
+  list.filter(({ members }) => members.some(({ minor }) => minor))
+const crowds = crowdsOf(packs)
+const membersIn = (id: StageId) => packsIn(id).flatMap(({ members }) => members)
 
 function insideArea(area: RegionDef['area'], { x, z }: { x: number; z: number }): boolean {
   if ('circle' in area) return distance(area.circle, { x, z }) <= area.radius
@@ -30,35 +38,41 @@ function insideArea(area: RegionDef['area'], { x, z }: { x: number; z: number })
   })
   return inside
 }
-/** 원으로 정한 대주조당이 먼저다 */
-const regionOf = (at: { x: number; z: number }) =>
-  [...VALLEY_LAYOUT.regions]
-    .sort((a, b) => Number('circle' in b.area) - Number('circle' in a.area))
-    .find(({ area }) => insideArea(area, at))?.id
 
-const membersIn = (region: Local) =>
-  packs.filter(({ at }) => regionOf(at) === region).flatMap((each) => each.members)
-
-test.each(REGION_IDS)('%s: 그 지역의 네 종이 열에 예닐곱이고 다른 지역의 것은 없다', (region) => {
-  const members = membersIn(region)
-  expect(members.length).toBeGreaterThan(300)
+test.each(STAGE_IDS)('%s: 그 땅의 적이 셋에 둘이 넘고 다른 땅의 것은 없다', (id) => {
+  const members = membersIn(id)
+  expect(members.length).toBeGreaterThan(800)
   const share = (ids: readonly string[]) =>
     members.filter(({ enemy }) => ids.includes(enemy)).length / members.length
-  expect(share(LOCALS[region])).toBeGreaterThanOrEqual(0.65)
-  expect(share(LOCALS[region])).toBeLessThanOrEqual(0.8)
-  for (const id of LOCALS[region]) expect(share([id]), id).toBeGreaterThan(0.02)
-  const strangers = REGION_IDS.filter((id) => id !== region).flatMap((id) => LOCALS[id])
+  // 새로 놓은 떼는 거의 그 땅의 적으로 채운다
+  expect(share(LOCALS[id])).toBeGreaterThanOrEqual(0.65)
+  expect(share(LOCALS[id])).toBeLessThanOrEqual(0.92)
+  for (const enemy of LOCALS[id]) expect(share([enemy]), enemy).toBeGreaterThan(0.02)
+  const strangers = STAGE_IDS.filter((other) => other !== id)
+    .flatMap((other) => LOCALS[other])
+    .filter((enemy) => id !== 'stage.sunkenStreet' || !FROM_FOUNDRY.includes(enemy))
   expect(share(strangers)).toBe(0)
 })
 
+test.each([
+  ['stage.pond', { water: 0.65, ash: 0.35, oil: 0 }],
+  ['stage.charWood', { ash: 0.65, water: 0.35, oil: 0 }],
+  ['stage.slagFlat', { oil: 0.65, ash: 0.35, water: 0 }],
+  ['stage.coldRidge', { water: 0.4, oil: 0.4, ash: 0.2 }],
+] as const)('%s: 쇳물의 매질이 02의 4절 표에서 6%포인트 안이다', (id, table) => {
+  const members = membersIn(id)
+  for (const [medium, wanted] of Object.entries(table) as [Medium, number][]) {
+    const share = members.filter((each) => each.medium === medium).length / members.length
+    expect(Math.abs(share - wanted), `${medium} ${share.toFixed(3)}`).toBeLessThan(0.06)
+  }
+})
+
 test('비틀쇠는 처음 손으로 놓은 온전한 것뿐이다. 졸개로는 서지 않는다', () => {
-  for (const region of REGION_IDS) {
-    const members = membersIn(region)
+  for (const id of STAGE_IDS) {
+    const members = membersIn(id)
     const plain = members.filter(({ enemy }) => enemy === 'enemy.shambler')
     expect(plain.some(({ minor, mixed }) => minor || mixed)).toBe(false)
-    // 그 자리는 저장의 처치 기록과 이어져 더 줄이지 못한다
-    const most = region === 'region.pondVillage' ? 0.29 : 0.16
-    expect(plain.length / members.length, region).toBeLessThanOrEqual(most)
+    expect(plain.length / members.length, id).toBeLessThanOrEqual(0.13)
   }
 })
 
@@ -68,8 +82,9 @@ const homesOf = (enemy: string) =>
 
 test('자리의 특성에 맞는 적이 선다', () => {
   // 바람 구간 안의 무리에는 모두 바람연과 고드름등이 선다
-  const windy = crowds.filter(({ at }) =>
-    VALLEY_LAYOUT.windZones.some((polygon) => insideArea({ polygon }, at)),
+  const { windZones } = STAGE_MAPS['stage.coldRidge'].layout
+  const windy = crowdsOf(packsIn('stage.coldRidge')).filter(({ at }) =>
+    windZones.some((polygon) => insideArea({ polygon }, at)),
   )
   expect(windy.length).toBeGreaterThan(5)
   for (const each of windy) {
@@ -103,16 +118,22 @@ test('졸개가 있는 무리는 세 종류가 넘고, 첫 무리와 홀로 선 
   expect(plain('pack.pondSecond')).toContain('enemy.mudHopper')
 })
 
-test('가장 가까운 무리는 배역이 다르다', () => {
-  for (const pack of crowds) {
-    const others = crowds.filter((each) => each !== pack)
+test.each(STAGE_IDS)('%s: 배역을 이름으로 정한 무리끼리는 가장 가까운 것과 배역이 다르다', (id) => {
+  // `horde()`로 놓은 떼는 자리마다 배역을 바로 적어 여기에 들지 않는다
+  const named = crowdsOf(packsIn(id)).filter((each) => castOf(each.id))
+  for (const pack of named) {
+    const others = named.filter((each) => each !== pack)
     others.sort((a, b) => distance(a.at, pack.at) - distance(b.at, pack.at))
     expect(castOf(others[0].id), `${pack.id}와 ${others[0].id}`).not.toBe(castOf(pack.id))
   }
 })
 
 test('졸개의 자리와 매질과 순번은 그대로이고 구성원만 바뀐다', () => {
-  for (const { id, members } of crowds) {
+  // 무리의 죽은 표시는 32비트다
+  for (const { id, members } of packs) expect(members.length, id).toBeLessThanOrEqual(31)
+  const old = crowds.filter(({ id }) => MINORS[id])
+  expect(old.length).toBeGreaterThan(150)
+  for (const { id, members } of old) {
     const minors = MINORS[id]
     const tail = members.slice(-minors.length)
     const place = ({ medium, dx, dz }: { medium: string; dx: number; dz: number }) => [
@@ -123,8 +144,6 @@ test('졸개의 자리와 매질과 순번은 그대로이고 구성원만 바�
     expect(tail.map(place)).toEqual(minors.map(place))
     expect(tail.every(({ minor, mixed }) => minor || mixed)).toBe(true)
     expect(members.slice(0, -minors.length).some(({ minor, mixed }) => minor || mixed)).toBe(false)
-    // 무리의 죽은 표시는 32비트다
-    expect(members.length).toBeLessThanOrEqual(31)
   }
   expect(fillOf({ fill: { shambler: 1, lunger: 1, needler: 1 } }, 4)).toHaveLength(4)
 })

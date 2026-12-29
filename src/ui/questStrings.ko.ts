@@ -1,8 +1,7 @@
 // 의뢰판, 의뢰 표, 마을 사람의 부탁의 글(01의 12.9절, 02의 3.3절). 한 문장에 사실 하나이고 느낌표를 쓰지 않는다(02의 1.3절).
 // `pondStrings.ko.ts`가 `QUEST_STRINGS`를 펼쳐 담는다.
 import type { StringEntry } from '../data/strings.ko.ts'
-import type { NpcId } from '../shared/ids.ts'
-import type { FavorId } from '../shared/quests.ts'
+import type { FavorId, FavorNpc } from '../shared/quests.ts'
 
 export const QUEST_STRINGS = {
   'use.board': { text: '의뢰판을 본다' },
@@ -260,7 +259,7 @@ export const FAVOR_WORDS: Readonly<Record<FavorId, FavorWords>> = {
 }
 
 /** 부탁을 말하지 않는 사람이 하는 말은 `TALKS`의 것이다. 셋을 다 마친 사람은 이 말로 맞는다 */
-export const HELP_THANKS: Readonly<Record<NpcId, string>> = {
+export const HELP_THANKS: Readonly<Record<FavorNpc, string>> = {
   'npc.guide': '병은 네가 채우면 된다. 물은 많다.',
   'npc.elder': '장부에 네 이름을 따로 한 쪽 두었다.',
   'npc.smith': '네 쇠는 먼저 본다. 줄 설 것 없다.',

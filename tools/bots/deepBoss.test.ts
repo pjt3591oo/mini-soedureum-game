@@ -40,13 +40,15 @@ describe('굴의 보스', () => {
   test.each(['boss.anvilBack', 'boss.millWheel'] as const)('%s: 꺾으면 쐐기 없이 끝난다', (id) => {
     const it = fight(id)
     expect(it.state.boss?.fighting).toBe(true)
+    const beaten = [...(it.state.land?.beaten ?? [])]
     it.step()
     it.enemy.health = 0
     const events = it.step()
     expect(events.some(({ type }) => type === 'bossSlain')).toBe(true)
     expect(events.some(({ type }) => type === 'wedgeTaken')).toBe(false)
     expect(it.state.boss).toBeNull()
-    expect(it.state.land?.beaten).toEqual([])
+    expect(events.some(({ type }) => type === 'stageCleared')).toBe(false)
+    expect(it.state.land?.beaten).toEqual(beaten)
     it.step()
     expect(it.problems).toEqual([])
   })
@@ -59,7 +61,7 @@ describe('굴의 보스', () => {
     expect(it.state.boss ?? null).toBeNull()
   })
 
-  test('되울림 2단계부터 들판의 터에 서고 1단계에는 서지 않는다', () => {
+  test('끝 보스가 아닌 땅에서는 되울림 2단계부터 들판의 터에 서고 1단계에는 서지 않는다', () => {
     for (const tier of [1, 2]) {
       const it = openDeep(worlds['boss.millWheel'], {
         ...deepSave('job.quencher', 10),
@@ -70,6 +72,50 @@ describe('굴의 보스', () => {
       for (let i = 0; i < 30; i++) it.step()
       expect(it.state.boss?.boss ?? null).toBe(tier === 2 ? 'boss.millWheel' : null)
     }
+  })
+})
+
+describe('못골의 끝 보스', () => {
+  /** 터로 걸어 들어가 싸움을 연다 */
+  const enter = (save = deepSave('job.quencher', 3, 'stage.pond')) => {
+    const it = openDeep(worlds['boss.millWheel'], save)
+    it.player.x = DEEP_YARD.center.x
+    it.player.z = DEEP_YARD.center.z + 10
+    for (let i = 0; i < 30; i++) it.step()
+    return it
+  }
+
+  test('이야기의 못골에서는 3레벨로 서고, 꺾으면 쐐기 없이 못골을 깨고 다시 서지 않는다', () => {
+    const it = enter()
+    const { boss } = it.state
+    expect(boss).toMatchObject({ boss: 'boss.millWheel', level: 3, fighting: true })
+    const enemy = boss && it.state.enemies.get(boss.target)
+    if (!enemy) throw new Error('몸이 없다')
+    enemy.health = 0
+    const events = it.step()
+    expect(events.some(({ type }) => type === 'wedgeTaken')).toBe(false)
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'stageCleared',
+        stage: 'stage.pond',
+        next: 'stage.charWood',
+      }),
+    )
+    expect(it.state.land?.beaten).toEqual([])
+    for (let i = 0; i < 60; i++) it.step()
+    expect(it.state.boss ?? null).toBeNull()
+    const save = it.sim.exportSave()
+    expect(save.stage?.cleared).toEqual(['stage.pond'])
+    expect(enter(save).state.boss ?? null).toBeNull()
+    expect(it.problems).toEqual([])
+  })
+
+  test('되울림의 못골에서는 1단계에도 선다', () => {
+    const it = enter({
+      ...deepSave('job.quencher', 10, 'stage.pond'),
+      echo: { tier: 1, open: 1, beaten: [], sites: [], named: [], ticks: 0, kills: 0 },
+    })
+    expect(it.state.boss?.boss).toBe('boss.millWheel')
   })
 })
 

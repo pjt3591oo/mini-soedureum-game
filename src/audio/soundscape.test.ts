@@ -1,17 +1,20 @@
-import { expect, test } from 'vitest'
-import { SIDE_BELLS } from '../data/bellNotes.ts'
+import { afterEach, expect, test } from 'vitest'
+import { bellOf } from '../data/bellNotes.ts'
 import { cueVariants, variantKey } from '../data/soundCues.ts'
-import { PITS } from '../data/world/outerTerrain.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { STAGES } from '../data/stages.ts'
+import { regionHere } from '../data/world/stages/here.ts'
+import { enterStage, findPoi, STAGE_MAPS, stageHere } from '../data/world/stages/index.ts'
+import type { PoiId } from '../shared/ids.ts'
+import { STAGE_IDS } from '../shared/stages.ts'
 import type { SimView } from '../sim/view.ts'
-import { createSoundscape, placeOf, regionAt, type SoundPlaces } from './soundscape.ts'
+import { createSoundscape, placeOf, type SoundPlaces } from './soundscape.ts'
 
-const spotOf = (id: string) => {
-  const found = VALLEY_LAYOUT.pois.find((each) => each.id === id)
+afterEach(() => enterStage('stage.pond'))
+const spotOf = (id: PoiId) => {
+  const found = findPoi(id)
   if (!found) throw new Error(`${id}가 없다`)
-  return found.at
+  return found.poi.at
 }
-const PIT_IDS: readonly string[] = Object.keys(PITS).map((name) => `poi.${name}`)
 const sluice = spotOf('poi.sluiceBell')
 
 interface Scene {
@@ -37,35 +40,44 @@ const hear = (scene: Scene = {}, places?: SoundPlaces) => {
 
 test('지점마다 그 지역의 환경음이 하나 깔리고, 모두 미리 만든 파형이다', () => {
   const made = new Set(cueVariants('head.broad').map(variantKey))
-  for (const { at, id, region } of VALLEY_LAYOUT.pois) {
-    const keys = [...hear({ player: at }).keys()]
-    const places = keys.filter((key) => key.startsWith('cue.ambience/'))
-    const place = PIT_IDS.includes(id) ? 'pit' : regionAt(at)
-    expect(places, id).toEqual([`cue.ambience/${place}`])
-    if (id.endsWith('Yard')) expect(regionAt(at)).toBe(region)
-    expect(keys.filter((key) => !made.has(key))).toEqual([])
+  for (const stage of STAGE_IDS) {
+    enterStage(stage)
+    for (const { at, id, kind } of stageHere().layout.pois) {
+      const keys = [...hear({ player: at }).keys()]
+      const places = keys.filter((key) => key.startsWith('cue.ambience/'))
+      const { region } = STAGES[stage]
+      if (kind === 'moldPit') expect(places, id).toEqual(['cue.ambience/pit'])
+      // 거리는 제 파형이 없어 둘을 빌린다
+      else if (region === 'region.sunkenStreet') expect(places, id).toHaveLength(2)
+      else expect(places, id).toEqual([`cue.ambience/${region}`])
+      expect(keys.filter((key) => !made.has(key))).toEqual([])
+    }
   }
 })
 
 test('울리지 않은 곁종은 가까울수록 크게 웅웅거리고, 울리면 멎는다', () => {
-  for (const [bell, { poi: id }] of SIDE_BELLS.entries()) {
-    const { x, z } = spotOf(id)
-    const hum = (far: number, bells: string[] = []) =>
-      hear({ player: { x: x - far, z }, run: { bells } }).get(`cue.sideBellHum/${bell}`)
-    expect(hum(4)?.gain, id).toBeGreaterThan(hum(20)?.gain ?? 1)
-    expect(hum(20)?.pan, id).toBeGreaterThan(0.2)
-    expect(hum(31), id).toBeUndefined()
-    expect(hum(4, [id]), id).toBeUndefined()
+  for (const stage of STAGE_IDS) {
+    enterStage(stage)
+    for (const { id, kind, at } of STAGE_MAPS[stage].layout.pois) {
+      if (kind !== 'sideBell') continue
+      const { x, z } = at
+      const hum = (far: number, bells: string[] = []) =>
+        hear({ player: { x: x - far, z }, run: { bells } }).get(`cue.sideBellHum/${bellOf(id)}`)
+      expect(hum(4)?.gain, id).toBeGreaterThan(hum(20)?.gain ?? 1)
+      expect(hum(20)?.pan, id).toBeGreaterThan(0.2)
+      expect(hum(31), id).toBeUndefined()
+      expect(hum(4, [id]), id).toBeUndefined()
+    }
   }
 })
 
 test('회차가 없는 연습장은 대주조당의 안이고, 굴은 바깥의 지역을 대신한다', () => {
   expect([...hear({ run: null }).keys()]).toEqual(['cue.ambience/region.greatFoundry'])
   expect(placeOf(viewOf({ run: null }))).toBe('region.greatFoundry')
-  expect(placeOf(viewOf({}))).toBe(regionAt(sluice))
-  const [{ center }] = Object.values(PITS)
-  expect(placeOf(viewOf({ player: { ...center } }))).toBe('pit')
+  expect(placeOf(viewOf({}))).toBe(regionHere(sluice.x, sluice.z))
   expect(placeOf(viewOf({ player: { x: 9000, z: 9000 } }))).toBeNull()
+  enterStage('stage.charWood')
+  expect(placeOf(viewOf({ player: { ...spotOf('poi.charPit') } }))).toBe('pit')
 })
 
 test('나방, 불, 바람은 가까이에서만 들린다', () => {
@@ -94,7 +106,7 @@ test('나방, 불, 바람은 가까이에서만 들린다', () => {
 })
 
 test('도편수와 싸우면 환경음이 물러나고, 큰풀무가 멎으면 더 고요하다', () => {
-  const place = `cue.ambience/${regionAt(sluice)}`
+  const place = `cue.ambience/${regionHere(sluice.x, sluice.z)}`
   const gain = (boss: object | null) => hear({ boss }).get(place)?.gain ?? 0
   const fight = gain({ bellows: { stage: 'blow' } })
   expect(fight).toBeLessThan(gain(null))

@@ -100,7 +100,8 @@ export function createWorldProps(
     if (slagged > 0) return 1.02 + 0.96 * slagged
     const ridged = ridge ? landShare(ridge, x, z) : 0
     if (ridged > 0) return 2.02 + 0.96 * ridged
-    const cast = foundry ? yardShare(foundry, x, z) : 0
+    // 주조 도시의 돌에도 그을음이 옅게 배었다
+    const cast = foundry ? Math.max(yardShare(foundry, x, z), foundry.channel ? 0.35 : 0) : 0
     return cast > 0 ? 3.02 + 0.96 * cast : 0
   }
   /** 수렁의 딱지는 비탈의 발치가 아니라 제자리의 땅이나 기름의 겉면에 얹힌다 */

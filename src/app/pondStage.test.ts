@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'vitest'
+import { STAGES } from '../data/stages.ts'
 import { POND_WATER_LEVEL } from '../data/world/pondTerrain.ts'
 import { SLAG_MIRE_LEVEL } from '../data/world/slagTerrain.ts'
+import { STAGE_MAPS } from '../data/world/stages/index.ts'
 import { moduleAt } from '../data/world/structures.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
-import { VALLEY_TERRAINS } from '../data/world/valleyTerrain.ts'
 import { depthInLand, landShare } from '../render/build/farLands.ts'
 import { POND_KINDS, POND_MODELS } from '../render/build/pondMesh.ts'
 import { ashDepth } from '../render/build/terrainMap.ts'
 import type { PropStates, StatefulWorld } from '../render/world/propStates.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
+import { STAGE_IDS, type StageId } from '../shared/stages.ts'
 import { createNewSave } from '../sim/save/schema.ts'
 import { collidersOf } from '../sim/world/collide.ts'
 import { generateWorld } from '../sim/world/generate.ts'
@@ -18,6 +19,19 @@ import { createPondStage, type PondStageOptions } from './pondStage.ts'
 import { farLands, farRibs, paveFar, ridgeShelves, slagEdge, trims } from './slagRidgeDress.ts'
 
 const open = (options?: PondStageOptions) => createPondStage(1, 'high', options)
+/** 앞의 땅을 모두 깨고 그 땅에 막 들어선 무대. 다시 만들지 않는다 */
+const stages = new Map<StageId, ReturnType<typeof open>>()
+function at(now: StageId) {
+  const cleared = STAGE_IDS.slice(0, STAGE_IDS.indexOf(now))
+  const save = { ...createNewSave(1), stage: { now, cleared, away: {} } }
+  const stage = stages.get(now) ?? open({ save })
+  stages.set(now, stage)
+  return stage
+}
+const landOf = (id: StageId) => {
+  const { layout, terrains } = STAGE_MAPS[id]
+  return generateWorld(layout, { terrains })
+}
 const propsOf = ({ world }: ReturnType<typeof open>): PropStates => {
   const states = (world as StatefulWorld).readProps?.()
   if (!states) throw new Error('시설의 상태가 없다')
@@ -28,12 +42,10 @@ describe('못골의 무대', () => {
   test('시작 못에서 열리고 구역은 모두 꺼져 있다', () => {
     const { sim, world } = open()
     expect(sim.view.player).toMatchObject({ x: 334, z: 944 })
-    expect(Object.values(sim.view.world.districts)).toEqual(Array(9).fill(null))
-    expect(world.districts.map(({ id }) => id)).toEqual([
-      ...['district.sluice', 'district.jetty', 'district.gate'],
-      ...['district.stoke', 'district.ash', 'district.stack', 'district.mire'],
-      ...['district.step', 'district.leeward'],
-    ])
+    expect(Object.values(sim.view.world.districts)).toEqual(Array(4).fill(null))
+    expect(world.districts.map(({ id }) => id)).toEqual(
+      STAGE_MAPS['stage.pond'].layout.districts.map(({ id }) => id),
+    )
   })
 
   test('저장으로 열면 마지막 종 앞에서 시작하고 그 구역은 오래전에 켜져 있다', () => {
@@ -51,21 +63,22 @@ describe('못골의 무대', () => {
     expect(stage.exportSave?.()).toMatchObject({ runSeed: 7, level: 2, bells: save.bells })
   })
 
-  test('쓰는 물건마다 상태의 이름이 하나씩 있다', () => {
-    const keys = (open().world.structures ?? []).flatMap(({ key }) => (key ? [key] : []))
-    expect([...new Set(keys)].sort()).toEqual([
-      ...['bellPlate:0', 'bellPlate:1', 'bellPlate:2', 'bellPlate:3', 'bellPlate:4', 'bellPlate:5'],
-      ...['chest:poi.buttressCamp', 'chest:poi.charPit', 'chest:poi.frameCamp'],
-      ...['chest:poi.kilnCamp', 'chest:poi.ladleCamp', 'chest:poi.logCamp', 'chest:poi.millCamp'],
-      ...['chest:poi.nearPit', 'chest:poi.pipeCamp', 'chest:poi.ribCamp', 'chest:poi.ridgePit'],
-      'chest:poi.slagPit',
-      ...['gate.cauldronKeeper', 'gate.charMother', 'gate.cold', 'gate.greatBellows', 'gate.wedge'],
-      ...['quenchVat:poi.bellVat', 'quenchVat:poi.cinderVat', 'quenchVat:poi.eavesVat'],
-      ...['quenchVat:poi.oilVat', 'quenchVat:poi.rainVat'],
-      ...['rattleRack:poi.charPit', 'rattleRack:poi.nearPit', 'rattleRack:poi.pondAltar'],
-      ...['rattleRack:poi.ridgePit', 'rattleRack:poi.slagPit', 'streetMouth'],
-      ...['wedge:0', 'wedge:1', 'wedge:2'],
-    ])
+  test.each(STAGE_IDS)('%s: 쓰는 물건마다 상태의 이름이 하나씩 있다', (id) => {
+    const keys = (at(id).world.structures ?? []).flatMap(({ key }) => (key ? [key] : []))
+    const { usables = [], gates, heatables } = STAGE_MAPS[id].layout
+    const named = { chest: 'chest', vat: 'quenchVat', rack: 'rattleRack' } as const
+    const used = usables.flatMap(({ kind, poi }) =>
+      kind in named ? [`${named[kind as keyof typeof named]}:${poi}`] : [],
+    )
+    const plates = heatables
+      .filter(({ kind }) => kind === 'bellPlate')
+      .map((_, i) => `bellPlate:${i}`)
+    // 받침은 쐐기를 주는 땅마다 하나다
+    const wedges = keys.filter((key) => key.startsWith('wedge:'))
+    expect(new Set(wedges).size).toBe(STAGES[id].wedge ? 1 : 0)
+    const others = keys.filter((key) => !key.startsWith('wedge:') && key !== 'streetMouth')
+    expect(new Set(others)).toEqual(new Set([...gates.map((gate) => gate.id), ...used, ...plates]))
+    expect(keys.includes('streetMouth')).toBe(id === 'stage.sunkenStreet')
   })
 
   test('시설의 상태가 그 모델에 있는 상태로 옮겨진다', () => {
@@ -81,7 +94,7 @@ describe('못골의 무대', () => {
     expect(states).toEqual({
       ...{ 'gate.cold': 'hot', 'chest:poi.millCamp': 'open', 'quenchVat:poi.oilVat': 'empty' },
       ...{ 'rattleRack:poi.pondAltar': 'one', 'wedge:0': 'driven', 'wedge:1': 'hot' },
-      ...{ 'wedge:2': 'socket', 'gate.wedge': 'one', streetMouth: 'shut' },
+      ...{ 'wedge:2': 'socket', streetMouth: 'shut' },
     })
     const known = (kind: keyof typeof POND_MODELS): readonly string[] => POND_MODELS[kind].states
     expect(known('coldGate')).toContain('hot')
@@ -115,42 +128,54 @@ describe('못골의 무대', () => {
     if (!terrain?.liquid) throw new Error('물의 칸이 없다')
     const { size, liquid, level, heights } = terrain
     expect(level).toBe(POND_WATER_LEVEL)
-    const at = (x: number, z: number) => liquid[z * size + x]
-    // 시작 못의 발목 물, 북쪽의 깊은 물, 앞마당
-    expect([at(336, 960), at(450, 840), at(512, 640)]).toEqual([1, 1, 0])
-    // 수렁 종 앞의 수렁과 그 앞의 걷는 땅, 능선의 골
-    expect([at(864, 642), at(856, 660), at(628, 190)]).toEqual([2, 0, 0])
-    expect(terrain.oilLevel).toBe(SLAG_MIRE_LEVEL)
-    expect(heights[642 * (size + 1) + 864]).toBeLessThan(SLAG_MIRE_LEVEL)
+    const wet = (x: number, z: number) => liquid[z * size + x]
+    // 시작 못의 발목 물, 북쪽의 깊은 물, 굴림바퀴의 터
+    expect([wet(336, 960), wet(450, 840), wet(640, 240)]).toEqual([1, 1, 0])
     expect(heights[960 * (size + 1) + 336]).toBeLessThan(POND_WATER_LEVEL)
+    const slag = at('stage.slagFlat').world.terrain
+    if (!slag?.liquid) throw new Error('수렁의 칸이 없다')
+    // 수렁 종 앞의 수렁과 그 앞의 걷는 땅
+    expect([slag.liquid[642 * size + 864], slag.liquid[660 * size + 856]]).toEqual([2, 0])
+    expect(slag.oilLevel).toBe(SLAG_MIRE_LEVEL)
+    expect(slag.heights[642 * (size + 1) + 864]).toBeLessThan(SLAG_MIRE_LEVEL)
   })
 })
 
-test('새 보스의 터에 흩어진 조각은 그림뿐이라 충돌체가 늘지 않는다', () => {
-  const { structures, colliders } = open().world
-  const shards = structures.filter(({ kind }) => /^(anvil|wheel)Shard$/.test(kind))
-  expect(shards.length).toBeGreaterThan(20)
-  for (const { x, z } of shards) {
-    expect(colliders.some((each) => Math.hypot(each.x - x, each.z - z) < 0.01)).toBe(false)
-  }
+test.each(['stage.pond', 'stage.slagFlat'] as const)(
+  '%s: 보스의 터에 흩어진 조각은 그림뿐이다',
+  (id) => {
+    const { structures, colliders } = at(id).world
+    const shards = structures.filter(({ kind }) => /^(anvil|wheel)Shard$/.test(kind))
+    expect(shards.length).toBeGreaterThan(9)
+    for (const { x, z } of shards) {
+      expect(colliders.some((each) => Math.hypot(each.x - x, each.z - z) < 0.01)).toBe(false)
+    }
+  },
+)
+
+test('뒤 땅의 받침은 앞 땅에서 박은 것과 섞이지 않는다', () => {
+  const cleared = STAGE_IDS.slice(0, 2)
+  const save = { ...createNewSave(1), stage: { now: 'stage.slagFlat' as const, cleared, away: {} } }
+  save.foremen = { beaten: ['boss.charMother'], wedgesDriven: 1 }
+  expect(propsOf(open({ save })).states['wedge:0']).toBe('socket')
 })
 
 describe('숯막 숲의 땅', () => {
-  test('재는 숲에만 쌓이고 불이 남은 가마는 야영지의 셋이다', () => {
-    const { terrain, structures } = open().world
+  test('재는 숲에만 쌓이고 불이 남은 가마와 꺼진 가마가 함께 있다', () => {
+    const { terrain, structures } = at('stage.charWood').world
+    expect(open().world.terrain?.ash).toBeUndefined()
     if (!terrain?.ash) throw new Error('재의 땅이 없다')
     const ash = ashDepth(terrain.ash)
-    // 숯가마 야영지와 숯어미의 터, 못골과 쐐기문 앞마당
+    // 숯가마 야영지와 숯어미의 터
     expect([ash(222, 424), ash(124, 800)]).toEqual([1, 1])
-    expect([ash(400, 940), ash(512, 640)]).toEqual([0, 0])
     const kilns = structures.filter(({ kind }) => kind === 'charKiln')
-    expect(kilns.filter(({ state }) => state === 'lit')).toHaveLength(3)
-    expect(kilns.length).toBeGreaterThan(3)
+    const lit = kilns.filter(({ state }) => state === 'lit').length
+    expect(lit).toBeGreaterThanOrEqual(3)
+    expect(kilns.length).toBeGreaterThan(lit)
   })
 
   test('그림으로만 더한 줄기는 걷는 땅에 서지 않고 덤불은 길과 숯어미의 터를 비운다', () => {
-    const made = generateWorld(VALLEY_LAYOUT, { terrains: VALLEY_TERRAINS })
-    const { def, blocked, heightAt } = made
+    const { def, blocked, heightAt } = landOf('stage.charWood')
     const cell = ({ x, z }: { x: number; z: number }) =>
       blocked[Math.floor(z) * def.size + Math.floor(x)]
     const woods = outerWoods(def, blocked, heightAt)
@@ -164,56 +189,43 @@ describe('숯막 숲의 땅', () => {
 })
 
 describe('찌끼벌과 식은 능선의 땅', () => {
-  const made = generateWorld(VALLEY_LAYOUT, { terrains: VALLEY_TERRAINS })
-  const { def, blocked, heightAt } = made
-  const lands = farLands(def)
-  const terrain = { size: def.size, blocked, heightAt }
-  const cell = ({ x, z }: { x: number; z: number }) =>
-    blocked[Math.floor(z) * def.size + Math.floor(x)]
+  const FAR = { slag: landOf('stage.slagFlat'), ridge: landOf('stage.coldRidge') }
+  const SIDES = ['slag', 'ridge'] as const
+  const terrainOf = ({ def, blocked, heightAt }: (typeof FAR)['slag']) => ({
+    ...{ size: def.size, blocked, heightAt },
+  })
+  const cellOf =
+    ({ blocked, def }: (typeof FAR)['slag']) =>
+    ({ x, z }: { x: number; z: number }) =>
+      blocked[Math.floor(z) * def.size + Math.floor(x)]
 
-  test('두 땅은 서로 겹치지 않고 대주조당, 못골, 숲에는 닿지 않는다', () => {
-    const { slag, ridge } = lands
-    if (!slag || !ridge) throw new Error('지역이 없다')
-    const share = (x: number, z: number) => [landShare(slag, x, z), landShare(ridge, x, z)]
-    expect([share(806, 592), share(900, 232)]).toEqual([
-      [1, 0],
-      [1, 0],
-    ])
-    expect([share(396, 247), share(734, 98)]).toEqual([
-      [0, 1],
-      [0, 1],
-    ])
-    for (const [x, z] of [
-      ...[
-        [512, 512],
-        [512, 640],
-        [334, 944],
-      ],
-      ...[
-        [630, 512],
-        [222, 424],
-        [146, 251],
-      ],
-    ])
-      expect(share(x, z)).toEqual([0, 0])
+  test('땅마다 제 스테이지에만 있고 그 스테이지를 덮는다', () => {
+    for (const side of SIDES) {
+      const lands = farLands(FAR[side].def)
+      expect([!!lands.slag, !!lands.ridge]).toEqual([side === 'slag', side === 'ridge'])
+      const land = lands[side]
+      if (!land) throw new Error('지역이 없다')
+      for (const { at: spot } of FAR[side].def.pois) expect(landShare(land, spot.x, spot.z)).toBe(1)
+    }
   })
 
   test('꾸미는 쪽과 그리는 쪽이 땅을 같은 자리에서 가른다', () => {
-    for (const land of [lands.slag, lands.ridge]) {
+    for (const side of SIDES) {
+      const { def } = FAR[side]
+      const land = farLands(def)[side]
       if (!land) throw new Error('지역이 없다')
-      const only = land === lands.slag ? { slag: land } : { ridge: land }
       for (let z = 4; z < def.size; z += 37) {
         for (let x = 4; x < def.size; x += 37) {
-          const kept = paveFar(only, [{ id: 'a', points: [{ x, z }] } as never]).length === 1
-          expect(kept).toBe(depthInLand(land, x, z) <= 0)
+          const line = [{ id: 'a', points: [{ x, z }] } as never]
+          expect(paveFar({ [side]: land }, line).length === 1).toBe(depthInLand(land, x, z) <= 0)
         }
       }
     }
   })
 
   test('벌의 굴뚝은 모두 불이 붙었고 그 밑이 밝다', () => {
-    const { structures, terrain: land } = open().world
-    const stacks = structures.filter(({ kind, x }) => kind === 'chimney' && x > 700)
+    const { structures, terrain: land } = at('stage.slagFlat').world
+    const stacks = structures.filter(({ kind }) => kind === 'chimney')
     expect(stacks.length).toBeGreaterThanOrEqual(9)
     expect(stacks.every(({ state }) => state === 'lit')).toBe(true)
     for (const { x, z } of stacks) {
@@ -222,22 +234,30 @@ describe('찌끼벌과 식은 능선의 땅', () => {
   })
 
   test('딱지와 선반과 갈비는 막힌 땅에만 놓인다', () => {
-    const edges = [slagEdge, ridgeShelves, farRibs].map((dress) => dress(lands, terrain))
-    for (const list of edges) {
+    for (const [side, dress] of [
+      ['slag', slagEdge],
+      ['ridge', ridgeShelves],
+      ['ridge', farRibs],
+    ] as const) {
+      const list = dress(farLands(FAR[side].def), terrainOf(FAR[side]))
       expect(list.length).toBeGreaterThan(30)
+      const cell = cellOf(FAR[side])
       expect(list.every((each) => (cell(each) & ~BLOCK.solid) !== 0)).toBe(true)
     }
   })
 
   test('발치의 흔적은 정강이보다 낮고 시설에서 멀지 않다', () => {
-    const bell = made.structures.filter(({ kind }) => kind === 'sideBellFrame')
-    const [slagBell, ridgeBell] = [724, 518].map((x) => bell.findIndex((each) => each.x === x))
-    for (const at of [slagBell, ridgeBell]) {
-      const trimmed = trims(lands, terrain)(bell[at], at)
-      expect(trimmed.length).toBeGreaterThan(1)
-      for (const { x, z, height } of trimmed) {
-        expect(height).toBeLessThan(0.4)
-        expect(Math.hypot(x - bell[at].x, z - bell[at].z)).toBeLessThan(1.6)
+    for (const side of SIDES) {
+      const made = FAR[side]
+      const bells = made.structures.filter(({ kind }) => kind === 'sideBellFrame')
+      const dress = trims(farLands(made.def), terrainOf(made))
+      const all = bells.map((bell, i) => ({ bell, trimmed: dress(bell, i) }))
+      expect(Math.max(...all.map(({ trimmed }) => trimmed.length))).toBeGreaterThan(1)
+      for (const { bell, trimmed } of all) {
+        for (const { x, z, height } of trimmed) {
+          expect(height).toBeLessThan(0.4)
+          expect(Math.hypot(x - bell.x, z - bell.z)).toBeLessThan(1.6)
+        }
       }
     }
   })

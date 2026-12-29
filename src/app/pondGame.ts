@@ -3,15 +3,16 @@ import { type ReadonlySignal, signal } from '@preact/signals'
 import { FOREMAN, isSideBoss } from '../data/bosses.ts'
 import { FIRST_RACK } from '../data/chimes.ts'
 import { GOALS } from '../data/goals.ts'
-import { JOURNEY } from '../data/journey.ts'
+import { STORY_BOSSES } from '../data/journey.ts'
 import { pieceOf } from '../data/sets.ts'
+import { nextStage, STAGES } from '../data/stages.ts'
 import { DEFAULT_BINDINGS, FIXED_PAUSE } from '../input/bindings.ts'
 import type { RenderView } from '../render/types.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { BossId, ForemanId, NpcId, PoiId } from '../shared/ids.ts'
 import { DEFAULT_JOB, type JobId } from '../shared/jobs.ts'
+import { STAGE_IDS, type StageId } from '../shared/stages.ts'
 import type { MenuCommand, SimEvent, Vec2 } from '../shared/types.ts'
-import { POND_END } from '../sim/pond/use.ts'
 import { HINT_IDS } from '../sim/save/catalog.ts'
 import type { SaveData } from '../sim/save/schema.ts'
 import type { RunView } from '../sim/view.ts'
@@ -19,12 +20,12 @@ import { clock, delveSpot, endName } from '../ui/delve/delveNow.ts'
 import { eventOver } from '../ui/delve/fieldHud.tsx'
 import type { Screen } from '../ui/gameUi.tsx'
 import type { GearItem } from '../ui/gear.ts'
-import { type GoalId, goalSpot } from '../ui/goals.ts'
+import { goalOf } from '../ui/goals.ts'
 import { createGrowthBridge } from '../ui/growthBridge.ts'
 import { jobNow, jobOf } from '../ui/jobs.tsx'
 import { streetSpot } from '../ui/map/streetMap.tsx'
 import { createPondBridge } from '../ui/pondBridge.ts'
-import type { PondSummary } from '../ui/pondResult.ts'
+import { type PondSummary, stageSummary } from '../ui/pondResult.ts'
 import { say } from '../ui/pondStrings.ko.ts'
 import type { PondUi, SaveNote } from '../ui/pondUi.tsx'
 import { titleOf } from '../ui/quests/questText.ts'
@@ -33,12 +34,12 @@ import { featName } from '../ui/tidy/featsTab.tsx'
 import type { TidyTab } from '../ui/tidyTypes.ts'
 import { createAutosave, type OpenedSave } from './autosave.ts'
 import { endingPlan, recordEnding, ritualPlan } from './endingFlow.ts'
-import { loadRunNotes, orderOf, saveRunNotes } from './runNotes.ts'
+import { loadRunNotes, saveRunNotes } from './runNotes.ts'
 import type { Stage } from './session.ts'
 import type { Store } from './storage.ts'
 import { createTidy } from './tidy.ts'
 
-/** 둑이 다 걷히고(4초) 백열이 식어 주위가 밝아진 것이 보인 뒤에 마무리 화면을 연다. 8초 */
+/** 끝 보스가 무너지거나 쐐기가 박히고 떨어진 것이 보인 뒤에 마무리 화면을 연다. 8초 */
 const CLEAR_TICKS = 480
 /** 빠른 이동을 정하면 이만큼에 걸쳐 덮은 뒤에 옮긴다(20틱). 멈춘 화면이라 벽시계로 잰다. `.cover.closing`의 시간과 같다 */
 const DEPART_MS = 333
@@ -52,9 +53,6 @@ const DELVE_RESULT_TICKS = 30
 const PICK_TICKS = 72
 /** 종의 혀가 무너지고 떨어진 것이 보인 뒤에 되울림의 결과를 연다. 5초 */
 const ECHO_RESULT_TICKS = 300
-/** 마무리 화면을 보기 전에 닫은 회차를 이으면 땅이 보인 뒤에 연다 */
-const LATE_CLEAR_TICKS = 120
-
 /** 저장된 안내에 이번에 안 것을 더한다. 저장이 모르는 이름은 넣지 않는다 */
 export const withHints = (save: SaveData, known: readonly string[]): SaveData => ({
   ...save,
@@ -64,12 +62,16 @@ export const withHints = (save: SaveData, known: readonly string[]): SaveData =>
   },
 })
 
-const regionOf = (boss: ForemanId) => JOURNEY.find((each) => each.boss === boss)?.region
+const regionOf = (boss: ForemanId) => STORY_BOSSES.find((each) => each.boss === boss)?.region
 
 /** 지금 쓰러진 싸움까지 세었을 때, 다음 싸움에서 깎인 채 시작할 생명(%). 규칙은 sim의 `scarOf`와 같다 */
-export function nextScar(save: Pick<SaveData, 'yardFalls' | 'otherFalls'>, boss: BossId) {
-  // 되울림의 새 보스와 옛 종지기는 쓰러진 수를 세지 않는다
-  if (isSideBoss(boss)) return 0
+export function nextScar(
+  save: Pick<SaveData, 'yardFalls' | 'otherFalls' | 'stage' | 'echo'>,
+  boss: BossId,
+) {
+  // 곁 보스는 이야기에서 그 땅의 끝에 설 때만 쓰러진 수를 센다
+  const isEnd = !save.echo && STAGES[save.stage?.now ?? 'stage.pond'].boss === boss
+  if (isSideBoss(boss) && !isEnd) return 0
   const falls =
     (boss === 'boss.charMother'
       ? save.yardFalls
@@ -110,6 +112,8 @@ export interface PondGameParts {
   onPractice(): void
   /** 엔딩 뒤에 저장된 데서 다시 연다 */
   onAgain?(): void
+  /** 다음 땅에 선 저장으로 다시 연다. `held`는 칸에 쓰지 못해 손으로 넘기는 저장이다. 썼으면 null이다 */
+  onStage?(held: { save: SaveData; stopped: boolean } | null): void
   /** 엔딩 뒤에 저장된 데서 다시 열고 되울림 1단계를 울린다 */
   onEcho?(): void
 }
@@ -154,10 +158,8 @@ export function createPondGame(parts: PondGameParts): PondGame {
     notes = { ...notes, ...next }
     if (keepsNotes) saveRunNotes(parts.notes, run.runSeed, notes)
   }
-  let clearAt: number | null =
-    keepsNotes && run.wedgesDriven === 3 && !notes.cleared && !run.echo
-      ? stage.sim.view.time.tick + LATE_CLEAR_TICKS
-      : null
+  /** 방금 깬 스테이지와 마무리 화면을 열 틱 */
+  let clear: { stage: StageId; at: number } | null = null
   let reviving = false
   /** 빠른 이동으로 옮겨 와 덮개를 걷을 틱 */
   let arriveAt: number | null = null
@@ -209,22 +211,19 @@ export function createPondGame(parts: PondGameParts): PondGame {
     // 굴의 좌표는 골짜기와 겹친다. 안에서는 다음 문이나 상자가 갈 데다
     if (run.delve) return delveSpot(run.delve, stage.sim.view.player)
     if (run.street) return streetSpot(run.street)
-    const goal = bridge.hud.goal.value
-    return goal && goalSpot(goal, run.wedgesDriven)
+    return goalOf(run)?.at ?? null
   }
   const tidy = createTidy({
     ...{ view: stage.sim.view, run, apply: command, onSkillWorn: parts.onSkillWorn },
     codes,
     goal() {
-      const at = run.delve || run.street ? null : goalAt()
-      return at ? { at, text: say(`goal.${bridge.hud.goal.value as GoalId}`) } : null
+      const goal = run.delve || run.street ? null : goalOf(run)
+      return goal?.at ? { at: goal.at, text: say(`goal.${goal.goal}`) } : null
     },
     // 이 칸이 생기기 전에 식힌 도편수도 안다
     met: () => [
       ...notes.foes,
-      ...JOURNEY.filter(({ steps }) => run.done.includes(steps[steps.length - 1].poi)).map(
-        ({ boss }) => boss,
-      ),
+      ...STAGE_IDS.filter((id) => run.stage?.cleared.includes(id)).map((id) => STAGES[id].boss),
       ...(run.echo ? ['boss.bellTongue'] : []),
     ],
     onSeen: (tab) => {
@@ -310,7 +309,7 @@ export function createPondGame(parts: PondGameParts): PondGame {
         if (!echo || echo.tier === 0 || event.boss === 'boss.bellTongue') break
         if (echo.tongueOpen) bridge.pass('echoTongue', say(event.boss))
         else {
-          const left = JOURNEY.filter(({ boss }) => !echo.beaten.includes(boss)).length
+          const left = STORY_BOSSES.filter(({ boss }) => !echo.beaten.includes(boss)).length
           bridge.pass('echoBeaten', say(event.boss), left)
         }
         break
@@ -393,9 +392,8 @@ export function createPondGame(parts: PondGameParts): PondGame {
         bridge.pass('taken', say(event.boss as ForemanId))
         break
       case 'regionFinished': {
-        keep({ order: [...notes.order.filter((id) => id !== event.boss), event.boss] })
         if (event.index === 2) bridge.pass('last')
-        else bridge.pass('driven', say(regionOf(event.boss) ?? event.boss), 2 - event.index)
+        else bridge.pass('driven', say(regionOf(event.boss) ?? event.boss))
         break
       }
     }
@@ -469,14 +467,9 @@ export function createPondGame(parts: PondGameParts): PondGame {
           echoDone = { at: view.time.tick + ECHO_RESULT_TICKS, tier, opened }
         } else if (event.type === 'regionFinished') {
           ritual = { index: event.index, tick: view.time.tick }
-        } else if (event.type === 'allWedgesDriven') clearAt = view.time.tick + CLEAR_TICKS
-        // 끝낸 뒤에는 쐐기문 종에서 언제든 다시 본다
-        else if (
-          event.type === 'bellServiceOpened' &&
-          event.bell === POND_END &&
-          run.wedgesDriven === 3
-        ) {
-          clearAt ??= view.time.tick
+        } else if (event.type === 'stageCleared' && event.next !== null) {
+          // 마지막 스테이지는 엔딩의 화면이 대신한다
+          clear = { stage: event.stage, at: view.time.tick + CLEAR_TICKS }
         }
       }
       const over = eventOver(events)
@@ -493,6 +486,15 @@ export function createPondGame(parts: PondGameParts): PondGame {
         stopped = true
       }
       if (saved) bridge.saved(saved)
+      if (events.some(({ type }) => type === 'stageLeft') && exportSave) {
+        // 다시 열릴 때까지 덮어 둔다. 쓰지 못했으면 저장을 손에 들려 보낸다
+        cover.value = 'now'
+        const isKept = saved === 'saved'
+        parts.onStage?.(
+          isKept ? null : { save: withHints(exportSave(), parts.knownHints()), stopped },
+        )
+        return
+      }
 
       ending.value = view.ending?.step ?? null
       if (events.some((event) => event.type === 'endingStep' && event.step === 'done')) {
@@ -513,23 +515,10 @@ export function createPondGame(parts: PondGameParts): PondGame {
       }
 
       // 의식의 도면이 남았으면 그 뒤다. 떼에 쫓기면 도면이 늦어진다
-      const isClearDue = clearAt !== null && ritual === null && view.time.tick >= clearAt
-      if (isClearDue && view.player.motion !== 'dead') {
+      if (clear && ritual === null && view.time.tick >= clear.at && view.player.motion !== 'dead') {
         if (screen.value === 'none') {
-          clearAt = null
-          const { playTicks, kills, level, bells, itemsTaken, scrap, skills, rattles } = run
-          const beaten = JOURNEY.filter(({ steps }) =>
-            run.done.includes(steps[steps.length - 1].poi),
-          )
-          summary.value = {
-            ...{ playTicks, kills, level, scrap, skills, rattles },
-            ...{ bells: bells.length, items: itemsTaken },
-            ...orderOf(
-              notes.order,
-              beaten.map(({ boss }) => boss),
-            ),
-          }
-          keep({ cleared: true })
+          summary.value = stageSummary(run, clear.stage)
+          clear = null
           show('clear')
         }
       }
@@ -575,10 +564,9 @@ export function createPondGame(parts: PondGameParts): PondGame {
       }
       wasDown = isDown
       const use = run.use?.kind ?? null
-      const recorded = use === 'bellService' && run.use?.poi === POND_END && run.wedgesDriven === 3
       bridge.publish(view, {
         ...{ level: run.level, xp: run.xp, progress: run },
-        ...{ use: recorded ? 'bellRecord' : use, useLocked: run.use?.locked ?? null },
+        ...{ use, useLocked: run.use?.locked ?? null },
       })
       wornSets.value = run.growth?.sets ?? []
       growth.publish(view, events)
@@ -664,12 +652,17 @@ export function createPondGame(parts: PondGameParts): PondGame {
       onPractice: parts.onPractice,
       onAgain: () => parts.onAgain?.(),
       onEcho: () => parts.onEcho?.(),
+      onNextStage() {
+        const to = nextStage(run.stage?.now ?? 'stage.pond')
+        if (!to) return
+        depart('clear', () => {
+          command({ type: 'goStage', to })
+          return Boolean(run.stage?.leaving)
+        })
+      },
       onEchoNext(tier) {
         command({ type: 'startEcho', tier })
         show('none')
-      },
-      onPick(region) {
-        bridge.pick(region)
       },
       onGear: () => openTidy('gear'),
       onTake(rattle) {

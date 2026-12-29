@@ -1,15 +1,15 @@
 // 물목 마을 한가운데에 놓은 큰 살림이 길을 막거나 옛 저장을 가두지 않는지 본다(02의 3.1절, 04의 9.4절).
 import { beforeAll, describe, expect, test } from 'vitest'
-import { NPCS } from '../../src/data/village.ts'
 import type { Structure } from '../../src/data/world/structures.ts'
 import { VALLEY_LAYOUT } from '../../src/data/world/valleyLayout.ts'
+import { POND_FOLK } from '../../src/data/world/villageFolk.ts'
 import { VILLAGE_PATHS, VILLAGE_STRUCTURES } from '../../src/data/world/villagePlaces.ts'
 import type { Vec2 } from '../../src/shared/types.ts'
 import { createNewSave } from '../../src/sim/save/schema.ts'
 import { createState } from '../../src/sim/state.ts'
 import { collidersOf, distanceToCollider, placeBody } from '../../src/sim/world/collide.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { createStageWorld } from './stageWorld.ts'
 
 const BIG: readonly Structure['kind'][] = [
   ...(['armsRack', 'banner', 'cauldronRig'] as const),
@@ -21,7 +21,7 @@ const PLAYER_RADIUS = 0.4
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = createStageWorld('stage.pond')
 })
 
 /** 꺾은선에서 가장 가까운 큰 살림까지의 거리(m) */
@@ -48,14 +48,14 @@ describe('물목 마을의 큰 살림', () => {
 
   test('종과 사람 둘레, 되살아나는 자리를 비운다', () => {
     expect(beside(BELL)).toBeGreaterThan(3)
-    for (const { id, x, z } of NPCS) expect(beside({ x, z }), id).toBeGreaterThan(2.5)
+    for (const { id, x, z } of POND_FOLK) expect(beside({ x, z }), id).toBeGreaterThan(2.5)
     const { player } = createState(7, world, bellSave())
     expect(beside(player)).toBeGreaterThan(3)
   })
 
   test('마을의 길, 종에서 사람마다 가는 길은 4 m 넘게, 큰길은 제 폭 넘게 빈다', () => {
     for (const { points } of VILLAGE_PATHS) expect(gapAlong(points)).toBeGreaterThan(2)
-    for (const { id, x, z } of NPCS) {
+    for (const { id, x, z } of POND_FOLK) {
       if (id === 'npc.guide') continue
       expect(gapAlong([BELL, { x: x - 0.8, z: z + 0.8 }]), id).toBeGreaterThan(2)
     }

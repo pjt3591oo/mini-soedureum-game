@@ -24,6 +24,7 @@ import { createStreet, isStreetOpen, streetIn, streetSpot } from './state.ts'
 /** 골짜기의 입구에 F를 쓸 수 있는 자리인가. 열리지 않았으면 아니다 */
 export function streetHere({ player, run, land }: DeepReadonly<SimState>): boolean {
   if (!run || run.delve || run.street?.inside) return false
+  if (run.stage.now !== 'stage.sunkenStreet') return false
   if (!isStreetOpen(run, land?.beaten.length ?? 0)) return false
   return distance(player, STREET_GATE) - STREET_REACH <= USE.reach
 }

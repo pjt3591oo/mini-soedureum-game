@@ -1,6 +1,7 @@
 // 매 틱 끝에 늘 참이어야 하는 것(06의 18.3절). 시험과 봇만 부른다. 상태를 바꾸지 않는다.
 
 import { ANVIL_BACK } from '../data/anvilBack.ts'
+import { SIDE_BELLS } from '../data/bellNotes.ts'
 import { BELL_TONGUE } from '../data/bellTongue.ts'
 import {
   bossAttackOf,
@@ -119,8 +120,9 @@ export function createInvariants(
     const cap = world.arena || state.run?.boilUnlocked ? HEAT.max : HEAT.maxBeforeBell
     check(Number.isInteger(heat) && heat >= 0 && heat <= cap, `열기가 ${heat}`)
     const lost = heatBefore - heat
-    // 시간 감쇠와 바람 구간은 한 틱에 1, 둑과 찬바람은 4를 넘지 않는다. 그보다 크게 줄었으면 까닭이 이벤트에 있어야 한다
-    const drains = player.bankDepth || player.drain === 'coldBlast' ? 4 : 1
+    // 시간 감쇠와 바람 구간은 한 틱에 1, 그을음은 2, 둑과 찬바람은 4를 넘지 않는다. 그보다 크게 줄었으면 까닭이 이벤트에 있어야 한다
+    const isCold = player.drain === 'soot'
+    const drains = player.bankDepth || player.drain === 'coldBlast' ? 4 : isCold ? 2 : 1
     // 엔딩에서는 종메의 열기가 종으로 빠져나간다
     if (lost > drains && !state.ending) {
       const known = events.some(
@@ -440,7 +442,10 @@ function checkEnding(
   const { tick, ticks, bells, best } = ending
   check(boss?.phase === 1, '2막이 아닌데 엔딩이 열렸다')
   check(ticks === 0 ? tick === 0 : tick < ticks, `엔딩의 시계가 ${tick}/${ticks}`)
-  check(bells === Math.min(land?.rung.length ?? 0, 9) && best >= bells, `등급이 ${bells}/${best}`)
+  check(
+    bells === Math.min(land?.rung.length ?? 0, SIDE_BELLS.length) && best >= bells,
+    `등급이 ${bells}/${best}`,
+  )
   const bodies = [player, ...enemies.items.filter(({ alive }) => alive)]
   const now = bodies.map(({ x, z, health }) => `${x},${z},${health}`).join(' ')
   check(still === null || still === now, '엔딩에서 누가 움직였다')

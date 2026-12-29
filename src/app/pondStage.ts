@@ -1,26 +1,25 @@
 // 거푸골을 걷는 본 게임의 무대. 못골의 시작 못에서 쐐기문 앞마당까지 열려 있다. 시험용 월드(worldStage.ts)와
 // 나누어 두었고 주소나 디버그 코드를 가져오지 않으므로 배포 번들에 그대로 들어간다.
 
-import { NPCS } from '../data/village.ts'
 import { POND_WATER_LEVEL } from '../data/world/pondTerrain.ts'
 import { SLAG_MIRE_LEVEL } from '../data/world/slagTerrain.ts'
+import { enterStage, STAGE_MAPS } from '../data/world/stages/index.ts'
+import type { StageMap } from '../data/world/stages/stageMap.ts'
 import { moduleAt, type Structure } from '../data/world/structures.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
-import { VALLEY_TERRAINS } from '../data/world/valleyTerrain.ts'
-import { VILLAGE_PATHS } from '../data/world/villagePlaces.ts'
 import type { GateDef, WorldLayout } from '../data/world/worldDef.ts'
 import type { DistrictArea, RenderSettings } from '../render/types.ts'
 import type { PropStates, StatefulWorld } from '../render/world/propStates.ts'
 import type { JobId } from '../shared/jobs.ts'
 import type { DeepReadonly, Vec2 } from '../shared/types.ts'
 import { createNewSave, type SaveData, withJobSkill } from '../sim/save/schema.ts'
+import { stageSaveOf } from '../sim/save/stageCodec.ts'
 import type { FacilitiesData, SimView } from '../sim/view.ts'
 import { collidersOf } from '../sim/world/collide.ts'
 import { type GeneratedWorld, generateWorld } from '../sim/world/generate.ts'
 import { BLOCK } from '../sim/world/ground.ts'
 import { type PlacedStructure, solidsOf } from '../sim/world/place.ts'
 import { buildColliderIndex } from '../sim/world/spatialHash.ts'
-import { cathedralRuins, foundryFloor } from './courtyardDress.ts'
+import { cathedralRuins, cityGlows, foundryFloor } from './courtyardDress.ts'
 import { yardMarks, yardShards } from './deepYardDress.ts'
 import {
   ashLand,
@@ -38,11 +37,13 @@ import {
   farRibs,
   mireCells,
   paveFar,
+  ridgeIce,
   ridgeShelves,
   slagEdge,
   stackFires,
   trims,
 } from './slagRidgeDress.ts'
+import { isSunken, sunkenGlows } from './sunkenDress.ts'
 
 /** 불의 자리. 바닥에서 잰 높이와 닿는 반경(m) */
 const LAMP = { height: 2.7, radius: 7 }
@@ -70,6 +71,15 @@ const VILLAGE_LAMPS: Partial<
   cauldronRig: [{ height: 3.2, radius: 7.5, front: 0 }],
   feastTable: [{ height: 2.9, radius: 7, front: -1.15, side: 1.4 }],
   loadWagon: [{ height: 3, radius: 7, front: 1.15, side: -1 }],
+  leeHouse: [{ height: 2.4, radius: 6, front: 2, side: 0.8 }],
+  leeTent: [{ height: 2.4, radius: 6.5, front: 1.9 }],
+  logHut: [{ height: 2.9, radius: 7, front: 2.2, side: 0.3 }],
+  // 문앞 마을의 천막
+  campTent: [{ height: 2.5, radius: 6, front: 2.1, side: 0.6 }],
+  // 더미 마을
+  ladleHouse: [{ height: 3, radius: 8, front: 2.5, side: 0.8 }],
+  pipeFlare: [{ height: 3, radius: 7.5, front: 0 }],
+  scrapLine: [{ height: 3, radius: 7, front: 0 }],
 }
 /** 못지기가 든 장대등. 종과 상관없이 처음부터 켜져 있다 */
 const GUIDE_LAMP = { height: 3, radius: 7 }
@@ -99,8 +109,13 @@ export function createPondStage(
   { save, job, opened = false, shown }: PondStageOptions = {},
 ): Stage {
   let view: SimView | null = null
-  const world = dressWorld(generateWorld(VALLEY_LAYOUT, { terrains: VALLEY_TERRAINS }), () =>
-    readProps(view, shown),
+  const now = save ? stageSaveOf(save).now : 'stage.pond'
+  // 그림과 소리와 화면은 이것으로 어느 땅인지 안다
+  enterStage(now)
+  const map = STAGE_MAPS[now]
+  const { layout, terrains, village } = map
+  const world = dressWorld(generateWorld(layout, { terrains }), village, () =>
+    readProps(view, layout, shown),
   )
   const stage = createPlayStage(
     runSeed,
@@ -117,7 +132,11 @@ const MOUTH_KEY = 'streetMouth'
 const stoppered = <T extends Structure>(each: T): T =>
   each.kind === 'streetMouth' ? { ...each, key: MOUTH_KEY } : each
 
-function readProps(view: SimView | null, shown: Partial<FacilitiesData> = {}): PropStates {
+function readProps(
+  view: SimView | null,
+  { gates, heatables }: WorldLayout,
+  shown: Partial<FacilitiesData> = {},
+): PropStates {
   if (!view) return { tick: 0, gates: {}, states: {} }
   const { time, world } = view
   const now: DeepReadonly<Partial<FacilitiesData>> = { ...world.facilities, ...shown }
@@ -137,8 +156,10 @@ function readProps(view: SimView | null, shown: Partial<FacilitiesData> = {}): P
     states[`wedge:${i}`] = state
   })
   if (now.wedges) {
-    states['gate.wedge'] =
-      WEDGES[now.wedges.filter((state) => state === 'driven').length] ?? 'three'
+    const sockets = heatables.filter(({ kind }) => kind === 'wedge').length
+    const driven = now.wedges.filter((state) => state === 'driven').length
+    const filled = driven === sockets ? 'three' : (WEDGES[driven] ?? 'three')
+    for (const { id, kind } of gates) if (kind === 'wedgeGate') states[id] = filled
   }
   // 도편수 둘을 꺾기 전에는 거리의 어귀가 굳은 쇳물로 막혀 있다
   if (view.run?.streetLog) states[MOUTH_KEY] = view.run.streetLog.open ? 'open' : 'shut'
@@ -149,6 +170,7 @@ function readProps(view: SimView | null, shown: Partial<FacilitiesData> = {}): P
 
 function dressWorld(
   made: GeneratedWorld,
+  village: StageMap['village'],
   readProps: () => PropStates,
 ): StatefulWorld & GeneratedWorld {
   const { def, blocked, region, heights, heightAt } = made
@@ -164,7 +186,7 @@ function dressWorld(
   )
   const lands = farLands(def)
   const mireAt = mireCells(lands, size, heights, blocked)
-  const far = [slagEdge, ridgeShelves, farRibs].flatMap((dress) =>
+  const far = [slagEdge, ridgeShelves, ridgeIce, farRibs].flatMap((dress) =>
     dress(lands, { size, blocked, heightAt }),
   )
   const cathedral = cathedralRuins(def, { size, blocked, heightAt }, made.spawns)
@@ -197,13 +219,14 @@ function dressWorld(
       ...lands,
       foundry: foundryFloor(def),
       deepYards: yardMarks(def),
+      sunken: isSunken(def),
       open: blocked.map((bits) => ((bits & ~BLOCK.solid) === 0 ? 1 : 0)),
       liquid: waterCells(def, region, heights).map((wet, cell) => wet || mireAt(cell)),
       paved: paveForest(
         def,
         paveFar(lands, [
           ...def.roads,
-          ...VILLAGE_PATHS,
+          ...village.paths,
           ...def.pois.map(({ id, at, template }) => ({
             ...{ id, points: [at] },
             width: 2 * def.templates[template].radius,
@@ -215,7 +238,9 @@ function dressWorld(
         ...lightsOf('brazier', FIRE),
         ...kilnFires(structures),
         ...stackFires(structures),
-        ...guideLamp(heightAt),
+        ...cityGlows(def, structures),
+        ...guideLamp(village, heightAt),
+        ...sunkenGlows(def, structures),
       ],
       ash: ashLand(def, structures),
     },
@@ -230,10 +255,12 @@ const villageLamps = (structures: readonly PlacedStructure[]) =>
     })),
   )
 
-const guideLamp = (heightAt: (x: number, z: number) => number) =>
-  NPCS.filter(({ id }) => id === 'npc.guide').map(({ x, z }) => ({
-    ...{ x, z, y: heightAt(x, z) + GUIDE_LAMP.height, radius: GUIDE_LAMP.radius },
-  }))
+const guideLamp = ({ folk }: StageMap['village'], heightAt: (x: number, z: number) => number) =>
+  folk
+    .filter(({ id }) => id === 'npc.guide')
+    .map(({ x, z }) => ({
+      ...{ x, z, y: heightAt(x, z) + GUIDE_LAMP.height, radius: GUIDE_LAMP.radius },
+    }))
 
 function districtOf(
   { pois }: WorldLayout,

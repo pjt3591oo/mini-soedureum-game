@@ -1,6 +1,5 @@
 // 못골의 계기에 쓰는 시그널(06의 13.1절). bridge.ts와 나란히 두고 프레임마다 `publish`를 한 번 부른다.
 import { batch, signal } from '@preact/signals'
-import type { JourneyRegionId } from '../data/journey.ts'
 import { LEVEL_MAX, XP_TO_NEXT } from '../data/levels.ts'
 import { TICKS_PER_SEC } from '../shared/constants.ts'
 import type { LootFilter } from '../shared/growth.ts'
@@ -10,7 +9,7 @@ import type { BossView, SimView, StreetView, UseView } from '../sim/view.ts'
 import { type BlockId, blockOf } from './blocked.ts'
 import { type DelveNow, delveNow, delveSpot, straightWay } from './delve/delveNow.ts'
 import { type EventNow, type EventOver, eventNow } from './delve/fieldHud.tsx'
-import { type Aim, aimOf, type GoalId, goalWay, type PondProgress, wayTo } from './goals.ts'
+import { type GoalId, goalOf, type PondProgress, wayTo } from './goals.ts'
 import { regionAt } from './map/mapDraw.ts'
 import { type StreetTask, streetSpot, streetTask } from './map/streetMap.tsx'
 import { createNotices, type Notice, type ShownNotice } from './notices.ts'
@@ -91,32 +90,6 @@ export interface PondNow {
   useLocked: UseView['locked']
 }
 
-/** 고를 수 있는 지역 하나. 화살표는 `goalWay`와 같은 모양이다 */
-export interface OtherRegion {
-  region: JourneyRegionId
-  way: string
-}
-
-/**
- * 겨눈 지역을 아직 시작하지 않았으면 고를 수 있는 다른 지역도 함께 보인다. 시작한 뒤에는 한 줄만 둔다.
- * `지역|각도:거리`를 쉼표로 이은 글이라, 달라질 때만 다시 그린다
- */
-function othersOf({ region: aimed, regions }: Aim, { player }: SimView): string {
-  if (!aimed || regions.find(({ region }) => region === aimed)?.begun) return ''
-  return regions
-    .flatMap(({ region, state, next }) =>
-      region !== aimed && state === 'open' && next ? [`${region}|${wayTo(next.at, player)}`] : [],
-    )
-    .join(',')
-}
-export const readOthers = (packed: string): OtherRegion[] =>
-  packed === ''
-    ? []
-    : packed.split(',').map((each) => {
-        const [region, way] = each.split('|')
-        return { region: region as JourneyRegionId, way }
-      })
-
 export interface StreetNow {
   task: StreetTask
   fighting: boolean
@@ -132,13 +105,6 @@ const streetNow = (street: StreetView): StreetNow => ({
 })
 
 export type BellowsStage = NonNullable<BossView['bellows']>['stage']
-
-const sameRegions = (a: Aim['regions'], b: Aim['regions']) =>
-  a.length === b.length &&
-  a.every(({ region, state, next }, i) => {
-    const other = b[i]
-    return region === other.region && state === other.state && next === other.next
-  })
 
 /** `blocked`를 푼다 */
 export function readBlock(packed: string): { id: BlockId; count: number } | null {
@@ -163,13 +129,6 @@ export function createPondBridge() {
     goal: signal<GoalId | null>(null),
     /** `각도:거리`. 가까우면 빈 문자열이다 */
     goalWay: signal(''),
-    /** 할 일이 있는 지역. 못골과 쐐기의 일이면 null이다 */
-    goalRegion: signal<JourneyRegionId | null>(null),
-    /** 함께 보일 다른 지역. `readOthers`로 푼다 */
-    others: signal(''),
-    suggested: signal<JourneyRegionId | null>(null),
-    /** 못골을 지나지 않았으면 빈다 */
-    regions: signal<Aim['regions']>([]),
     /** 바닥 장비를 거르는 등급. 거르지 않고 바닥도 비었으면 null이다 */
     lootFilter: signal<LootFilter | null>(null),
     /** 가방이 막혔고 줍자마자 분해가 꺼져 있다 */
@@ -225,7 +184,6 @@ export function createPondBridge() {
     save: signal<'none' | SaveOutcome>('none'),
   }
   const notices = createNotices()
-  let picked: JourneyRegionId | null = null
   let now = 0
   let levelUpUntil = 0
   let saveUntil = 0
@@ -252,10 +210,6 @@ export function createPondBridge() {
         hud.passage.value = passage
         hud.passageValues.value = values
       })
-    },
-    /** 갈 지역을 고른다. 끝내거나 다른 곳을 고를 때까지 그쪽을 가리킨다 */
-    pick(region: JourneyRegionId) {
-      picked = region
     },
     /** 끝난 사건의 짧은 결과 */
     eventEnded(over: EventOver) {
@@ -284,15 +238,11 @@ export function createPondBridge() {
         hud.use.value = use
         hud.useLocked.value = useLocked
         hud.useNpc.value = (use === 'npc' && view.run?.use?.npc) || null
-        const aim = aimOf(progress, view.player, picked, hud.suggested.value)
-        hud.goal.value = aim.goal
-        hud.goalRegion.value = aim.region
-        hud.suggested.value = aim.suggested
-        if (!sameRegions(hud.regions.value, aim.regions)) hud.regions.value = aim.regions
+        const goal = goalOf(progress)
+        hud.goal.value = goal?.goal ?? null
         // 파도를 버티거나 도편수와 싸우는 동안에는 갈 데가 없다
         const busy = Boolean(view.run?.altar || view.run?.delve || view.run?.street || boss)
-        hud.goalWay.value = busy ? '' : goalWay(aim.goal, view)
-        hud.others.value = busy ? '' : othersOf(aim, view)
+        hud.goalWay.value = busy || !goal?.at ? '' : wayTo(goal.at, view.player)
         const grown = view.run?.growth
         const show = grown?.lootFilter ?? 'all'
         const isShown = grown && (show !== 'all' || view.drops.some(({ alive }) => alive))

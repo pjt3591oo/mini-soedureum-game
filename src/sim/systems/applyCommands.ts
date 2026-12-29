@@ -9,6 +9,7 @@ import type { GoalsCommand } from '../../shared/goals.ts'
 import type { GrowthCommand, SkillSlotIndex } from '../../shared/growth.ts'
 import type { EliteId } from '../../shared/ids.ts'
 import type { QuestCommand } from '../../shared/quests.ts'
+import type { StageCommand } from '../../shared/stages.ts'
 import type { StreetCommand } from '../../shared/street.ts'
 import type { TradeCommand } from '../../shared/trade.ts'
 import type {
@@ -39,6 +40,7 @@ import { endMotion } from '../player/motion.ts'
 import { equipFrom, equipSkill, salvageFrom, takeRattle, wearAtBell } from '../pond/use.ts'
 import { applyQuest, isQuestCommand } from '../quests/commands.ts'
 import { FOREMAN_IDS, SKILL_IDS, SKILL_SLOTS } from '../save/catalog.ts'
+import { goStage, isStageCommand } from '../stage/stage.ts'
 import { applyStreet, enterStreet, isStreetCommand } from '../street/run.ts'
 import { placeBody } from '../world/collide.ts'
 import { setGate, setSootStage } from '../world/doors.ts'
@@ -159,10 +161,12 @@ function applyGrown(
     | DelveCommand
     | GoalsCommand
     | QuestCommand
-    | StreetCommand,
+    | StreetCommand
+    | StageCommand,
 ): RejectReason | null {
   const { run } = ctx.state
   if (isQuestCommand(command)) return run ? applyQuest(ctx, run, command) : 'unavailable'
+  if (isStageCommand(command)) return run ? goStage(ctx, run, command) : 'unavailable'
   if (isStreetCommand(command)) return run ? applyStreet(ctx, run, command) : 'unavailable'
   if (isDelveCommand(command)) return run ? applyDelve(ctx, run, command) : 'unavailable'
   if (isGoalsCommand(command)) return run ? applyGoals(ctx, run, command) : 'unavailable'

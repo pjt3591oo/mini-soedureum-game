@@ -1,12 +1,13 @@
 // 숲의 진행 규칙(01의 11~14절, 02의 4.2절)을 실제 배치 위에서 본다. 자리를 옮기고 적을 부르는 데만 디버그 명령을 쓴다.
-// 명령만으로 끝까지 가는 것은 bots/forestRun.test.ts가 본다.
+// 명령만으로 끝까지 가는 것은 bots/storyRun.test.ts가 본다.
 import { beforeAll, describe, expect, test } from 'vitest'
 import { CHAR_MOTHER, FOREMAN } from '../../src/data/bosses.ts'
 import { ASH_WIND_POUCH } from '../../src/data/chimes.ts'
 import { scrapOf, xpOf } from '../../src/data/levels.ts'
 import { ROLL, SAFE } from '../../src/data/player.ts'
+import { STAGES } from '../../src/data/stages.ts'
 import { CHAR_YARD_BOSS } from '../../src/data/world/forestPlaces.ts'
-import { VALLEY_LAYOUT } from '../../src/data/world/valleyLayout.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { AIM_STEPS_PER_METER } from '../../src/shared/constants.ts'
 import type { PoiId } from '../../src/shared/ids.ts'
 import { distance } from '../../src/shared/math.ts'
@@ -14,14 +15,15 @@ import type { Command, SimEvent, Vec2 } from '../../src/shared/types.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
+import { EMPTY_TRAIL } from '../../src/sim/save/trail.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
+import { openStage } from '../bots/storyRun.ts'
 import { POND_SAVE_V1 } from './pondSaveV1.ts'
-import { createPondWorld } from './pondWorld.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.charWood')
 })
 
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>
@@ -36,9 +38,20 @@ const read = (text: string): SaveData => {
   expect(found.repairs).toEqual([])
   return found.save
 }
+const TOWN: PoiId = STAGES['stage.charWood'].village
 /** 못골을 끝낸 저장. `change`로 숲의 진행을 더한다 */
 function pondDone(change: (save: SaveData) => void = () => {}): SaveData {
   const save = read(POND_SAVE_V1)
+  // 스테이지가 생기기 전의 저장이다. 숲의 마을에서 여는 것과 같다
+  save.stage = { now: 'stage.charWood', cleared: ['stage.pond'], away: {} }
+  save.trail = EMPTY_TRAIL
+  save.world.deadElites = []
+  save.world.found = [...save.world.found, TOWN].sort()
+  save.world.done = [...save.world.done, TOWN].sort()
+  save.bells = {
+    rung: ['poi.gateBell', TOWN, 'poi.sluiceBell'],
+    lastTouched: TOWN,
+  }
   change(save)
   return save
 }
@@ -51,10 +64,11 @@ const holding = () =>
     save.world.done = [...save.world.done, 'poi.charMotherYard' as PoiId].sort()
   })
 
-const SOCKETS = VALLEY_LAYOUT.heatables.filter(({ kind }) => kind === 'wedge').map(({ at }) => at)
+const LAYOUT = STAGE_MAPS['stage.charWood'].layout
+const SOCKETS = LAYOUT.heatables.filter(({ kind }) => kind === 'wedge').map(({ at }) => at)
 const beside = ({ x, z }: Vec2) => ({ x, z: z + 1.3 })
 const usable = (poi: PoiId, kind: string) => {
-  const found = VALLEY_LAYOUT.usables?.find((each) => each.poi === poi && each.kind === kind)
+  const found = LAYOUT.usables?.find((each) => each.poi === poi && each.kind === kind)
   if (!found) throw new Error(`쓸 것이 없다: ${poi}`)
   return found
 }
@@ -133,17 +147,15 @@ describe('쐐기', () => {
     expect(it.player.wedgeInHand).toBe(false)
   })
 
-  test('첫 받침에만 끼우고, 끼우면 손을 떠난다', () => {
+  test('출구의 받침에 끼우면 손을 떠난다', () => {
     const it = enter(holding())
     expect(it.player.wedgeInHand).toBe(true)
-    it.go(beside(SOCKETS[2]))
-    expect(it.run).toMatchObject({ use: null, wedge: 'held' })
     it.go(beside(SOCKETS[0]))
-    expect(it.run.use).toEqual({ kind: 'wedge', poi: 'poi.gateBell', locked: null })
+    expect(it.run.use).toEqual({ kind: 'wedge', poi: TOWN, locked: null })
     expect(of(it.use(), 'wedgeSeated')).toMatchObject([{ index: 0, ...SOCKETS[0] }])
     expect(it.run).toMatchObject({ use: null, wedge: 'seated', wedgesDriven: 0 })
     expect(it.player.wedgeInHand).toBe(false)
-    expect(it.sim.view.world.facilities?.wedges).toEqual(['cold', 'socket', 'socket'])
+    expect(it.sim.view.world.facilities?.wedges).toEqual(['cold'])
     expect(it.problems).toEqual([])
   })
 
@@ -181,13 +193,13 @@ describe('쐐기', () => {
     const events = it.heavy(at, 850)
     expect(of(events, 'wedgeDriven')).toMatchObject([{ index: 0, sootStage: 2, ...at }])
     expect(of(events, 'forestFinished')).toHaveLength(1)
+    expect(of(events, 'stageCleared')).toMatchObject([{ stage: 'stage.charWood' }])
     expect(of(events, 'saveRequested').map(({ reason }) => reason)).toContain('wedge')
     expect(it.run).toMatchObject({ wedge: 'none', wedgesDriven: 1 })
     expect(it.sim.view.world.sootStage).toBe(2)
-    expect(it.sim.view.world.facilities?.wedges).toEqual(['driven', 'socket', 'socket'])
+    expect(it.sim.view.world.facilities?.wedges).toEqual(['driven'])
     expect(banks['bank.charWood']).toBe(true)
-    expect(banks['bank.courtyard']).toBe(false)
-    expect(gates).toMatchObject({ 'gate.wedge': false, 'gate.charMother': true })
+    expect(gates).toMatchObject({ 'gate.charWoodExit': true, 'gate.charMother': true })
     // 늘어난 고리에 놀던 방울이 달린다
     expect(it.run.rings).toEqual(['rattle.downbeat', 'rattle.ashWindPouch', null])
     it.wait(SAFE.ticks)
@@ -226,22 +238,14 @@ describe('쐐기', () => {
     expect(again.problems).toEqual([])
   })
 
-  test('끼우거나 박으면 쐐기문 종에 닿은 것이다. 울리지 않았으면 그대로다', () => {
-    const far = (rung: PoiId[]) => {
-      const save = holding()
-      save.bells = { rung, lastTouched: 'poi.sluiceBell' }
-      const it = enter(save)
-      it.go(beside(SOCKETS[0]))
-      const events = it.use()
-      expect(of(events, 'saveRequested')).toMatchObject([{ reason: 'wedge' }])
-      return it
-    }
-    const it = far(['poi.gateBell', 'poi.sluiceBell'])
-    expect(it.run.lastTouched).toBe('poi.gateBell')
-    it.step(debug({ op: 'health', value: 0 }))
-    it.step({ type: 'revive' })
-    expect(distance(it.player, SOCKETS[0])).toBeLessThan(50)
-    expect(far(['poi.sluiceBell']).run.lastTouched).toBe('poi.sluiceBell')
+  test('다른 땅의 도편수에게서 얻은 쐐기는 맞지 않는다', () => {
+    const it = enter(
+      pondDone((save) => {
+        save.foremen.beaten = ['boss.cauldronKeeper']
+      }),
+    )
+    it.go(beside(SOCKETS[0]))
+    expect(it.run).toMatchObject({ use: null, wedge: 'held' })
   })
 
   test('쐐기에서 2 m 비켜 친 강공격은 쐐기에 닿지 않는다', () => {
@@ -356,7 +360,7 @@ describe('재바람 주머니', () => {
         save.rattles.worn = [worn ? 'rattle.ashWindPouch' : 'rattle.downbeat', null, null]
       }),
     )
-    it.go(usable('poi.gateBell', 'bell'))
+    it.go(usable('poi.stokeBell', 'bell'))
     const { x, z } = it.player
     it.step(debug({ op: 'spawn', enemy: 'enemy.shambler', x: x + 1.6, z: z + 0.5 }))
     for (let i = 0; i < 400; i++) {
@@ -395,7 +399,7 @@ describe('재바람 주머니', () => {
         }),
       )
     const it = worn()
-    it.go(usable('poi.gateBell', 'bell'))
+    it.go(usable('poi.stokeBell', 'bell'))
     const { x, z } = it.player
     for (const side of [-1, 1]) {
       it.step(debug({ op: 'spawn', enemy: 'enemy.shambler', x: x + 1.8 * side, z: z + 0.5 }))

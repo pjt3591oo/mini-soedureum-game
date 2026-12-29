@@ -1,6 +1,6 @@
 // 엔딩과 쐐기 의식을 입력, 저장, 도면에 잇는다(01의 14.4·15.2절). 순서와 시간은 sim의 `ending.ts`가 정한다.
-import { BELL_YARD, GREAT_BELL } from '../data/world/courtyardTerrain.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { GREAT_BELL } from '../data/world/courtyardTerrain.ts'
+import { stageHere } from '../data/world/stages/index.ts'
 import type { Command, EndingStep } from '../shared/types.ts'
 import { withEnding } from '../sim/save/ending.ts'
 import type { RunView, SimView } from '../sim/view.ts'
@@ -35,7 +35,9 @@ export function recordEnding(slot: SaveSlot, runSeed: number, bells: number): 's
 
 /** 그을음 단에서 열려 있는 둑 */
 const banksAt = (sootStage: number): Record<string, boolean> =>
-  Object.fromEntries(VALLEY_LAYOUT.banks.map(({ id, clearsAt }) => [id, sootStage <= clearsAt]))
+  Object.fromEntries(
+    stageHere().layout.banks.map(({ id, clearsAt }) => [id, sootStage <= clearsAt]),
+  )
 
 const common = (run: RunView, view: SimView) => ({
   ...{ land: landOf(run, view), rung: [...run.bells], trail: [...(run.growth?.trail ?? [])] },
@@ -48,14 +50,14 @@ export const endingPlan = (run: RunView, view: SimView): DrawingPlan => ({
   ...{ kind: 'ending', origin: { x: GREAT_BELL.x, z: GREAT_BELL.z }, banksBefore: banksAt(3) },
 })
 
-const GATE = VALLEY_LAYOUT.gates.find(({ kind }) => kind === 'wedgeGate')?.at ?? BELL_YARD
-
 /** 쐐기를 박은 뒤의 도면. `index`는 박은 쐐기의 순번(0~2)이다 */
 export function ritualPlan(run: RunView, view: SimView, index: number): DrawingPlan {
   const plan = common(run, view)
+  const { gates, start } = stageHere().layout
+  const gate = gates.find(({ kind }) => kind === 'wedgeGate')?.at ?? start
   return {
     ...plan,
-    ...{ kind: 'ritual', origin: { x: GATE.x, z: GATE.z }, banksBefore: banksAt(3 - index) },
+    ...{ kind: 'ritual', origin: { x: gate.x, z: gate.z }, banksBefore: banksAt(3 - index) },
     land: { ...plan.land, sootStage: 2 - index, banksOpen: banksAt(2 - index) },
   }
 }

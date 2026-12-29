@@ -1,20 +1,23 @@
 import { expect, test } from 'vitest'
-import { WEDGE_SOCKETS } from '../data/journey.ts'
-import { VALLEY_LAYOUT } from '../data/world/valleyLayout.ts'
+import { journeyOf } from '../data/journey.ts'
+import { enterStage, findPoi, stageHere } from '../data/world/stages/index.ts'
+import type { PoiId } from '../shared/ids.ts'
 import type { SimView } from '../sim/view.ts'
 import { guideMarks } from './guideLights.tsx'
 
 const ASPECT = 16 / 9
-const poi = (id: string) => {
-  const found = VALLEY_LAYOUT.pois.find((each) => each.id === id)
+/** 그 지점이 있는 스테이지에 들어선다 */
+const poi = (id: PoiId) => {
+  const found = findPoi(id)
   if (!found) throw new Error(id)
-  return found
+  enterStage(found.stage)
+  return found.poi
 }
 /** `at`에서 40 m 남쪽에 선다 */
-function viewNear(id: string, { run = {}, world = {}, ...more }: Record<string, object> = {}) {
+function viewNear(id: PoiId, { run = {}, world = {}, ...more }: Record<string, object> = {}) {
   const { at } = poi(id)
-  const banks = Object.fromEntries(VALLEY_LAYOUT.banks.map((each) => [each.id, false]))
-  const gates = Object.fromEntries(VALLEY_LAYOUT.gates.map((each) => [each.id, true]))
+  const banks = Object.fromEntries(stageHere().layout.banks.map((each) => [each.id, false]))
+  const gates = Object.fromEntries(stageHere().layout.gates.map((each) => [each.id, true]))
   return {
     player: { x: at.x, z: at.z + 40 },
     boss: null,
@@ -41,34 +44,25 @@ test('모두 화면의 가장자리에 붙고 북쪽은 왼쪽 위다', () => {
   expect(marks[0].y).toBeLessThan(50)
 })
 
-test('닫힌 둑과 문 너머는 알리지 않는다', () => {
-  const bank = VALLEY_LAYOUT.pois.find(({ behind }) => behind === 'bank.coldRidge')
-  if (!bank) throw new Error('둑 뒤의 지점이 없다')
-  const { x, z } = bank.at
-  const seen = (open: boolean) => {
-    const view = viewNear(bank.id, { world: { banks: { 'bank.coldRidge': open } } })
-    const spots = VALLEY_LAYOUT.pois.filter(({ id }) => id !== bank.id).map(({ id }) => id)
-    return guideMarks(
-      { ...view, player: { x, z: z + 40 }, run: { ...view.run, done: spots } } as never,
-      ASPECT,
-    )
-  }
-  expect(seen(false)).toEqual([])
-  expect(seen(true)).toHaveLength(1)
-
-  const shut = Object.fromEntries(VALLEY_LAYOUT.gates.map(({ id }) => [id, false]))
-  const banks = { 'bank.slagFlat': true }
-  expect(shapes(viewNear('poi.keeperYard', { world: { gates: shut, banks } }))).toEqual([])
+test('닫힌 터의 문 너머는 알리지 않는다', () => {
+  const { id } = poi('poi.keeperYard')
+  const { gates, pois } = stageHere().layout
+  const done = pois.filter((each) => each.id !== id).map((each) => each.id)
+  const shut = Object.fromEntries(gates.map((each) => [each.id, false]))
+  expect(shapes(viewNear(id, { run: { done } }))).toEqual(['main'])
+  const hasGate = gates.some(({ yard }) => yard === id)
+  expect(shapes(viewNear(id, { run: { done }, world: { gates: shut } }))).toEqual(
+    hasGate ? [] : ['main'],
+  )
 })
 
 test('쐐기를 들면 거리와 상관없이 받침 쪽에 큰 쐐기가 뜬다', () => {
   const view = viewNear('poi.keeperYard', { run: { wedge: 'held', done: ['poi.keeperYard'] } })
-  const { x, z } = WEDGE_SOCKETS[0]
-  expect(Math.hypot(x - view.player.x, z - view.player.z)).toBeGreaterThan(300)
-  expect(shapes(view)).toEqual(['wedge'])
+  expect(journeyOf(stageHere()).socket).not.toBeNull()
+  expect(shapes(view)).toContain('wedge')
 })
 
-test('쐐기문 종을 울리기 전과 싸우는 동안에는 비운다', () => {
+test('첫 종을 울리기 전과 싸우는 동안에는 비운다', () => {
   expect(shapes(viewNear('poi.stokeBell', { run: { bells: [] } }))).toEqual([])
   expect(shapes(viewNear('poi.stokeBell', { boss: {} }))).toEqual([])
   expect(shapes(viewNear('poi.stokeBell', { run: { altar: {} } }))).toEqual([])

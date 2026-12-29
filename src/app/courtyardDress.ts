@@ -1,23 +1,57 @@
 // 대주조당 안뜰을 render가 받는 모양으로 꾸민다(02의 4.5절, 04의 9.3절): 종으로 모이는 판석과 쇳물 줄기의 자료, 담장 너머에
 // 남은 주조 성당의 뼈대. 여기서 더하는 것은 모두 그림이다. 막는 자리와 규칙은 바꾸지 않는다.
 import { CASTING_RUNS, GREAT_BELL } from '../data/world/courtyardTerrain.ts'
+import { CHANNEL } from '../data/world/stages/greatFoundryTerrain.ts'
 import { moduleAt, type Structure } from '../data/world/structures.ts'
 import { FOUNDRY_CENTER, WALL_RADIUS } from '../data/world/valleyTerrain.ts'
 import type { WorldLayout } from '../data/world/worldDef.ts'
+import type { FixedLight } from '../render/build/bake.ts'
 import type { FoundryFloor } from '../render/build/foundryFloor.ts'
 import { hash } from '../shared/hash.ts'
 import type { Vec2 } from '../shared/types.ts'
 import type { PlacedStructure } from '../sim/world/place.ts'
 
 /** 배치에 먼동종이 없으면 안뜰도 없다 */
-export const foundryFloor = ({ pois }: WorldLayout): FoundryFloor | undefined =>
+export const foundryFloor = ({ pois, regions }: WorldLayout): FoundryFloor | undefined =>
   pois.some(({ id }) => id === 'poi.greatBell')
     ? {
         yard: { ...FOUNDRY_CENTER, radius: WALL_RADIUS },
         bell: { x: GREAT_BELL.x, z: GREAT_BELL.z },
         runs: CASTING_RUNS,
+        // 땅 전체가 주조 도시인 마지막 스테이지
+        ...(regions.some(({ terrain }) => terrain === 'foundryCity') && {
+          channel: CHANNEL.map(([x, z]) => ({ x, z })),
+        }),
       }
     : undefined
+
+/** 주조 도시에서 꺼지지 않은 불. 바닥에서 잰 높이, 닿는 반경, 앞으로 내놓은 거리(m)다 */
+const EMBERS: Partial<
+  Record<Structure['kind'], { state: string; height: number; radius: number; front: number }>
+> = {
+  blastFurnace: { state: 'lit', height: 2.2, radius: 9, front: 4.6 },
+  crucible: { state: 'hot', height: 3, radius: 6.5, front: 0 },
+  meltVat: { state: 'hot', height: 2, radius: 8, front: 0 },
+  meltRun: { state: 'hot', height: 1, radius: 4.5, front: 0 },
+}
+
+export const cityGlows = (
+  def: WorldLayout,
+  structures: readonly PlacedStructure[],
+): FixedLight[] =>
+  foundryFloor(def)?.channel
+    ? structures.flatMap(({ kind, state, x, y, z, facing }) => {
+        const ember = EMBERS[kind]
+        if (!ember || ember.state !== state) return []
+        const { height, radius, front } = ember
+        return [
+          {
+            ...{ x: x - front * Math.sin(facing), z: z + front * Math.cos(facing) },
+            ...{ y: y + height, radius },
+          },
+        ]
+      })
+    : []
 
 interface Terrain {
   size: number

@@ -31,6 +31,9 @@ export interface PondPaints {
   clay: Rgb
   glass: Rgb
   char: Rgb
+  /** 식은 능선의 눈과 언 물 */
+  snow: Rgb
+  ice: Rgb
   /** 화덕의 숯. 열색이다 */
   coal: Rgb
   /** 녹은 쇳물. 깊은 거푸집의 도랑과 도가니에만 있다 */
@@ -67,6 +70,8 @@ const MATERIALS = {
   clay: { glow: 0 },
   glass: { glow: 0 },
   char: { glow: 0 },
+  snow: { glow: 0 },
+  ice: { glow: 0 },
   /** 마을 화덕의 숯. 등과 함께 켜진다 */
   coal: { glow: -0.4 },
   fire: { glow: 0.42 },

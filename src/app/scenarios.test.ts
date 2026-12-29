@@ -322,7 +322,7 @@ test('ending은 첫 틱에 엔딩이 열리고, 두 입력으로 끝까지 간�
   const { sim } = open('?scenario=ending')
   expect(sim.view.ending).toBeNull()
   sim.step([])
-  expect(sim.view.ending).toMatchObject({ step: 'quench', bells: 9 })
+  expect(sim.view.ending).toMatchObject({ step: 'quench', bells: 5 })
   expect(sim.drainEvents().map(({ type }) => type)).toContain('endingStep')
   sim.step([{ type: 'endingInput', step: 'quench' }])
   for (let i = 0; i < ENDING_TICKS.quenching; i++) sim.step([])

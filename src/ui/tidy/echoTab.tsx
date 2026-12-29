@@ -1,6 +1,6 @@
 // 되울림(01의 18절). 엔딩을 본 뒤의 탭이다. 단계 고르기, 이번 단계에 꺾을 이와 얻은 것, 벼린 단 나누기.
-import { JOURNEY } from '../../data/journey.ts'
-import { VALLEY_LAYOUT } from '../../data/world/valleyLayout.ts'
+import { DEEP_YARDS } from '../../data/delve.ts'
+import { STORY_BOSSES } from '../../data/journey.ts'
 import { MASTERY_IDS, type MasteryId } from '../../shared/echo.ts'
 import { MasteryGlyph } from '../growthIcons.tsx'
 import { HoldButton } from '../holdButton.tsx'
@@ -107,7 +107,7 @@ function ThisPane({ run }: TidyProps) {
         )}
       </h3>
       <ul class="echo-foes">
-        {JOURNEY.map(({ boss, region }) => {
+        {STORY_BOSSES.map(({ boss, region }) => {
           const isBeaten = tier > 0 && beaten.includes(boss)
           return (
             <li key={boss} class={isBeaten ? 'beaten' : undefined}>
@@ -130,7 +130,7 @@ function ThisPane({ run }: TidyProps) {
           <p class="any">{say('echo.givesAny')}</p>
         </li>
         {/* 되울림을 끝내는 데는 들지 않아 한 줄에 둘을 적는다. 자리는 지도가 찍는다 */}
-        {(VALLEY_LAYOUT.deepYards ?? []).map(({ boss, region }) => {
+        {DEEP_YARDS.map(({ boss, region }) => {
           if (!boss) return null
           const isOpen = tier >= DEEP_FROM_TIER
           const isBeaten = isOpen && beaten.includes(boss)

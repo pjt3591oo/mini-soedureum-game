@@ -5,20 +5,17 @@ import { PACK } from '../../src/data/packs.ts'
 import { DROP, ECHO, SAVE_EVERY_TICKS, USE } from '../../src/data/places.ts'
 import { FLASK, HEAT, PLAYER_SPEED, SAFE } from '../../src/data/player.ts'
 import { SPREE } from '../../src/data/spree.ts'
+import { isStageOpen } from '../../src/data/stages.ts'
 import { ALTAR, ALTAR_WAVES } from '../../src/data/waves.ts'
-import { COURTYARD_PACKS } from '../../src/data/world/courtyardPacks.ts'
-import { FOREST_PACKS } from '../../src/data/world/forestPacks.ts'
-import { MORE_PACKS } from '../../src/data/world/morePacks.ts'
-import { OUTER_PACKS } from '../../src/data/world/outerPacks.ts'
 import { POND_PACKS } from '../../src/data/world/pondPacks.ts'
-import { RIDGE_PACKS } from '../../src/data/world/ridgePacks.ts'
-import { SLAG_PACKS } from '../../src/data/world/slagPacks.ts'
+import { STAGE_MAPS } from '../../src/data/world/stages/index.ts'
 import { AIM_STEPS_PER_METER } from '../../src/shared/constants.ts'
 import type { GoalId } from '../../src/shared/goals.ts'
 import { BAG_SLOTS } from '../../src/shared/growthLimits.ts'
 import { hash } from '../../src/shared/hash.ts'
 import type { PoiId, SkillId } from '../../src/shared/ids.ts'
 import { distance } from '../../src/shared/math.ts'
+import { STAGE_IDS } from '../../src/shared/stages.ts'
 import type {
   Command,
   DeepReadonly,
@@ -33,19 +30,22 @@ import { createRecordedSim, playReplay } from '../../src/sim/replay.ts'
 import { decodeSave, encodeSave } from '../../src/sim/save/codec.ts'
 import { randomSave } from '../../src/sim/save/randomSave.ts'
 import { createNewSave, type SaveData } from '../../src/sim/save/schema.ts'
+import { stageSaveOf } from '../../src/sim/save/stageCodec.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { SimState } from '../../src/sim/state.ts'
 import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
 import { openWorld } from '../../src/sim/world/land.ts'
-import { createPondWorld } from './pondWorld.ts'
+import { openStage } from '../bots/storyRun.ts'
 
 let world: GeneratedWorld
 beforeAll(() => {
-  world = createPondWorld()
+  world = openStage('stage.pond')
 })
 
 const BELL = { x: 374, z: 881.6 }
-const GATE_BELL = { x: 530, z: 627.6 }
+const PADDY_BELL = STAGE_MAPS['stage.pond'].layout.usables?.find(
+  ({ kind, poi }) => kind === 'bell' && poi === 'poi.paddyBell',
+) as Vec2
 const CHEST = { x: 632.5, z: 829 }
 const VAT = { x: 498.2, z: 907.8 }
 const ALTAR_AT = { x: 496.6, z: 763.4 }
@@ -141,29 +141,32 @@ function begun(change: (save: SaveData) => void = () => {}): SaveData {
   save.world.found = ['poi.sluiceBell']
   save.world.done = ['poi.sluiceBell']
   save.tutorial.boilUnlocked = true
+  save.stage = { now: 'stage.pond', cleared: [], away: {} }
   change(save)
   return save
 }
+
+/** 앞의 셋을 깨고 식은 능선에 든 저장 */
+const onRidge = () =>
+  begun((save) => {
+    save.stage = { now: 'stage.coldRidge', cleared: STAGE_IDS.slice(0, 3), away: {} }
+    save.foremen = { beaten: ['boss.cauldronKeeper', 'boss.charMother'], wedgesDriven: 2 }
+  })
 
 /** 물레 야영지 무리(`pack.pondMill`)의 정예가 저장에 남기는 번호. 둘레의 채움 무리에도 정예가 있다 */
 const MILL_ELITE = 13889
 
 describe('손으로 놓은 무리', () => {
-  test('생성점이 표와 같고 난수로 뽑지 않는다', () => {
-    expect(world.spawns.map(({ pack }) => pack).sort()).toEqual(
-      [
-        ...[...POND_PACKS, ...FOREST_PACKS, ...SLAG_PACKS, ...RIDGE_PACKS],
-        ...[...COURTYARD_PACKS, ...OUTER_PACKS, ...MORE_PACKS],
-      ]
-        .map(({ id }) => id)
-        .sort(),
-    )
+  test.each(STAGE_IDS)('%s: 생성점이 배치와 같고 난수로 뽑지 않는다', (id) => {
+    const placed = (STAGE_MAPS[id].layout.handPacks ?? []).map((each) => each.id)
+    const spawned = openStage(id).spawns.map(({ pack }) => pack)
+    expect(spawned.sort()).toEqual(placed.sort())
   })
 
-  test('어느 쪽에서 다가가도 화면 안에서 깨어나지 않는다', () => {
+  test.each(STAGE_IDS)('%s: 어느 쪽에서 다가가도 화면 안에서 깨어나지 않는다', (id) => {
     // 01의 9.2절. 무리의 가운데에서 40 m가 되는 순간 화면 안쪽(01의 4.6절)에 선 적이 없어야 한다
     const seen: string[] = []
-    for (const { pack, x, z, members } of world.spawns) {
+    for (const { pack, x, z, members } of openStage(id).spawns) {
       for (let degrees = 0; degrees < 360; degrees += 2) {
         const player = {
           x: x + 40 * Math.cos((degrees * Math.PI) / 180),
@@ -180,7 +183,7 @@ describe('손으로 놓은 무리', () => {
   })
 
   test('버팀벽 야영지의 쇠침꾼은 위 단에 서고, 북쪽에서 와도 화면 밖에서 깨어난다', () => {
-    const it = stage(begun())
+    const it = stage(onRidge(), openStage('stage.coldRidge'))
     const spots = [
       { x: 393, z: 214.5 },
       { x: 386.5, z: 213.5 },
@@ -200,16 +203,17 @@ describe('손으로 놓은 무리', () => {
   })
 
   test('가운데에서 멀리 놓인 적이 쫓는 동안은 불변식이 울리지 않고, 놓아주고도 남으면 울린다', () => {
-    const it = stage(begun())
+    const ridge = openStage('stage.coldRidge')
+    const it = stage(onRidge(), ridge)
     it.go({ x: 385, z: 214 })
     const state = it.state as SimState
     const land = state.land
     if (!land) throw new Error('땅이 없다')
-    const pack = world.spawns.findIndex((each) => each.pack === 'pack.buttressYard')
-    const { x, z } = world.spawns[pack]
+    const pack = ridge.spawns.findIndex((each) => each.pack === 'pack.buttressYard')
+    const { x, z } = ridge.spawns[pack]
     // 무리의 가운데에서 61 m, 가장 가까운 적의 생성점에서는 59 m
     const player = { x: x - 61, z }
-    const check = createInvariants(world)
+    const check = createInvariants(ridge)
     const broken = (homeX: number) => {
       const enemies = { ...state.enemies, items: [...state.enemies.items] }
       const slot = enemies.items.findIndex(({ alive }) => !alive)
@@ -406,17 +410,6 @@ describe('곁종', () => {
     expect(it.run.lastTouched).toBe('poi.jettyBell')
   })
 
-  test('쐐기문 종을 처음 울릴 때 한 번만 못골을 끝낸다', () => {
-    const it = stage(begun())
-    it.go(GATE_BELL)
-    expect(typesOf(it.use())).toContain('pondFinished')
-    it.wait(30)
-    expect(typesOf(it.use())).toEqual(['bellServiceOpened', 'saveRequested'])
-    const again = stage(it.sim.exportSave())
-    again.go(GATE_BELL)
-    expect(typesOf(again.use())).not.toContain('pondFinished')
-  })
-
   test('불이 들어온 구역의 탕도에서 더 빠르다', () => {
     const speed = (it: ReturnType<typeof stage>) => {
       const [road] = world.land.layout.roads
@@ -434,6 +427,26 @@ describe('곁종', () => {
     expect(speed(stage())).toBeCloseTo(PLAYER_SPEED)
     expect(speed(stage(begun()))).toBeCloseTo(PLAYER_SPEED * 1.2)
   })
+})
+
+test('굴림바퀴를 꺾을 때 한 번만 못골을 끝낸다', () => {
+  const yard = STAGE_MAPS['stage.pond'].layout.pois.find(({ id }) => id === 'poi.wheelYard')?.at
+  if (!yard) throw new Error('터가 없다')
+  const it = stage(begun())
+  const near = { type: 'debug', op: 'teleport', x: yard.x - 6, z: yard.z + 10 } as const
+  it.wait(4, near)
+  const events: SimEvent[] = []
+  for (let i = 0; i < 400 && it.sim.view.boss; i++) {
+    events.push(...it.step({ type: 'debug', op: 'kill' }))
+  }
+  events.push(...it.wait(400))
+  const ends = typesOf(events).filter((type) => type === 'stageCleared' || type === 'pondFinished')
+  expect(ends).toEqual(['stageCleared', 'pondFinished'])
+  // 깬 땅을 다시 열면 문은 열려 있고 보스는 서지 않는다
+  const again = stage(it.sim.exportSave())
+  const later = again.wait(120, near)
+  expect(again.sim.view.boss).toBeNull()
+  expect(typesOf(later)).not.toContain('pondFinished')
 })
 
 describe('F의 우선순위', () => {
@@ -1013,17 +1026,30 @@ describe('죽음과 부활', () => {
 describe('저장', () => {
   test('새 회차의 저장은 처음 저장과 같다', () => {
     const save = stage().sim.exportSave()
-    expect(save).toEqual({ ...createNewSave(7), tally: { kills: 0, items: 0 } })
+    expect(save).toEqual({
+      ...{ ...createNewSave(7), tally: { kills: 0, items: 0 } },
+      stage: { now: 'stage.pond', cleared: [], away: {} },
+    })
     expect(encodeSave(save).repairs).toEqual([])
   })
 
   test('아무 저장이나 불러와 곧바로 내보내면 그대로다', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const save = randomSave(seed)
+      // 저장이 선 땅에서 연다. 떠나 있는 땅의 자취도 하나 접어 둔다
+      const { now, cleared } = stageSaveOf(save)
+      const here = isStageOpen(now, cleared)
+        ? now
+        : (STAGE_IDS.find((id) => !cleared.includes(id)) ?? 'stage.pond')
+      const other = STAGE_IDS[(STAGE_IDS.indexOf(here) + 1) % STAGE_IDS.length]
+      const { trail, world: kept } = save
+      const away = { [other]: { trail, deadElites: [...kept.deadElites] } }
+      save.stage = { now: here, cleared, away }
+      const world = openStage(here)
       const back = createSim({ runSeed: 1, world, save }).exportSave()
       const { tally: _, goals, quests, ...rest } = back
       // 모음집만은 가진 것으로 채워진다(01의 12.8절). 적힌 것은 빠지지 않고, 다시 열면 그대로다
-      const [was, now] = [save.growth?.found, back.growth?.found]
+      const [was, has] = [save.growth?.found, back.growth?.found]
       if (rest.growth && save.growth) rest.growth = { ...rest.growth, found: was }
       // 공적도 옛 저장에서 채워진다(02의 18절). 적힌 셈과 단계는 줄지 않는다
       const { goals: told, quests: papers, ...plain } = save
@@ -1032,8 +1058,8 @@ describe('저장', () => {
       expect(goals?.counts).toEqual(told?.counts)
       for (const [id, step] of Object.entries(told?.done ?? {}))
         expect(goals?.done?.[id as GoalId]).toBeGreaterThanOrEqual(step)
-      expect(now?.uniques ?? []).toEqual(expect.arrayContaining(was?.uniques ?? []))
-      expect(now?.pieces ?? []).toEqual(expect.arrayContaining(was?.pieces ?? []))
+      expect(has?.uniques ?? []).toEqual(expect.arrayContaining(was?.uniques ?? []))
+      expect(has?.pieces ?? []).toEqual(expect.arrayContaining(was?.pieces ?? []))
       const again = createSim({ runSeed: 1, world, save: back }).exportSave()
       expect(again.growth).toEqual(back.growth)
       expect(again.goals).toEqual(back.goals)
@@ -1085,14 +1111,14 @@ describe('저장', () => {
       }
       it.go(RACK)
       it.menu({ type: 'takeRattle', rack: 'poi.pondAltar', rattle: 'rattle.downbeat' })
-      it.go(GATE_BELL)
+      it.go(PADDY_BELL)
       it.use()
       expect(it.problems).toEqual([])
       return it.sim.exportSave()
     })
     expect(a.level).toBeGreaterThan(1)
     expect(a.tally?.items).toBeGreaterThan(0)
-    expect(a.bells.lastTouched).toBe('poi.gateBell')
+    expect(a.bells.lastTouched).toBe('poi.paddyBell')
     expect(b).toEqual(a)
   })
 

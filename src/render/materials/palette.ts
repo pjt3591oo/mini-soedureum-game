@@ -1,5 +1,7 @@
 // 색 상수. hex의 정본은 04의 6절, 장면 선형 입력은 05의 5.1절이다.
 import type { GlowId } from '../../shared/goals.ts'
+import type { RegionId } from '../../shared/ids.ts'
+import type { StageId } from '../../shared/stages.ts'
 import { hexToLinear, normalizeLuminance, type Rgb } from '../post/toneMap.ts'
 
 /** 알베도(선형) */
@@ -135,6 +137,9 @@ export const POND_PAINTS = {
   clay: hexToLinear('#8A5B42'),
   glass: hexToLinear('#5F7F7C'),
   char: hexToLinear('#262324'),
+  /** 식은 능선의 눈과 언 물. 재 섞인 눈이라 희지 않다 */
+  snow: hexToLinear('#9BA2A8'),
+  ice: hexToLinear('#74878F'),
   coal: [1, 0.2, 0.035],
   sky: hexToLinear('#8FA3BE'),
   /** 백열로 넘어가기 전의 쇳물 */
@@ -199,12 +204,10 @@ const air = (sky: string, moon: string, fog: Rgb): RegionAirColor => ({
     fog,
   },
 })
-/** 지역마다의 공기(04의 9.3절). 안개 옆의 hex는 화면에 나오는 색이다. 그을음 둑의 검은 색은 shaders/bank.glsl에 있다 */
+/** 스테이지의 땅마다의 공기(04의 9.3절). 안개 옆의 hex는 화면에 나오는 색이다. 그을음 둑의 검은 색은 shaders/bank.glsl에 있다 */
 export const REGION_AIR = {
   // 젖은 새벽 못가. 물이끼가 도는 회록색, 안개 #3C4542
   'region.pondVillage': air('#838F88', '#ABB8B0', [0.0609, 0.0747, 0.0699]),
-  // 못골 안의 안식처. 화덕과 짚의 빛이 섞여 조금 따뜻하다, 안개 #44463F
-  village: air('#8C8A7C', '#B8B29E', [0.0726, 0.0758, 0.0648]),
   // 타고 남은 숲. 흰 재와 검은 숯의 무채색, 안개 #4C4B49
   'region.charWood': air('#8B8A88', '#B6B4B0', [0.0843, 0.0826, 0.0792]),
   // 기름과 녹. 그을린 연기로 덮인 탁한 황갈색, 안개 #443C31
@@ -213,7 +216,24 @@ export const REGION_AIR = {
   'region.coldRidge': air('#8A97A2', '#BAC7D2', [0.1034, 0.1215, 0.1391]),
   // 식은 주조소. 검은 쇳빛에 먼 잉걸이 밴 어둠과 바랜 청동의 달빛, 안개 #302725
   'region.greatFoundry': air('#867A73', '#ADA288', [0.0496, 0.0376, 0.0351]),
-} as const satisfies Record<string, RegionAirColor>
+  // 가라앉은 거리의 위. 물에 잠긴 돌과 식은 등의 청회색, 안개 #31373D
+  'region.sunkenStreet': air('#7A8694', '#A3B0BE', [0.0481, 0.0564, 0.0652]),
+} as const satisfies Record<RegionId, RegionAirColor>
+/** 스테이지마다의 마을. 제 땅의 공기에 화덕과 등의 온기가 섞인다. 땅보다 조금 따뜻하고 덜 짙다 */
+export const VILLAGE_AIR = {
+  // 화덕과 짚, 안개 #44463F
+  'stage.pond': air('#8C8A7C', '#B8B29E', [0.0726, 0.0758, 0.0648]),
+  // 숯가마의 잉걸, 안개 #504A44
+  'stage.charWood': air('#948A80', '#BDB2A6', [0.0914, 0.081, 0.0711]),
+  // 기름등과 붉은 흙, 안개 #4B402F
+  'stage.slagFlat': air('#9A8868', '#BAA47C', [0.0855, 0.0672, 0.0427]),
+  // 눈 위의 등불, 안개 #555B5D
+  'stage.coldRidge': air('#8F9699', '#C2C6C6', [0.0963, 0.1077, 0.1116]),
+  // 물가의 등과 젖은 나무, 안개 #393633
+  'stage.sunkenStreet': air('#8C8478', '#B3AA9A', [0.0592, 0.0549, 0.0506]),
+  // 주조소 문간의 잔불, 안개 #3B2F28
+  'stage.greatFoundry': air('#8C7C6E', '#B4A284', [0.0637, 0.0463, 0.0372]),
+} as const satisfies Record<StageId, RegionAirColor>
 
 /** 지역을 모르는 화면(룩 장면)과 첫 프레임의 안개. 못골의 것이다 */
 export const FOG_COLOR: Rgb = REGION_AIR['region.pondVillage'].fog

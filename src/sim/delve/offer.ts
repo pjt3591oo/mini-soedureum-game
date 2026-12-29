@@ -1,12 +1,5 @@
 // 입구가 내놓는 카드 셋과 들어갈 수 있는 깊이. 들어간 횟수가 시드라, 들어가기 전에는 몇 번을 열어도 같다.
-import {
-  DELVE_CLASH,
-  DELVE_GATES,
-  DELVE_MOUTH,
-  DELVE_OPENS_AT,
-  DELVE_REWARD,
-  frontOf,
-} from '../../data/delve.ts'
+import { DELVE_CLASH, DELVE_GATES, DELVE_MOUTH, DELVE_REWARD, frontOf } from '../../data/delve.ts'
 import { tierLevels } from '../../data/echo.ts'
 import { LEVEL_MAX } from '../../data/levels.ts'
 import {
@@ -21,6 +14,7 @@ import { hash } from '../../shared/hash.ts'
 import type { DeepReadonly, Vec2 } from '../../shared/types.ts'
 import { isThreatened } from '../ai/threat.ts'
 import type { RunState } from '../pond/run.ts'
+import { isPastPond } from '../stage/stage.ts'
 import type { SimState } from '../state.ts'
 import type { DelveOfferData } from '../view.ts'
 import { enemyLevels } from '../world/progress.ts'
@@ -74,7 +68,7 @@ export const chestLevel = (depth: number, level: number): number =>
   depth > 0 ? tierLevels(depth).chest : Math.min(level + 1, LEVEL_MAX)
 
 export function delveLock(state: SimState, run: DeepReadonly<RunState>): DelveOfferData['lock'] {
-  if (!run.done.includes(DELVE_OPENS_AT)) return 'shut'
+  if (!isPastPond(run)) return 'shut'
   if (state.boss?.fighting) return 'boss'
   return isThreatened(state) || run.altar ? 'foe' : null
 }

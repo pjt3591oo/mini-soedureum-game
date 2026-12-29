@@ -54,11 +54,15 @@ void main() {
 #ifdef WILD
   // 벌과 능선의 안쪽은 제 무늬가 돌판을 남김없이 덮는다(farGround.glsl의 keep이 1). 덮일 돌판은 만들지 않는다
   // 안뜰의 판석도 그렇다(foundryGround.glsl의 keep이 1)
+#ifndef SUNKEN
   float foundry = foundryShare(xz, vLand.w);
   if ((max(vLand.x, vLand.y) > 0.87 && border > 1.3) || foundry > 0.85) g = Ground(uSoil, 1.0, vec2(0.0), 0.0);
   else
 #endif
-#if defined(STREET)
+#endif
+#if defined(SUNKEN)
+  g = sunkenGround(xz, px, border, edge, vLand, shelter);
+#elif defined(STREET)
   g = streetGround(xz, vSpot, px, edge, vDelve, shelter);
 #elif defined(DELVE)
   g = delveGround(xz, vSpot, px, edge, vDelve, shelter);
@@ -74,6 +78,9 @@ void main() {
 #ifdef WILD
   vec3 gn = normalize(vNormal.xyz);
   vec2 gradient = -gn.xz / gn.y;
+#ifdef SUNKEN
+  float vault = 1.0;
+#else
   cliffGround(g, vWorld, gradient, uSoil);
   ash = ashGround(g, xz, px, border, edge, vGround.z, vGround.w, shelter, uStone);
   float shore = smoothstep(0.35, 0.95, vGround.y + 0.35 * (valueNoise(xz / 0.9, 63u) - 0.5));
@@ -83,9 +90,11 @@ void main() {
   slagGround(g, xz, px, border, edge, vLand.x, vGround.y, vLand.z * YARD_REACH);
   ridgeGround(g, vWorld, gradient, px, border, edge, vLand.y, vLand.z * YARD_REACH);
   foundryGround(g, xz, px, edge, foundry, vLand.w, shelter);
+  cityGround(g, xz, px, border, edge, foundry, vLand.w, shelter);
   deepYardGround(g, xz, px, edge);
   // 천장의 갈비는 하늘도 조금 가린다
   float vault = vaultLight(xz, foundry);
+#endif
   moonFace = clamp(dot(gn, MOON_DIR) / MOON_DIR.y, 0.0, 1.5) * vault;
   skyFace = (0.55 + 0.45 * gn.y * gn.y) * mix(0.7, 1.0, vault);
   vec3 toFire = normalize(vec3(uBellPos.x, uBellPos.w + LIGHT_HEIGHT, uBellPos.z) - vWorld);
@@ -152,7 +161,9 @@ void main() {
   // 재의 물결은 돌결보다 넓어 고른 칸에서도 밝은 면이 남는다. 재에서는 기복도 더 누른다
   color *= shoulder(dot(color, LUMA), 0.1, mix(0.126, 0.11, ash));
 
-#if defined(STREET)
+#if defined(SUNKEN)
+  color += sunkenEmber(xz, px, edge, vLand.w);
+#elif defined(STREET)
   color += streetEmber(xz, px, edge, vDelve);
 #elif defined(DELVE)
   color += delvePit(xz, vWorld.y, px, vDelve.w);

@@ -1,0 +1,33 @@
+// 대주조당 스테이지의 글. 지점마다 `poi.<이름>`, main이면 `goal.<이름>`, 비문이면 `plate.<이름>.kind`와 줄을 적는다.
+import type { StringEntry } from '../../data/strings.ko.ts'
+
+export const GREAT_FOUNDRY_TEXT = {
+  'stage.greatFoundry': { text: '대주조당' },
+  'village.greatFoundry': { text: '문앞 마을' },
+  'poi.gateTownBell': { text: '문앞 마을 종' },
+  'goal.gateTownBell': { text: '문앞 마을의 종을 울린다' },
+  'poi.foundryHallBell': { text: '성문 안 종' },
+  'goal.foundryHallBell': { text: '바깥 성문을 지나 성문 안 종을 울린다' },
+  'poi.foundryHallCamp': { text: '거푸집 공장 야영지' },
+  'goal.foundryHallCamp': { text: '거푸집 공장 마당의 상자를 연다' },
+  'poi.foundryParadeBell': { text: '큰길 종' },
+  'goal.foundryParadeBell': { text: '의장대가 선 큰길의 종을 울린다' },
+  'poi.foundryCraneBell': { text: '기중기 종' },
+  'poi.foundrySiegeCamp': { text: '성벽 앞 야영지' },
+  'poi.foundryCraneCamp': { text: '기중기 마당 끝 야영지' },
+  'poi.foundryChannelCamp': { text: '물길 끝 야영지' },
+  'poi.foundryRowVat': { text: '용광로 곁 담금통' },
+  'poi.foundryRowPlate': { text: '용광로 비문' },
+  'poi.foundryAvenuePlate': { text: '큰길 비문' },
+  'plate.foundryRowPlate.kind': { text: '용광로의 조업표' },
+  'plate.foundryRowPlate.1': { text: '1호로. 종의 몸통. 여든 날째 불을 끄지 않았다.' },
+  'plate.foundryRowPlate.2': { text: '2호로. 종의 어깨. 쇠가 모자라 성문의 창살을 녹였다.' },
+  'plate.foundryRowPlate.3': { text: '3호로. 종의 혀. 무엇을 녹였는지 적지 않는다.' },
+  'plate.foundryRowPlate.4': { text: '불을 끄라는 명은 끝내 오지 않았다.' },
+  'plate.foundryRowPlate.scratch': { text: '우리가 껐다' },
+  'plate.foundryAvenuePlate.kind': { text: '큰길을 연 날의 기념판' },
+  'plate.foundryAvenuePlate.1': { text: '종이 다 되는 날 의장대가 이 길로 종을 모신다.' },
+  'plate.foundryAvenuePlate.2': { text: '길의 너비는 종의 너비에 두 사람을 더했다.' },
+  'plate.foundryAvenuePlate.3': { text: '의장대는 그날까지 자리를 지킨다.' },
+  'plate.foundryAvenuePlate.4': { text: '종은 이 길을 지난 적이 없다.' },
+} as const satisfies Record<string, StringEntry>

@@ -7,6 +7,7 @@ import type { RenderSettings } from '../render/types.ts'
 import { OpeningScreen } from '../ui/gameUi.tsx'
 import { openSave } from './autosave.ts'
 import { type Game, startGame, takeRoute } from './game.tsx'
+import { takeOver } from './passing.ts'
 import { createPondStage } from './pondStage.ts'
 import { createArenaStage, startSession } from './session.ts'
 import { loadSettings } from './settings.ts'
@@ -57,13 +58,14 @@ async function openGame(
   if (route === 'practice') {
     return startGame(canvas, ui, createArenaStage(seed, quality, { guided: true }), options)
   }
-  const opened = await openSave()
+  const found = await openSave()
+  const opened = route === 'stage' ? takeOver(sessionStorage, found) : found
   const isNew = route === 'new'
   const stage = createPondStage(seed, quality, {
     // 저장이 없으면 제목 뒤의 무대가 곧 담금장이의 새 회차다. 다른 직업을 고르면 다시 연다
     ...(opened.save && !isNew ? { save: opened.save } : { job }),
   })
-  const isAgain = route === 'again' && opened.save !== null
+  const isAgain = (route === 'again' || route === 'stage') && opened.save !== null
   const isEcho = route === 'echo' && opened.save !== null
   return startGame(canvas, ui, stage, { ...options, opened, isNew, isAgain, isEcho })
 }

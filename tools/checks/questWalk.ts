@@ -1,24 +1,40 @@
 // 의뢰와 부탁의 할 일을 실제 월드에서 끝까지 하는 손. 싸움만 시험용 명령으로 줄이고, 갈 곳은 뷰의 표시를 따라간다.
 import { DELVE_GATES, frontOf } from '../../src/data/delve.ts'
 import { QUEST_BOARD } from '../../src/data/quests.ts'
-import { NPCS } from '../../src/data/village.ts'
+import { STAGES } from '../../src/data/stages.ts'
+import { STREET_GATE } from '../../src/data/street.ts'
+import { POND_FOLK } from '../../src/data/world/villageFolk.ts'
 import type { DelveGateId } from '../../src/shared/delve.ts'
 import type { NpcId, RegionId } from '../../src/shared/ids.ts'
 import type { FavorKind, QuestItemId, QuestMark } from '../../src/shared/quests.ts'
+import { STAGE_IDS, type StageId } from '../../src/shared/stages.ts'
 import { STREET_REGION } from '../../src/shared/street.ts'
 import type { DeepReadonly, Vec2 } from '../../src/shared/types.ts'
 import { countLiving } from '../../src/sim/ai/wake.ts'
+import type { SaveData } from '../../src/sim/save/schema.ts'
+import { stageSaveOf } from '../../src/sim/save/stageCodec.ts'
+import { moveSave } from '../../src/sim/stage/stage.ts'
 import { openWorld, probeBank } from '../../src/sim/world/land.ts'
 import { isPit } from '../../src/sim/world/pits.ts'
 import { flood, stepsTo, UNREACHED } from '../../src/sim/world/reach.ts'
 import type { SimWorld } from '../../src/sim/world/world.ts'
-import { goTo, HEAL, KILL, type Play } from './deepPlay.ts'
+import { goTo, HEAL, KILL, type Play, reload } from './deepPlay.ts'
 
 /** 의뢰판의 앞 */
 export const FRONT = { x: QUEST_BOARD.x - 1.2, z: QUEST_BOARD.z + 1.2 }
 export const besideNpc = (npc: NpcId): Vec2 => {
-  const { x, z } = NPCS.find(({ id }) => id === npc) ?? QUEST_BOARD
+  const { x, z } = POND_FOLK.find(({ id }) => id === npc) ?? QUEST_BOARD
   return { x: x - 0.9, z: z + 0.9 }
+}
+
+/** 앞의 스테이지를 모두 깨고 그 스테이지의 마을에 선 저장 */
+export function saveAt(save: SaveData, to: StageId): SaveData {
+  const cleared = STAGE_IDS.slice(
+    0,
+    Math.max(STAGE_IDS.indexOf(to), save.stage?.cleared.length ?? 0),
+  )
+  const { now, away } = stageSaveOf(save)
+  return reload(moveSave({ ...save, stage: { now, cleared, away } }, to))
 }
 
 /** 지금의 문과 둑으로 의뢰판에서 걸어 닿는가 */
@@ -96,9 +112,10 @@ export function workOn(world: SimWorld, played: Play, job: Job, look: () => Prog
       startEvent(world, played)
       continue
     }
-    if (job.region === STREET_REGION && !run.street) {
-      if (!mark) throw new Error('거리의 입구를 가리키지 않는다')
-      go(mark)
+    // 땅 위에 없는 적은 계단 아래의 거리에만 있다
+    if (job.region === STREET_REGION && !mark && !run.street) {
+      go(STREET_GATE)
+      kill()
       step([{ type: 'enterStreet' }, HEAL], 62)
       if (!run.street) throw new Error('거리에 들지 못했다')
       continue
@@ -108,6 +125,12 @@ export function workOn(world: SimWorld, played: Play, job: Job, look: () => Prog
     go(at)
     if (job.kind === 'visit') continue
     kill()
+    // 그을음꾼은 벽에 붙어 숨었다가 가까이 가야 내려온다
+    const hidden = played.state().enemies.items.filter((each) => each.alive && each.hidden)
+    for (const { x, z } of hidden.map((each) => ({ x: each.x, z: each.z }))) {
+      step([goTo({ x, z }), HEAL], 30)
+      kill()
+    }
     // 떨어진 물건은 걸어가 줍는다
     for (let i = 0; i < 24; i++) {
       const [next] = run.quests?.items ?? []
@@ -122,8 +145,8 @@ export function workOn(world: SimWorld, played: Play, job: Job, look: () => Prog
 /** 들판에서 약탈 수레를 막아 이긴다 */
 function startEvent(world: SimWorld, played: Play): void {
   const { step, state } = played
-  const at = packIn(world, played, 'region.charWood')
-  if (!at) throw new Error('숲에 무리가 없다')
+  const at = packIn(world, played, STAGES[state().run?.stage.now ?? 'stage.pond'].region)
+  if (!at) throw new Error('무리가 없다')
   step([goTo(at), HEAL], 6)
   step([HEAL, KILL], 6)
   step([{ type: 'debug', op: 'fieldEvent', event: 'event.siege' }], 2)

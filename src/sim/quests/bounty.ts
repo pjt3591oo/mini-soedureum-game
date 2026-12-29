@@ -1,11 +1,12 @@
 // 현상범. 맡은 동안 정해진 자리에 다가가면 떼와 함께 선다. 무리의 생성점(`Land.spawns`)에 넣지 않아 저장의 번호가 밀리지 않는다.
+
 import type { ReadyEnemyId } from '../../data/enemies.ts'
 import { MEDIUM_IDS } from '../../data/mediums.ts'
 import { BOUNTIES, BOUNTY } from '../../data/quests.ts'
+import { STAGES } from '../../data/stages.ts'
 import { hash } from '../../shared/hash.ts'
 import { distance, TAU } from '../../shared/math.ts'
 import type { BountyId } from '../../shared/quests.ts'
-import { STREET_REGION } from '../../shared/street.ts'
 import type { EntityRef } from '../../shared/types.ts'
 import { removeEnemy, spawnEnemy } from '../ai/spawn.ts'
 import type { SimContext } from '../context.ts'
@@ -42,7 +43,7 @@ export function tickBounties(ctx: SimContext, run: RunState, quests: QuestState)
   for (const id of wantedBounties(quests)) {
     if (quests.stands.some(({ bounty }) => bounty === id)) continue
     // 거리의 자리는 골짜기의 자리와 겹친다
-    if ((BOUNTIES[id].region === STREET_REGION) !== !!run.street?.inside) continue
+    if (run.street?.inside || BOUNTIES[id].region !== STAGES[run.stage.now].region) continue
     if (distance(player, BOUNTIES[id].at) > BOUNTY.wake) continue
     const stand = raise(ctx, run, id)
     if (stand) quests.stands = [...quests.stands, stand]

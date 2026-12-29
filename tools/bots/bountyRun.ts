@@ -1,27 +1,24 @@
 // 현상범 하나와의 한 판. 의뢰를 맡은 저장으로 28 m 밖에서 걸어가 떼와 함께 싸운다. 시험용 명령은 시작할 자리를 고를 때만 쓴다.
 import { BOUNTIES } from '../../src/data/quests.ts'
+import { stageOfRegion } from '../../src/data/stages.ts'
 import type { JobId } from '../../src/shared/jobs.ts'
 import { distance, TAU } from '../../src/shared/math.ts'
 import type { BountyId } from '../../src/shared/quests.ts'
-import { STREET_REGION } from '../../src/shared/street.ts'
 import type { SimEvent, Vec2 } from '../../src/shared/types.ts'
 import { createInvariants } from '../../src/sim/invariants.ts'
 import type { SaveData } from '../../src/sim/save/schema.ts'
 import { createSim } from '../../src/sim/sim.ts'
 import type { SimState } from '../../src/sim/state.ts'
-import { streetWorld } from '../../src/sim/street/world.ts'
 import { canGo } from '../../src/sim/world/collide.ts'
-import type { GeneratedWorld } from '../../src/sim/world/generate.ts'
 import { openWorld } from '../../src/sim/world/land.ts'
 import { createBot, HANDS, type HandId } from './bot.ts'
 import { deepSave } from './deepRun.ts'
 import { withLearned } from './learned.ts'
+import { openStage } from './storyRun.ts'
 
 export interface BountyRunOptions {
-  world: GeneratedWorld
+  /** 이 현상범이 있는 스테이지에 막 들어선 저장으로 싸운다 */
   bounty: BountyId
-  /** 진행을 정하는 저장. 몸과 장비는 `level`의 것이다 */
-  base: SaveData
   level: number
   seed: number
   hand?: HandId
@@ -32,11 +29,12 @@ export interface BountyRunOptions {
 const MAX_TICKS = 14_400
 
 export function runBounty(options: BountyRunOptions) {
-  const { world, bounty, base, level, seed, hand = 'standard', job = 'job.quencher' } = options
+  const { bounty, level, seed, hand = 'standard', job = 'job.quencher' } = options
   const { at, region } = BOUNTIES[bounty]
-  const { bells, foremen, world: places } = base
+  const stage = stageOfRegion(region)
+  const world = openStage(stage)
   const save: SaveData = {
-    ...{ ...deepSave(job, level), runSeed: seed, bells, foremen, world: places },
+    ...{ ...deepSave(job, level, stage), runSeed: seed },
     quests: {
       cells: [{ no: 0, kind: 'bounty', region, bounty, need: 1, have: 0, taken: true }],
       ...{ next: 1, tickets: 0, spent: 0, finished: 0, caught: [], favors: {} },
@@ -62,9 +60,7 @@ export function runBounty(options: BountyRunOptions) {
     return events
   }
 
-  const isStreet = region === STREET_REGION
-  if (isStreet) step([{ type: 'debug', op: 'street' }])
-  const ground = isStreet ? streetWorld() : openWorld(world, state.land)
+  const ground = openWorld(world, state.land)
   /** 자리가 곧게 보이는 가장 먼 곳 */
   const from = (): Vec2 => {
     for (let away = 28; away >= 14; away -= 2) {
